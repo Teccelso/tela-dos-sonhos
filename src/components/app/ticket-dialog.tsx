@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { nextTicketId, useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type Material, type Priority, type Status, type Ticket } from "@/lib/types";
 import { brl, priceItemTotal } from "@/lib/billing";
-import { db, fetchTechnicians, getSession } from "@/lib/supabase";
+import { db, fetchLinkTickets, fetchTechnicians, getSession, saveLinkTicket } from "@/lib/supabase";
 
 const schema = z.object({
   client: z.string().trim().min(1, "Informe o cliente").max(120),
@@ -47,6 +47,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
   const [materialQty, setMaterialQty] = useState("1");
   const upsert = useStore((s) => s.upsertTicket);
   const [f, setF] = useState<Form>(empty((techs.find((t) => t.email) ?? techs[0])?.id ?? ""));
+  const [saving, setSaving] = useState(false);
 
   // Carrega os técnicos reais do Supabase: a lista local só tem os criados neste navegador.
   useEffect(() => {
@@ -99,15 +100,21 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
-  const save = () => {
+  const save = async () => {
     const r = schema.safeParse(f);
     if (!r.success) { toast.error(r.error.issues[0]?.message ?? "Dados inválidos"); return; }
     if (!techs.find((item) => item.id === f.technicianId)?.email) {
       toast.error("O técnico selecionado não tem e-mail cadastrado e não receberia este chamado. Escolha um técnico com e-mail ou complete o cadastro dele.");
       return;
     }
+    if (saving) return;
+    setSaving(true);
+    try {
+    const remoteTickets = ticket ? [] : await fetchLinkTickets();
+    remoteTickets.forEach((item) => upsert(item));
+    const latestTickets = [...remoteTickets, ...useStore.getState().tickets.filter((item) => !remoteTickets.some((remote) => remote.id === item.id))];
     const now = new Date().toISOString();
-    const base: Ticket = ticket ?? { id: nextTicketId(tickets), days: 1, hours: 0, hoursAuto: false, scheduledAt: now, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
+    const base: Ticket = ticket ?? { id: nextTicketId(latestTickets), days: 1, hours: 0, hoursAuto: false, scheduledAt: now, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
     const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode };
     next.scheduledAt = new Date(f.scheduledAt).toISOString();
     const selectedCompany = companies.find((company) => company.id === f.companyId && !company.parentId);
@@ -133,7 +140,8 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     const selectedPriceTable = priceTables.find((table) => table.id === selectedPriceTableId);
     if (selectedPriceTable) next.priceTableName = selectedPriceTable.name;
     else if (ticketPriceItems.length === 0) delete next.priceTableName;
-    upsert(next);
+    const savedTicket = await saveLinkTicket(next);
+    upsert(savedTicket);
     void (async () => {
       try {
         const auth = await getSession();
@@ -162,6 +170,11 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     })();
 
     onOpenChange(false);
+    } catch (error) {
+      toast.error("Não foi possível salvar o chamado no Supabase: " + (error instanceof Error ? error.message : "verifique a conexão."), { duration: 12000 });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -265,7 +278,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={save}>Salvar chamado</Button>
+          <Button onClick={() => void save()} disabled={saving}>{saving ? "Salvando..." : "Salvar chamado"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
