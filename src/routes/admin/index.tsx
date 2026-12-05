@@ -42,7 +42,8 @@ function Dashboard() {
     { name: "Em andamento", value: tickets.filter((ticket) => ["deslocamento", "atendimento", "aprovacao"].includes(ticket.status)).length },
     { name: "Finalizados", value: tickets.filter((ticket) => ticket.status === "finalizado").length },
   ].filter((item) => item.value > 0), [tickets]);
-  const chartColors = ["#2563eb", "#f59e0b", "#8b5cf6", "#16a34a"];\n  const statusSeries = [{ key: "open", name: "Abertos", color: chartColors[0] }, { key: "scheduled", name: "Agendados", color: chartColors[1] }, { key: "inProgress", name: "Em andamento", color: chartColors[2] }, { key: "finished", name: "Finalizados", color: chartColors[3] }];
+  const chartColors = ["#2563eb", "#f59e0b", "#8b5cf6", "#16a34a"];
+  const statusSeries = [{ key: "open", name: "Abertos", color: chartColors[0] }, { key: "scheduled", name: "Agendados", color: chartColors[1] }, { key: "inProgress", name: "Em andamento", color: chartColors[2] }, { key: "finished", name: "Finalizados", color: chartColors[3] }];
   const scheduledTickets = tickets.filter((ticket) => ticket.status === "agendamento").sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
   const upcomingTickets = scheduledTickets.filter((ticket) => new Date(ticket.scheduledAt).getTime() >= now.getTime());
   const overdueTickets = scheduledTickets.filter((ticket) => new Date(ticket.scheduledAt).getTime() < now.getTime());
