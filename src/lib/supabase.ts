@@ -154,9 +154,11 @@ export async function saveLinkTicket(ticket: Ticket): Promise<Ticket> {
   const session = await getSession();
   if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
   const master = await isMaster(session);
-  const assignedId = ticket.technicianId;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assignedId)) {
-    throw new Error("Selecione um técnico com conta ativa no sistema para sincronizar o chamado.");
+  const assignedId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ticket.technicianId)
+    ? ticket.technicianId
+    : null;
+  if (!master && assignedId !== session.user.id) {
+    throw new Error("Você só pode atualizar chamados atribuídos à sua própria conta de técnico.");
   }
   const payload = { ...ticket };
   delete payload.serverId;
