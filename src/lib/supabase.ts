@@ -95,16 +95,44 @@ export async function fetchTechnicians(): Promise<Technician[]> {
   const ids = types.map((row) => encodeURIComponent(row.user_id)).join(",");
   const profiles = await db<Array<{ id: string; full_name: string | null; email: string | null; phone: string | null }>>("profiles", `?select=id,full_name,email,phone&id=in.(${ids})`);
   const hidden = new Set<string>();
-  try {
-    const settings = await db<Array<{ user_id: string; blocked: boolean; removed_at: string | null }>>("user_access_settings", `?select=user_id,blocked,removed_at&user_id=in.(${ids})`);
-    settings.forEach((row) => { if (row.blocked || row.removed_at) hidden.add(row.user_id); });
-  } catch { /* sem acesso às configurações: mantém o técnico na lista */ }
+  const settings = await db<Array<{ user_id: string; blocked: boolean; removed_at: string | null }>>("user_access_settings", `?select=user_id,blocked,removed_at&user_id=in.(${ids})`);
+  settings.forEach((row) => { if (row.blocked || row.removed_at) hidden.add(row.user_id); });
   return profiles
     .filter((profile) => !hidden.has(profile.id))
     .map((profile) => {
       const email = (profile.email ?? "").trim().toLowerCase();
       return { id: profile.id, name: profile.full_name?.trim() || email.split("@")[0] || "Técnico", phone: profile.phone ?? "", ...(email ? { email } : {}) };
     });
+}
+
+/**
+ * Exclui o técnico de forma persistente. O registro de autenticação é preservado
+ * para manter o histórico, mas o acesso fica bloqueado e marcado como removido.
+ */
+export async function deleteTechnicianAccount(userId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+    throw new Error("ID de técnico inválido.");
+  }
+  const removedAt = new Date().toISOString();
+  const updated = await db<Array<{ user_id: string }>>(
+    "user_access_settings",
+    `?user_id=eq.${encodeURIComponent(userId)}`,
+    {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ blocked: true, removed_at: removedAt }),
+    },
+  );
+  if (updated.length) return;
+  await db(
+    "user_access_settings",
+    "?on_conflict=user_id",
+    {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ user_id: userId, blocked: true, removed_at: removedAt }),
+    },
+  );
 }
 
 export async function provisionTechnician(input: {
