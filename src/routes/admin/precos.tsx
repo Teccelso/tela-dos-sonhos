@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Pencil, Plus, Save, Trash2, X, Table2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
 import { pageHead } from "@/components/app/meta";
@@ -13,14 +13,6 @@ import type { CustomPrice, PriceTable, Pricing } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/precos")({ head: pageHead("Tabela de Preços", "Crie e gerencie várias tabelas de preços."), component: Precos });
 
-type NumericPricingKey = Exclude<keyof Pricing, "customItems" | "priceTables">;
-const fields: { k: NumericPricingKey; label: string; hint: string }[] = [
-  { k: "dailyRate", label: "Diária (R$)", hint: "Valor cobrado por dia de atendimento." },
-  { k: "hourRate", label: "Hora técnica (R$)", hint: "Valor da hora de serviço." },
-  { k: "minHours", label: "Hora mínima", hint: "Quantidade mínima cobrada por chamado." },
-  { k: "overtimeAfter", label: "Hora extra a partir de", hint: "Limite de horas antes do adicional." },
-  { k: "overtimePct", label: "Adicional de hora extra (%)", hint: "Percentual aplicado após o limite." },
-];
 
 function migratePricing(value: Pricing): Pricing {
   const { customItems: legacyItems = [], ...current } = value;
@@ -47,7 +39,6 @@ function Precos() {
   const tables = f.priceTables ?? [];
   const activeTable = tables.find((table) => table.id === activeId) ?? tables[0];
   const items = activeTable?.items ?? [];
-  const totalItems = useMemo(() => tables.reduce((sum, table) => sum + table.items.length, 0), [tables]);
 
   const updateTables = (next: PriceTable[]) => setF((current) => {
     const { customItems: _legacyItems, ...pricingWithoutLegacyItems } = current;
@@ -93,17 +84,6 @@ function Precos() {
     <AdminShell title="Tabela de Preços" actions={<Button size="sm" onClick={() => { setPricing(migratePricing(f)); toast.success("Tabelas de preços salvas com sucesso."); }}><Save className="size-4" /> Salvar alterações</Button>}>
       <div className="mx-auto max-w-6xl space-y-6">
         <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-          <div className="mb-5"><h2 className="text-lg font-semibold">Valores padrão de atendimento</h2><p className="mt-1 text-sm text-muted-foreground">Configure os valores gerais usados no cálculo de mão de obra dos chamados.</p></div>
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {fields.map((x) => <div key={x.k} className="space-y-2">
-              <Label htmlFor={x.k}>{x.label}</Label>
-              <Input id={x.k} type="number" min={0} step="0.01" value={Number(f[x.k])} onChange={(e) => setF({ ...f, [x.k]: Math.max(0, Number(e.target.value)) })} />
-              <p className="text-xs text-muted-foreground">{x.hint}</p>
-            </div>)}
-          </div>
-        </section>
-
-        <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
           <div className="mb-5"><h2 className="text-lg font-semibold">Gerenciar tabelas de preços</h2><p className="mt-1 text-sm text-muted-foreground">Crie tabelas separadas para diferentes tipos de serviço, clientes ou contratos. Cada tabela pode ter quantos preços precisar.</p></div>
           <div className="flex flex-col gap-3 rounded-xl bg-muted/40 p-4 sm:flex-row">
             <div className="min-w-0 flex-1 space-y-1.5"><Label htmlFor="new-table">Nome da nova tabela</Label><Input id="new-table" placeholder="Ex.: Tabela de instalação, Contrato mensal..." value={tableName} onChange={(e) => setTableName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") createTable(); }} /></div>
@@ -142,21 +122,8 @@ function Precos() {
             </div>
           </div>}
         </section>
-
-        <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-          <h2 className="mb-4 text-lg font-semibold">Resumo das tabelas</h2>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Summary label="Tabelas cadastradas" value={String(tables.length)} />
-            <Summary label="Preços cadastrados" value={String(totalItems)} />
-            <Summary label="Diária padrão" value={brl(f.dailyRate)} />
-            <Summary label="Hora técnica padrão" value={brl(f.hourRate)} />
-          </div>
-        </section>
       </div>
     </AdminShell>
   );
 }
 
-function Summary({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl bg-muted/40 p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold">{value}</p></div>;
-}
