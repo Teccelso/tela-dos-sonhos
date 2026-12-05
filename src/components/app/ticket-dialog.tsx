@@ -201,7 +201,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-2rem)] max-w-[min(96vw,90rem)] overflow-y-auto sm:max-w-6xl">
         <DialogHeader><DialogTitle>{ticket ? `Editar ${ticket.id}` : "Novo chamado"}</DialogTitle></DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Cliente"><Input value={f.client} onChange={(e) => set("client", e.target.value)} /></Field>
