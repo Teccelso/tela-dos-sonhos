@@ -5,7 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupConte
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { useStore } from "@/lib/store";
-import { getSession, signOut } from "@/lib/supabase";
+import { fetchLinkTickets, getSession, saveLinkTicket, signOut } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 
 const items = [
@@ -55,6 +55,37 @@ export function AdminShell({ title, actions, children }: { title: string; action
       setProfile({ name, email: session.user.email ?? "" });
     }).catch(() => { if (active) setProfile(null); });
     return () => { active = false; };
+  }, []);
+
+  // Faz a migração única dos chamados locais legítimos e passa a manter a fila
+  // do painel alinhada com o Supabase em todos os dispositivos.
+  useEffect(() => {
+    let active = true;
+    const syncTickets = async () => {
+      try {
+        const session = await getSession();
+        if (!session) return;
+        let remote = await fetchLinkTickets();
+        if (!active) return;
+        const migrationKey = "linkinnova-tickets-migrated-v1";
+        if (!localStorage.getItem(migrationKey)) {
+          const local = useStore.getState().tickets;
+          for (const ticket of local) {
+            if (!remote.some((saved) => saved.id === ticket.id)) {
+              await saveLinkTicket(ticket);
+            }
+          }
+          localStorage.setItem(migrationKey, "1");
+          remote = await fetchLinkTickets();
+        }
+        if (active) useStore.getState().replaceTickets(remote);
+      } catch (error) {
+        if (active) console.error("Falha ao sincronizar chamados do Link Innova:", error);
+      }
+    };
+    void syncTickets();
+    const timer = window.setInterval(() => void syncTickets(), 15000);
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
 
   const initials = (profile?.name || profile?.email || "AD").trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "AD";
