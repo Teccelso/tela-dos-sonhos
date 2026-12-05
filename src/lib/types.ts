@@ -16,7 +16,7 @@ export interface Ticket {
   priority: Priority; status: Status; billingMode: BillingMode; days: number;
   hours: number; hoursAuto: boolean; scheduledAt: string; createdAt: string;
   startTravelAt?: string; arrivedAt?: string; finishedAt?: string;
-  materials: Material[]; tolls: Expense[]; parkings: Expense[]; paymentStatus: PaymentStatus;
+  materials: Material[]; tolls: Expense[]; parkings: Expense[]; paymentStatus: PaymentStatus;\n  signedBy?: string; signerDocument?: string; closureNotes?: string; signatureDataUrl?: string;
 }
 
 export interface Pricing {
