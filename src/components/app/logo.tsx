@@ -1,14 +1,9 @@
-import { Wrench } from "lucide-react";
-
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="flex items-center gap-2">
-      <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <Wrench className="size-4" />
-      </div>
-      {!compact && (
-        <span className="text-base font-bold tracking-tight">Link Innova</span>
-      )}
-    </div>
+    <img
+      src={compact ? "/favicon.svg" : "/link-innova-logo.svg"}
+      alt="Link Innova — Sistema de Gestão"
+      className={compact ? "size-9 shrink-0 object-contain" : "h-auto w-full max-w-[360px] object-contain"}
+    />
   );
 }
