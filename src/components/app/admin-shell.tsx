@@ -6,7 +6,6 @@ import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { useStore } from "@/lib/store";
 import { getSession, signOut } from "@/lib/supabase";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
 const items = [
@@ -45,7 +44,7 @@ function Nav() {
 export function AdminShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   const login = useStore((s) => s.login);
   const navigate = useNavigate();
-  const [profile, setProfile] = useState<{ name: string; email: string; photo: string } | null>(null);
+  const [profile, setProfile] = useState<{ name: string; email: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -53,8 +52,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
       if (!active || !session) return;
       const metadata = (session.user as typeof session.user & { user_metadata?: Record<string, unknown> }).user_metadata ?? {};
       const name = String(metadata.full_name ?? metadata.name ?? session.user.email?.split("@")[0] ?? "Administrador");
-      const photo = String(metadata.avatar_url ?? metadata.picture ?? metadata.photo_url ?? "");
-      setProfile({ name, email: session.user.email ?? "", photo });
+      setProfile({ name, email: session.user.email ?? "" });
     }).catch(() => { if (active) setProfile(null); });
     return () => { active = false; };
   }, []);
@@ -76,7 +74,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
               <span className="hidden sm:inline">Sair</span>
             </Button>
             <ThemeToggle />
-            <div className="flex shrink-0 items-center" title={profile?.name || "Perfil do administrador"}><Avatar className="size-10 border shadow-sm"><AvatarImage src={profile?.photo || undefined} alt={`Foto de ${profile?.name || "usuário conectado"}`} referrerPolicy="no-referrer" /><AvatarFallback className="bg-muted text-xs font-semibold">{initials}</AvatarFallback></Avatar></div>
+            <div className="grid size-10 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold text-foreground shadow-sm" title={profile?.name || "Usuário conectado"}>{initials}</div>
           </header>
           <main className="flex-1 p-4 sm:p-6 lg:p-7">{children}</main>
         </div>
