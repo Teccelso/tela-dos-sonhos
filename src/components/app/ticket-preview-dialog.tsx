@@ -142,7 +142,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
   };
   return (
     <Dialog open={!!ticket} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-2rem)] max-w-[min(96vw,80rem)] overflow-y-auto sm:max-w-5xl">
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2"><Badge variant="outline">{ticket.id}</Badge><Badge variant={ticket.priority === "critica" || ticket.priority === "alta" ? "destructive" : "secondary"}>{PRIORITY_LABEL[ticket.priority]}</Badge><Badge>{STATUS_LABEL[ticket.status]}</Badge></div>
           <DialogTitle className="pt-2 text-xl">Prévia do chamado</DialogTitle>
