@@ -44,7 +44,7 @@ function Configuracoes() {
     return () => { active = false; };
   }, []);
 
-  const update = <K extends keyof PaymentSettings>(field: K, value: PaymentSettings[K]) => setForm((current) => ({ ...current, [field]: value }));
+  const update = <K extends keyof PaymentSettings,>(field: K, value: PaymentSettings[K]) => setForm((current) => ({ ...current, [field]: value }));
   const save = async () => {
     if (!form.pix_key.trim() && !form.bank_name.trim() && !form.bank_account.trim()) {
       toast.error("Cadastre ao menos uma chave Pix ou uma conta bancária.");
