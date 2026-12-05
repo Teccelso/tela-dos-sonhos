@@ -3,7 +3,7 @@ const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | 
 const STORAGE_KEY = "tecos-supabase-session";
 
 export type AuthSession = { access_token: string; refresh_token: string; expires_at?: number; user: { id: string; email?: string } };
-type ApiError = { message?: string; msg?: string; error_description?: string };
+type ApiError = { error?: string; message?: string; msg?: string; error_description?: string };
 
 function config() {
   if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error("Configure VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY no ambiente do TecOS.");
@@ -23,8 +23,19 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
     headers: { apikey: key, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers },
   });
   const body = await response.text();
-  const data = body ? JSON.parse(body) : null;
-  if (!response.ok) throw new Error((data as ApiError)?.message || (data as ApiError)?.msg || (data as ApiError)?.error_description || `Falha no Supabase (${response.status}).`);
+  let data: unknown = null;
+  if (body) {
+    try {
+      data = JSON.parse(body) as unknown;
+    } catch {
+      data = { message: body };
+    }
+  }
+  if (!response.ok) {
+    const apiError = data && typeof data === "object" ? data as ApiError : {};
+    const detail = apiError.error || apiError.message || apiError.msg || apiError.error_description;
+    throw new Error(detail || `Falha no Supabase (${response.status}).`);
+  }
   return data as T;
 }
 export async function signIn(email: string, password: string) {
