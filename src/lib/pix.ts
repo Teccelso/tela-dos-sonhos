@@ -7,7 +7,7 @@ function tlv(id: string, value: string) {
   return id + String(bytes(value)).padStart(2, "0") + value;
 }
 function clean(value: string, max: number) {
-  const normalized = value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-zA-Z0-9 ]/g, " ").trim().toUpperCase();
+  const normalized = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9 ]/g, " ").trim().toUpperCase();
   return Array.from(normalized).slice(0, max).join("") || "LINK INNOVA";
 }
 function crc16(value: string) {
