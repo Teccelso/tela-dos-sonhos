@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AdminShell } from "@/components/app/admin-shell";
 import { PaymentBadge } from "@/components/app/badges";
 import { pageHead } from "@/components/app/meta";
@@ -22,6 +22,31 @@ function Relatorios() {
   const [companyFilter, setCompanyFilter] = useState("");
   const [ticketFilter, setTicketFilter] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const reportPrintRef = useRef<HTMLDivElement>(null);
+  const previewPrintRef = useRef<HTMLDivElement>(null);
+
+  const printReport = (element: HTMLDivElement | null) => {
+    if (!element) return;
+    const printWindow = window.open("", "_blank", "width=1100,height=800");
+    if (!printWindow) return;
+    printWindow.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>Relatório financeiro - Link Innova</title><style>
+      @page { size: A4 landscape; margin: 12mm; }
+      * { box-sizing: border-box; } body { margin: 0; padding: 24px; color: #171717; font: 12px Arial, sans-serif; }
+      h1,h2,h3,p { margin-top: 0; } h1 { font-size: 22px; margin-bottom: 6px; } h2 { font-size: 16px; margin: 18px 0 8px; }
+      .text-muted-foreground { color: #555 !important; } .text-emerald-600 { color: #087443 !important; } .text-amber-600 { color: #9a5b00 !important; } .text-primary { color: #174ea6 !important; }
+      .grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; } .rounded-xl,.rounded-lg { border: 1px solid #ddd; border-radius: 7px; }
+      .p-4,.p-3 { padding: 10px; } .mt-1 { margin-top: 4px; } .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mt-2 { margin-top: 8px; }
+      .text-xl { font-size: 19px; } .text-lg { font-size: 16px; } .text-sm { font-size: 12px; } .text-xs { font-size: 10px; } .font-bold,.font-semibold { font-weight: 700; }
+      table { width: 100%; border-collapse: collapse; font-size: 11px; } th,td { padding: 7px 6px; border-bottom: 1px solid #ddd; text-align: left; } th.text-right,td.text-right { text-align: right; }
+      .flex { display: flex; } .flex-wrap { flex-wrap: wrap; } .items-center { align-items: center; } .justify-between { justify-content: space-between; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; }
+      .space-y-5 > * + * { margin-top: 16px; } .space-y-3 > * + * { margin-top: 12px; } .border-b { border-bottom: 1px solid #ddd; } .border-t { border-top: 1px solid #ddd; }
+      .break-inside-avoid { break-inside: avoid; } .overflow-x-auto { overflow: visible; } select,button { display: none !important; }
+      @media print { body { padding: 0; } }
+    </style></head><body>${element.innerHTML}</body></html>`);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.onload = () => { printWindow.print(); printWindow.close(); };
+  };
 
   const companyById = useMemo(() => new Map(companies.map((company) => [company.id, company])), [companies]);
 
@@ -86,8 +111,8 @@ function Relatorios() {
   };
 
   return (
-    <AdminShell title="Fechamento e Relatórios" actions={<div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setPreviewOpen(true)}>Prévia do relatório</Button><Button size="sm" onClick={() => window.print()}>Imprimir / PDF</Button></div>}>
-      <div className="space-y-5">
+    <AdminShell title="Fechamento e Relatórios" actions={<div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setPreviewOpen(true)}>Prévia do relatório</Button><Button size="sm" onClick={() => printReport(reportPrintRef.current)}>Imprimir / PDF</Button></div>}>
+      <div ref={reportPrintRef} className="space-y-5">
         <section className="no-print rounded-xl border bg-card p-4 shadow-sm">
           <div className="mb-3">
             <h2 className="font-semibold">Pesquisar chamados</h2>
@@ -168,7 +193,7 @@ function Relatorios() {
             <DialogTitle>Prévia do relatório financeiro</DialogTitle>
             <DialogDescription>Confira os valores e as empresas antes de imprimir ou salvar em PDF. A prévia respeita os filtros aplicados.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-5 rounded-lg border bg-background p-4 sm:p-6">
+          <div ref={previewPrintRef} className="space-y-5 rounded-lg border bg-background p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
               <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Link Innova • TecOS</p><h2 className="mt-1 text-xl font-bold">Relatório financeiro por empresa</h2><p className="mt-1 text-sm text-muted-foreground">Período: {startDate ? new Date(startDate + "T12:00:00").toLocaleDateString("pt-BR") : "Início não informado"} até {endDate ? new Date(endDate + "T12:00:00").toLocaleDateString("pt-BR") : "Data atual"}</p></div>
               <div className="text-sm text-muted-foreground">{filteredTickets.length} chamado(s)</div>
@@ -185,7 +210,7 @@ function Relatorios() {
             </div>
             <div className="border-t pt-3 text-xs text-muted-foreground">Relatório gerado em {new Date().toLocaleString("pt-BR")} • Subempresas consolidadas na empresa principal.</div>
           </div>
-          <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setPreviewOpen(false)}>Fechar prévia</Button><Button onClick={() => window.print()}>Imprimir / Salvar PDF</Button></div>
+          <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setPreviewOpen(false)}>Fechar prévia</Button><Button onClick={() => printReport(previewPrintRef.current)}>Imprimir / Salvar PDF</Button></div>
         </DialogContent>
       </Dialog>
     </AdminShell>
