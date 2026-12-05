@@ -1,6 +1,6 @@
 import type { Pricing, Technician, Ticket } from "./types";
 
-export const seedPricing: Pricing = { dailyRate: 850, hourRate: 120, minHours: 2, overtimeAfter: 8, overtimePct: 50 };
+export const seedPricing: Pricing = { dailyRate: 850, hourRate: 120, minHours: 2, overtimeAfter: 8, overtimePct: 50, customItems: [] };
 
 export const seedTechnicians: Technician[] = [
   { id: "t1", name: "Carlos Mendes", phone: "(11) 98877-1020" },
@@ -9,7 +9,6 @@ export const seedTechnicians: Technician[] = [
 ];
 
 const d = (day: number, h: number, m = 0) => new Date(Date.UTC(2026, 11, day, h + 3, m)).toISOString();
-
 const base = { tolls: [], parkings: [], materials: [], hoursAuto: false, days: 1, hours: 0, paymentStatus: "pendente" as const };
 
 export const seedTickets: Ticket[] = [
