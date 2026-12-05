@@ -26,7 +26,15 @@ function Dashboard() {
       const created = ticket.createdAt ? new Date(ticket.createdAt) : null;
       return created && !Number.isNaN(created.getTime()) && created.getMonth() === date.getMonth() && created.getFullYear() === date.getFullYear();
     });
-    return { month: date.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""), tickets: monthTickets.length, revenue: monthTickets.reduce((sum, ticket) => sum + totals(ticket, pricing).total, 0) };
+    return {
+      month: date.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
+      tickets: monthTickets.length,
+      revenue: monthTickets.reduce((sum, ticket) => sum + totals(ticket, pricing).total, 0),
+      open: monthTickets.filter((ticket) => ticket.status === "aberto").length,
+      scheduled: monthTickets.filter((ticket) => ticket.status === "agendamento").length,
+      inProgress: monthTickets.filter((ticket) => ["deslocamento", "atendimento", "aprovacao"].includes(ticket.status)).length,
+      finished: monthTickets.filter((ticket) => ticket.status === "finalizado").length,
+    };
   }), [tickets, pricing, now.getMonth(), now.getFullYear()]);
   const statusData = useMemo(() => [
     { name: "Abertos", value: tickets.filter((ticket) => ticket.status === "aberto").length },
@@ -34,7 +42,7 @@ function Dashboard() {
     { name: "Em andamento", value: tickets.filter((ticket) => ["deslocamento", "atendimento", "aprovacao"].includes(ticket.status)).length },
     { name: "Finalizados", value: tickets.filter((ticket) => ticket.status === "finalizado").length },
   ].filter((item) => item.value > 0), [tickets]);
-  const chartColors = ["hsl(var(--primary))", "#16a34a", "#f59e0b", "#64748b"];
+  const chartColors = ["#2563eb", "#f59e0b", "#8b5cf6", "#16a34a"];\n  const statusSeries = [{ key: "open", name: "Abertos", color: chartColors[0] }, { key: "scheduled", name: "Agendados", color: chartColors[1] }, { key: "inProgress", name: "Em andamento", color: chartColors[2] }, { key: "finished", name: "Finalizados", color: chartColors[3] }];
   const scheduledTickets = tickets.filter((ticket) => ticket.status === "agendamento").sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
   const upcomingTickets = scheduledTickets.filter((ticket) => new Date(ticket.scheduledAt).getTime() >= now.getTime());
   const overdueTickets = scheduledTickets.filter((ticket) => new Date(ticket.scheduledAt).getTime() < now.getTime());
@@ -73,9 +81,9 @@ function Dashboard() {
           {chartType === "pie" ? (
             statusData.length > 0 ? <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="48%" outerRadius={100} label={({ name, value }) => name + ": " + value}>{statusData.map((entry, index) => <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />)}</Pie><Tooltip formatter={(value) => [value, "Chamados"]} /><Legend /></PieChart></ResponsiveContainer> : <div className="grid h-full place-items-center text-sm text-muted-foreground">Ainda não há chamados para exibir.</div>
           ) : <ResponsiveContainer width="100%" height="100%">
-            {chartType === "bar" ? <BarChart data={chartData} margin={{ top: 12, right: 12, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} /><Tooltip formatter={(value) => chartMetric === "revenue" ? brl(Number(value)) : [value, "Chamados"]} /><Bar dataKey={chartMetric} name={chartMetric === "revenue" ? "Valor" : "Chamados"} fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} /></BarChart>
-              : chartType === "line" ? <LineChart data={chartData} margin={{ top: 12, right: 12, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} /><Tooltip formatter={(value) => chartMetric === "revenue" ? brl(Number(value)) : [value, "Chamados"]} /><Line type="monotone" dataKey={chartMetric} name={chartMetric === "revenue" ? "Valor" : "Chamados"} stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4 }} /></LineChart>
-              : <AreaChart data={chartData} margin={{ top: 12, right: 12, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} /><Tooltip formatter={(value) => chartMetric === "revenue" ? brl(Number(value)) : [value, "Chamados"]} /><Area type="monotone" dataKey={chartMetric} name={chartMetric === "revenue" ? "Valor" : "Chamados"} stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.18)" strokeWidth={2} /></AreaChart>}
+            {chartType === "bar" ? <BarChart data={chartData} stackOffset="sign" margin={{ top: 12, right: 12, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} /><Tooltip formatter={(value, name) => chartMetric === "revenue" ? brl(Number(value)) : [value, name]} /><Legend />{chartMetric === "revenue" ? <Bar dataKey="revenue" name="Valor" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} /> : statusSeries.map((series) => <Bar key={series.key} dataKey={series.key} name={series.name} stackId="status" fill={series.color} />)}</BarChart>
+              : chartType === "line" ? <LineChart data={chartData} margin={{ top: 12, right: 12, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} /><Tooltip formatter={(value, name) => chartMetric === "revenue" ? brl(Number(value)) : [value, name]} /><Legend />{chartMetric === "revenue" ? <Line type="monotone" dataKey="revenue" name="Valor" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4 }} /> : statusSeries.map((series) => <Line key={series.key} type="monotone" dataKey={series.key} name={series.name} stroke={series.color} strokeWidth={3} dot={{ r: 3 }} />)}</LineChart>
+              : <AreaChart data={chartData} stackOffset="none" margin={{ top: 12, right: 12, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} /><Tooltip formatter={(value, name) => chartMetric === "revenue" ? brl(Number(value)) : [value, name]} /><Legend />{chartMetric === "revenue" ? <Area type="monotone" dataKey="revenue" name="Valor" stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.18)" strokeWidth={2} /> : statusSeries.map((series) => <Area key={series.key} type="monotone" dataKey={series.key} name={series.name} stackId="status" stroke={series.color} fill={series.color} fillOpacity={0.2} strokeWidth={2} />)}</AreaChart>}
           </ResponsiveContainer>}
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{chartType === "pie" ? "Distribuição atual dos chamados por status." : "Comparativo mensal dos últimos seis meses, com base na data de criação dos chamados."}</p>
