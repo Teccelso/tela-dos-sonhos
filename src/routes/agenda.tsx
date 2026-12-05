@@ -14,7 +14,8 @@ export const Route = createFileRoute("/agenda")({ component: AgendaPage });
 type AgendaItem = { id: string; ticket_ref: string; title: string; client: string; location: string; technician_name: string; technician_email: string; scheduled_at: string; reminder_minutes_before: number | null; remind_at: string | null; notified_at: string | null };
 const leadOptions = [{ value: "1440", label: "1 dia antes" }, { value: "240", label: "4 horas antes" }, { value: "120", label: "2 horas antes" }, { value: "60", label: "1 hora antes" }, { value: "30", label: "30 minutos antes" }, { value: "15", label: "15 minutos antes" }];
 function AgendaPage() {
-  const sessionRole = useStore((s) => s.session?.role);
+  const currentSession = useStore((s) => s.session);
+  const sessionRole = currentSession?.role;
   const [rows, setRows] = useState<AgendaItem[]>([]);
   const [leads, setLeads] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -29,7 +30,7 @@ function AgendaPage() {
       const saved = await db<AgendaItem[]>("ticket_agenda_items", "?select=id,ticket_ref,title,client,location,technician_name,technician_email,scheduled_at,reminder_minutes_before,remind_at,notified_at&order=scheduled_at.asc");
       const isTechnician = sessionRole === "tecnico";
       const currentTickets = isTechnician
-        ? await fetchAssignedTechnicianTickets((auth.user.email || "").toLowerCase(), useStore.getState().session?.role === "tecnico" ? useStore.getState().session.technicianId : "")
+        ? await fetchAssignedTechnicianTickets((auth.user.email || "").toLowerCase(), currentSession?.role === "tecnico" ? currentSession.technicianId : "")
         : await fetchLinkTickets();
       const activeRefs = new Set(currentTickets.filter((ticket) => ticket.status === "agendamento").map((ticket) => ticket.id));
       const staleRows = (saved ?? []).filter((item) => !activeRefs.has(item.ticket_ref));
