@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { db, getSession } from "@/lib/supabase";
+import { db, deleteAgendaItems, fetchAssignedTechnicianTickets, fetchLinkTickets, getSession } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 import { AdminShell } from "@/components/app/admin-shell";
 
@@ -27,7 +27,20 @@ function AgendaPage() {
       if (!auth) throw new Error("Entre novamente para consultar a agenda.");
       setUserEmail((auth.user.email || "").toLowerCase());
       const saved = await db<AgendaItem[]>("ticket_agenda_items", "?select=id,ticket_ref,title,client,location,technician_name,technician_email,scheduled_at,reminder_minutes_before,remind_at,notified_at&order=scheduled_at.asc");
-      setRows(saved ?? []);
+      const isTechnician = sessionRole === "tecnico";
+      const currentTickets = isTechnician
+        ? await fetchAssignedTechnicianTickets((auth.user.email || "").toLowerCase(), useStore.getState().session?.role === "tecnico" ? useStore.getState().session.technicianId : "")
+        : await fetchLinkTickets();
+      const activeRefs = new Set(currentTickets.filter((ticket) => ticket.status === "agendamento").map((ticket) => ticket.id));
+      const staleRows = (saved ?? []).filter((item) => !activeRefs.has(item.ticket_ref));
+      const validRows = (saved ?? []).filter((item) => activeRefs.has(item.ticket_ref));
+      setRows(validRows);
+      // A limpeza definitiva é feita pelo administrador; o técnico apenas deixa de ver registros inválidos.
+      if (!isTechnician && staleRows.length) {
+        void deleteAgendaItems(staleRows.map((item) => item.ticket_ref)).catch(() => {
+          toast.error("Há registros antigos na agenda que não puderam ser removidos do Supabase.");
+        });
+      }
     } catch (error) { if (!silent) toast.error(error instanceof Error ? error.message : "Não foi possível carregar a agenda."); }
     finally { if (!silent) setLoading(false); }
   };
