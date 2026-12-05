@@ -52,7 +52,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
   const [searchingCep, setSearchingCep] = useState(false);
 
   const searchCep = async () => {
-    const digits = cep.replace(/\\D/g, "");
+    const digits = cep.replace(/\D/g, "");
     if (digits.length !== 8) { toast.error("Digite um CEP válido com 8 números."); return; }
     setSearchingCep(true);
     try {
@@ -235,7 +235,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
               <SelectContent>{techs.map((t) => <SelectItem key={t.id} value={t.id} disabled={!t.email}>{t.name}{t.email ? "" : " (sem e-mail)"}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          <div className="sm:col-span-2 space-y-2"><Field label="CEP"><div className="flex gap-2"><Input value={cep} onChange={(e) => setCep(e.target.value.replace(/\\D/g, "").slice(0, 8))} placeholder="00000-000" inputMode="numeric" maxLength={8} /><Button type="button" variant="outline" onClick={() => void searchCep()} disabled={searchingCep} className="shrink-0"><Search className="mr-2 size-4" />{searchingCep ? "Buscando..." : "Buscar CEP"}</Button></div></Field><Field label="Endereço completo (rua, número, bairro, cidade e estado)"><Input value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="Complete o número e complemento do endereço" /></Field></div>
+          <div className="sm:col-span-2 space-y-2"><Field label="CEP"><div className="flex gap-2"><Input value={cep} onChange={(e) => setCep(e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="00000-000" inputMode="numeric" maxLength={8} /><Button type="button" variant="outline" onClick={() => void searchCep()} disabled={searchingCep} className="shrink-0"><Search className="mr-2 size-4" />{searchingCep ? "Buscando..." : "Buscar CEP"}</Button></div></Field><Field label="Endereço completo (rua, número, bairro, cidade e estado)"><Input value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="Complete o número e complemento do endereço" /></Field></div>
           <Field label="Data e horário agendado"><Input type="datetime-local" value={f.scheduledAt} onChange={(e) => set("scheduledAt", e.target.value)} /></Field>
           <Field label="Prioridade">
             <Select value={f.priority} onValueChange={(v) => set("priority", v as Priority)}>
