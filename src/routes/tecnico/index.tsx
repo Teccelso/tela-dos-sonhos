@@ -16,7 +16,7 @@ import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
 import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
 
 export const Route = createFileRoute("/tecnico/")({ component: TechnicianHome });
-type Filter = "todos" | "pendentes" | "andamento" | "concluidos";
+type Filter = "todos" | "agendamentos" | "pendentes" | "andamento" | "concluidos";
 const toLocalDateTime = (value?: string) => {
   if (!value) return "";
   const date = new Date(value);
@@ -69,7 +69,8 @@ function TechnicianHome() {
   const assigned = useMemo(() => tickets
     .filter((ticket) => ticket.technicianId === session?.technicianId)
     .filter((ticket) => filter === "todos"
-      || (filter === "pendentes" && (ticket.status === "aberto" || ticket.status === "agendamento"))
+      || (filter === "agendamentos" && ticket.status === "agendamento")
+      || (filter === "pendentes" && ticket.status === "aberto")
       || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento"))
       || (filter === "concluidos" && (ticket.status === "finalizado" || ticket.status === "aprovacao")))
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, session, filter]);
@@ -113,7 +114,7 @@ function TechnicianHome() {
       </section>
       <section className="space-y-4">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-lg font-semibold">Minha fila</h2><p className="text-sm text-muted-foreground">Atualize cada etapa do atendimento diretamente pelo chamado.</p></div>
-          <div className="flex flex-wrap gap-2">{([{id:"todos",label:"Todos"},{id:"pendentes",label:"Pendentes"},{id:"andamento",label:"Em andamento"},{id:"concluidos",label:"Concluídos"}] as {id:Filter;label:string}[]).map((item) => <Button key={item.id} size="sm" variant={filter === item.id ? "default" : "outline"} onClick={() => setFilter(item.id)}>{item.label}</Button>)}</div>
+          <div className="flex flex-wrap gap-2">{([{id:"todos",label:"Todos"},{id:"agendamentos",label:"Agendamentos"},{id:"pendentes",label:"Pendentes"},{id:"andamento",label:"Em andamento"},{id:"concluidos",label:"Concluídos"}] as {id:Filter;label:string}[]).map((item) => <Button key={item.id} size="sm" variant={filter === item.id ? "default" : "outline"} onClick={() => setFilter(item.id)}>{item.label}</Button>)}</div>
         </div>
         {loadingTickets ? <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Carregando seus chamados...</CardContent></Card> : assigned.length === 0 ? <Card><CardContent className="grid place-items-center py-12 text-center"><CheckCircle2 className="size-10 text-muted-foreground" /><p className="mt-3 font-medium">Nenhum chamado nesta lista</p><p className="mt-1 text-sm text-muted-foreground">Quando um chamado for atribuído a você, ele aparecerá aqui.</p></CardContent></Card> : <div className="grid gap-4 xl:grid-cols-2">{assigned.map((ticket) => {
           const ActionIcon = actionIcon(ticket.status);
