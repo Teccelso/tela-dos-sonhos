@@ -5,37 +5,22 @@ export type PaymentStatus = "pendente" | "faturado" | "pago";
 
 export interface Material { id: string; name: string; qty: number; unit: number }
 export interface Expense { id: string; desc: string; value: number }
-
 export interface Technician { id: string; name: string; phone: string }
+export interface CustomPrice { id: string; name: string; description?: string; value: number; unit?: string }
 
 export interface Ticket {
-  id: string;
-  client: string;
-  contact: string;
-  phone: string;
-  address: string;
-  lat?: number;
-  lng?: number;
-  description: string;
-  technicianId: string;
-  priority: Priority;
-  status: Status;
-  billingMode: BillingMode;
-  days: number;
-  hours: number;
-  hoursAuto: boolean;
-  scheduledAt: string;
-  createdAt: string;
-  startTravelAt?: string;
-  arrivedAt?: string;
-  finishedAt?: string;
-  materials: Material[];
-  tolls: Expense[];
-  parkings: Expense[];
-  paymentStatus: PaymentStatus;
+  id: string; client: string; contact: string; phone: string; address: string;
+  lat?: number; lng?: number; description: string; technicianId: string;
+  priority: Priority; status: Status; billingMode: BillingMode; days: number;
+  hours: number; hoursAuto: boolean; scheduledAt: string; createdAt: string;
+  startTravelAt?: string; arrivedAt?: string; finishedAt?: string;
+  materials: Material[]; tolls: Expense[]; parkings: Expense[]; paymentStatus: PaymentStatus;
 }
 
-export interface Pricing { dailyRate: number; hourRate: number; minHours: number; overtimeAfter: number; overtimePct: number }
+export interface Pricing {
+  dailyRate: number; hourRate: number; minHours: number; overtimeAfter: number; overtimePct: number;
+  customItems?: CustomPrice[];
+}
 
 export const STATUS_LABEL: Record<Status, string> = {
   aberto: "Aberto", deslocamento: "Em Deslocamento", atendimento: "Em Atendimento", aprovacao: "Aguardando Aprovação", finalizado: "Finalizado",
