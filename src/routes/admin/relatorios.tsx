@@ -27,8 +27,10 @@ function Relatorios() {
                   <option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option>
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {t.priceTableName && <p className="mb-2 text-xs text-muted-foreground">Tabela aplicada: <b>{t.priceTableName}</b></p>}
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
                 <span>Mão de obra ({t.billingMode === "diaria" ? `${x.qty} diária(s)` : `${x.qty} h`}): <b>{brl(x.labor)}</b></span>
+                <span>Preços da tabela: <b>{brl(x.services)}</b></span>
                 <span>Materiais: <b>{brl(x.materials)}</b></span>
                 <span>Pedágios: <b>{brl(x.tolls)}</b></span>
                 <span>Estacionamentos: <b>{brl(x.parkings)}</b></span>
