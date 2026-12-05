@@ -244,15 +244,18 @@ export async function saveLinkTicket(ticket: Ticket): Promise<Ticket> {
   }
 
   if (!ticket.serverId) throw new Error("Este chamado ainda não foi sincronizado pelo administrador.");
-  await db(
+  const updatedRows = await db<Array<{ id: string }>>(
     "linkinnova_tickets",
     `?id=eq.${encodeURIComponent(ticket.serverId)}&assigned_technician_id=eq.${encodeURIComponent(session.user.id)}`,
     {
       method: "PATCH",
-      headers: { Prefer: "return=minimal" },
+      headers: { Prefer: "return=representation" },
       body: JSON.stringify({ payload, updated_at: updatedAt }),
     },
   );
+  if (!updatedRows[0]?.id) {
+    throw new Error("O Supabase não confirmou a atualização. Verifique se seu acesso continua ativo e se a alteração está autorizada.");
+  }
   return ticket;
 }
 
