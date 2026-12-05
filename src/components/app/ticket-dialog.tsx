@@ -29,7 +29,7 @@ const toLocalDateTime = (value?: string) => { const date = value ? new Date(valu
 const defaultTechnicianId = () => { const all = useStore.getState().technicians; return (all.find((t) => t.email) ?? all[0])?.id ?? ""; };
 const empty = (techId: string): Form => ({ client: "", companyId: "", subCompanyId: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora", scheduledAt: toLocalDateTime() });
 
-export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; onOpenChange: (o: boolean) => void; ticket?: Ticket | undefined }) {
+export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { open: boolean; onOpenChange: (o: boolean) => void; ticket?: Ticket | undefined; defaultStatus?: Status }) {
   const techs = useStore((s) => s.technicians);
   const upsertTechnician = useStore((s) => s.upsertTechnician);
   const companies = useStore((s) => s.companies);
@@ -46,7 +46,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
   const [selectedMaterialId, setSelectedMaterialId] = useState("");
   const [materialQty, setMaterialQty] = useState("1");
   const upsert = useStore((s) => s.upsertTicket);
-  const [f, setF] = useState<Form>(empty((techs.find((t) => t.email) ?? techs[0])?.id ?? ""));
+  const [f, setF] = useState<Form>({ ...empty((techs.find((t) => t.email) ?? techs[0])?.id ?? ""), status: defaultStatus ?? "aberto" });
   const [saving, setSaving] = useState(false);
 
   // Carrega os técnicos reais do Supabase: a lista local só tem os criados neste navegador.
@@ -76,7 +76,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
 
   useEffect(() => {
     if (!open) return;
-    setF(ticket ? { ...ticket, companyId: ticket.companyId ?? "", subCompanyId: ticket.subCompanyId ?? "", scheduledAt: toLocalDateTime(ticket.scheduledAt) } : empty(defaultTechnicianId()));
+    setF(ticket ? { ...ticket, companyId: ticket.companyId ?? "", subCompanyId: ticket.subCompanyId ?? "", scheduledAt: toLocalDateTime(ticket.scheduledAt) } : { ...empty(defaultTechnicianId()), status: defaultStatus ?? "aberto" });
     setTicketMaterials(ticket?.materials ?? []);
     setTicketPriceItems(ticket?.priceItems ?? []);
     setSelectedPriceTableId(priceTables.find((table) => table.name === ticket?.priceTableName)?.id ?? "");
@@ -96,7 +96,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
         toast.error("Não foi possível carregar as empresas cadastradas: " + (error instanceof Error ? error.message : "verifique a conexão."));
       }
     })();
-  }, [open, ticket, pricing.priceTables, upsertCompany]);
+  }, [open, ticket, defaultStatus, pricing.priceTables, upsertCompany]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
