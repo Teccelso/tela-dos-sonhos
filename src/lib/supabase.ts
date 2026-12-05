@@ -1,5 +1,5 @@
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://uwpubdzruggjwkddsdxp.supabase.co";
+const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) || "sb_publishable_K6Qdj4AVOAUoZ6W5uhiweg_u9b8bNXP";
 const STORAGE_KEY = "tecos-supabase-session";
 
 export type AuthSession = { access_token: string; refresh_token: string; expires_at?: number; user: { id: string; email?: string } };
