@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { db, getSession, isMaster } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 import { AdminShell } from "@/components/app/admin-shell";
+import { TechnicianShell } from "@/components/app/technician-shell";
 
 export const Route = createFileRoute("/ajuda")({ component: HelpPage });
 type Contacts = { id: boolean; phone: string; email: string; whatsapp: string };
@@ -53,5 +54,5 @@ function HelpPage() {
     {!canEdit && <p className="text-xs text-muted-foreground">Os contatos são gerenciados pelo administrador.</p>}
     <div className="flex justify-end"><Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 size-4"/>Atualizar contatos</Button></div>
   </main>;
-  return session?.role === "adm" ? <AdminShell title="Ajuda e suporte">{content}</AdminShell> : content;
+  return session?.role === "adm" ? <AdminShell title="Ajuda e suporte">{content}</AdminShell> : <TechnicianShell title="Ajuda e suporte">{content}</TechnicianShell>;
 }
