@@ -112,7 +112,8 @@ export async function fetchAssignedTechnicianTickets(userId: string) {
     };
   });
 }
-\nexport async function signOut() {
+
+export async function signOut() {
   const session = readSession();
   if (session) { try { await request("/auth/v1/logout", { method: "POST" }, session.access_token); } catch { /* local logout must still complete */ } }
   saveSession(null);
