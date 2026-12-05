@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { db } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 import { AdminShell } from "@/components/app/admin-shell";
+import { TechnicianShell } from "@/components/app/technician-shell";
 
 export const Route = createFileRoute("/procedimentos")({ component: ProceduresPage });
 type Procedure = { id: string; title: string; category: string; content: string; created_at: string; updated_at: string };
@@ -42,5 +43,5 @@ function ProceduresPage() {
     <div className="relative"><Search className="absolute left-3 top-3 size-4 text-muted-foreground"/><Input className="pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por título, categoria ou conteúdo..."/></div>
     {loading ? <p className="py-8 text-center text-muted-foreground">Carregando...</p> : filtered.length === 0 ? <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Nenhum procedimento encontrado.</CardContent></Card> : <div className="grid gap-3 md:grid-cols-2">{filtered.map((item) => <Card key={item.id}><CardHeader className="pb-2"><div className="flex items-start justify-between gap-2"><CardTitle className="text-base">{item.title}</CardTitle><Badge variant="secondary">{item.category}</Badge></div></CardHeader><CardContent className="space-y-3"><p className="whitespace-pre-wrap text-sm text-muted-foreground">{item.content}</p><div className="flex gap-2 border-t pt-3"><Button size="sm" variant="outline" onClick={() => { setEditing(item); setTitle(item.title); setCategory(item.category); setContent(item.content); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Pencil className="mr-2 size-4"/>Editar</Button><Button size="sm" variant="ghost" onClick={() => void remove(item)}><Trash2 className="mr-2 size-4"/>Excluir</Button></div></CardContent></Card>)}</div>}
   </main>;
-  return session?.role === "adm" ? <AdminShell title="Procedimentos">{pageContent}</AdminShell> : pageContent;
+  return session?.role === "adm" ? <AdminShell title="Procedimentos">{pageContent}</AdminShell> : <TechnicianShell title="Procedimentos">{pageContent}</TechnicianShell>;
 }
