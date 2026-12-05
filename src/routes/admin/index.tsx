@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { BellRing, CalendarClock, CheckCircle2, ClipboardList, DollarSign, Timer } from "lucide-react";
+import { BellRing, CalendarClock, CheckCircle2, ClipboardList, DollarSign, Eye, EyeOff, Timer } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AdminShell } from "@/components/app/admin-shell";
 import { CompaniesPage } from "@/components/app/companies-page";
@@ -20,6 +20,8 @@ function Dashboard() {
   const technicians = useStore((s) => s.technicians);
   const [chartType, setChartType] = useState<"bar" | "line" | "area" | "pie">("bar");
   const [chartMetric, setChartMetric] = useState<"tickets" | "revenue">("tickets");
+  const [hideValues, setHideValues] = useState(false);
+  const displayMoney = (value: number) => hideValues ? "••••••" : brl(value);
   const now = new Date();
   const chartData = useMemo(() => Array.from({ length: 6 }, (_, index) => {
     const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
@@ -67,10 +69,11 @@ function Dashboard() {
     { label: "Total de Chamados", value: tickets.length, icon: ClipboardList, cls: "bg-info/15 text-info" },
     { label: "Em Atendimento", value: tickets.filter((t) => t.status === "atendimento" || t.status === "deslocamento").length, icon: Timer, cls: "bg-warning/15 text-warning" },
     { label: "Concluídos no Mês", value: doneMonth, icon: CheckCircle2, cls: "bg-success/15 text-success" },
-    { label: "Valor Total de Cobranças", value: brl(billing), icon: DollarSign, cls: "bg-primary/15 text-primary" },
+    { label: "Valor Total de Cobranças", value: displayMoney(billing), icon: DollarSign, iconName: "money", cls: "bg-primary/15 text-primary" },
   ];
   return (
     <AdminShell title="Dashboard">
+      <div className="mb-3 flex justify-end"><Button size="sm" variant="outline" onClick={() => setHideValues((value) => !value)}>{hideValues ? <Eye className="mr-2 size-4" /> : <EyeOff className="mr-2 size-4" />}{hideValues ? "Mostrar valores" : "Ocultar valores"}</Button></div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((c) => (
           <div key={c.label} className="rounded-xl border bg-card p-4">
@@ -97,7 +100,7 @@ function Dashboard() {
             {chartType === "pie" ? (
               statusData.length > 0 ? <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="48%" outerRadius={72} label={({ name, value }) => name + ": " + value}>{statusData.map((entry, index) => <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />)}</Pie><Tooltip formatter={(value) => [value, "Chamados"]} /><Legend wrapperStyle={{ fontSize: 11 }} /></PieChart></ResponsiveContainer> : <div className="grid h-full place-items-center text-xs text-muted-foreground">Ainda não há chamados para exibir.</div>
             ) : <ResponsiveContainer width="100%" height="100%">
-              {chartType === "bar" ? <BarChart data={chartData} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} tick={{ fontSize: 10 }} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} tick={{ fontSize: 10 }} /><Tooltip formatter={(value, name) => chartMetric === "revenue" ? brl(Number(value)) : [value, name]} /><Legend wrapperStyle={{ fontSize: 10 }} />{chartMetric === "revenue" ? <Bar dataKey="revenue" name="Valor" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} /> : statusSeries.map((series) => <Bar key={series.key} dataKey={series.key} name={series.name} stackId="status" fill={series.color} />)}</BarChart>
+              {chartType === "bar" ? <BarChart data={chartData} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} tick={{ fontSize: 10 }} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} tick={{ fontSize: 10 }} tickFormatter={(value) => chartMetric === "revenue" && hideValues ? "•••" : chartMetric === "revenue" ? String(value) : value} /><Tooltip formatter={(value, name) => chartMetric === "revenue" ? displayMoney(Number(value)) : [value, name]} /><Legend wrapperStyle={{ fontSize: 10 }} />{chartMetric === "revenue" ? <Bar dataKey="revenue" name="Valor" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} /> : statusSeries.map((series) => <Bar key={series.key} dataKey={series.key} name={series.name} stackId="status" fill={series.color} />)}</BarChart>
                 : chartType === "line" ? <LineChart data={chartData} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} tick={{ fontSize: 10 }} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} tick={{ fontSize: 10 }} /><Tooltip formatter={(value, name) => chartMetric === "revenue" ? brl(Number(value)) : [value, name]} /><Legend wrapperStyle={{ fontSize: 10 }} />{chartMetric === "revenue" ? <Line type="monotone" dataKey="revenue" name="Valor" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 3 }} /> : statusSeries.map((series) => <Line key={series.key} type="monotone" dataKey={series.key} name={series.name} stroke={series.color} strokeWidth={2} dot={{ r: 2 }} />)}</LineChart>
                 : <AreaChart data={chartData} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} tick={{ fontSize: 10 }} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} tick={{ fontSize: 10 }} /><Tooltip formatter={(value, name) => chartMetric === "revenue" ? brl(Number(value)) : [value, name]} /><Legend wrapperStyle={{ fontSize: 10 }} />{chartMetric === "revenue" ? <Area type="monotone" dataKey="revenue" name="Valor" stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.18)" strokeWidth={2} /> : statusSeries.map((series) => <Area key={series.key} type="monotone" dataKey={series.key} name={series.name} stackId="status" stroke={series.color} fill={series.color} fillOpacity={0.2} strokeWidth={1.5} />)}</AreaChart>}
             </ResponsiveContainer>}
@@ -107,7 +110,7 @@ function Dashboard() {
         <section className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
           <div className="mb-3"><h2 className="text-sm font-semibold sm:text-base">Desempenho dos técnicos</h2><p className="text-xs text-muted-foreground">Chamados atribuídos, concluídos e em andamento.</p></div>
           <div className="h-[220px] w-full sm:h-[245px]">
-            {technicianPerformance.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={technicianPerformance} layout="vertical" margin={{ top: 4, right: 8, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" horizontal={false} /><XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} /><YAxis type="category" dataKey="name" width={82} tick={{ fontSize: 10 }} tickLine={false} axisLine={false} /><Tooltip /><Legend wrapperStyle={{ fontSize: 10 }} /><Bar dataKey="finished" name="Concluídos" fill="#16a34a" radius={[0, 4, 4, 0]} /><Bar dataKey="active" name="Em andamento" fill="#8b5cf6" radius={[0, 4, 4, 0]} /><Bar dataKey="total" name="Total atribuídos" fill="#2563eb" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer> : <div className="grid h-full place-items-center text-center text-xs text-muted-foreground">Nenhum chamado atribuído a técnicos ainda.</div>}
+            {technicianPerformance.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={technicianPerformance} layout="vertical" margin={{ top: 4, right: 8, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" horizontal={false} /><XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} /><YAxis type="category" dataKey="name" width={82} tick={{ fontSize: 10 }} tickLine={false} axisLine={false} /><Tooltip formatter={(value, name) => [hideValues ? "••••••" : value, name]} /><Legend wrapperStyle={{ fontSize: 10 }} /><Bar dataKey="finished" name="Concluídos" fill="#16a34a" radius={[0, 4, 4, 0]} /><Bar dataKey="active" name="Em andamento" fill="#8b5cf6" radius={[0, 4, 4, 0]} /><Bar dataKey="total" name="Total atribuídos" fill="#2563eb" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer> : <div className="grid h-full place-items-center text-center text-xs text-muted-foreground">Nenhum chamado atribuído a técnicos ainda.</div>}
           </div>
           <p className="mt-2 text-[11px] text-muted-foreground">Ranking dos seis técnicos com maior volume de chamados.</p>
         </section>
