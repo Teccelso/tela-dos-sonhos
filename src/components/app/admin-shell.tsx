@@ -15,7 +15,10 @@ const items = [
   { title: "Técnicos cadastrados", url: "/admin/tecnicos", hash: undefined, icon: Users },
   { title: "Materiais", url: "/admin/materiais", hash: undefined, icon: PackagePlus },
   { title: "Tabela de Preços", url: "/admin/precos", hash: undefined, icon: Tags },
-  { title: "Fechamento", url: "/admin/relatorios", hash: undefined, icon: BarChart3 },\n  { title: "Agenda", url: "/agenda", hash: undefined, icon: CalendarDays },\n  { title: "Procedimentos", url: "/procedimentos", hash: undefined, icon: BookOpen },\n  { title: "Ajuda e suporte", url: "/ajuda", hash: undefined, icon: Headset },
+  { title: "Fechamento", url: "/admin/relatorios", hash: undefined, icon: BarChart3 },
+  { title: "Agenda", url: "/agenda", hash: undefined, icon: CalendarDays },
+  { title: "Procedimentos", url: "/procedimentos", hash: undefined, icon: BookOpen },
+  { title: "Ajuda e suporte", url: "/ajuda", hash: undefined, icon: Headset },
 ] as const;
 
 function Nav() {
