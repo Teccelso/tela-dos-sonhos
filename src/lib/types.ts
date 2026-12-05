@@ -11,6 +11,18 @@ export interface Company { id: string; name: string; document: string; contact: 
 export interface CustomPrice { id: string; name: string; description?: string; value: number; unit?: string; chargeType?: "fixed" | "hourly"; additionalHourRate?: number; includedHours?: number }
 export interface PriceTable { id: string; name: string; items: CustomPrice[] }
 
+export interface PaymentSettings {
+  pix_key: string;
+  pix_key_type: "cpf" | "cnpj" | "email" | "telefone" | "aleatoria";
+  beneficiary_name: string;
+  beneficiary_city: string;
+  bank_name: string;
+  bank_branch: string;
+  bank_account: string;
+  bank_account_type: "corrente" | "poupanca" | "pagamento";
+  document_number: string;
+}
+
 export interface Ticket {
   id: string; serverId?: string; client: string; companyId?: string; companyName?: string; subCompanyId?: string; subCompanyName?: string; contact: string; phone: string; address: string;
   lat?: number; lng?: number; description: string; technicianId: string;
