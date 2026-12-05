@@ -44,7 +44,7 @@ function Configuracoes() {
     return () => { active = false; };
   }, []);
 
-  const update = (field: keyof PaymentSettings, value: string) => setForm((current) => ({ ...current, [field]: value }));
+  const update = <K extends keyof PaymentSettings>(field: K, value: PaymentSettings[K]) => setForm((current) => ({ ...current, [field]: value }));
   const save = async () => {
     if (!form.pix_key.trim() && !form.bank_name.trim() && !form.bank_account.trim()) {
       toast.error("Cadastre ao menos uma chave Pix ou uma conta bancária.");
@@ -78,7 +78,7 @@ function Configuracoes() {
         <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
           <div className="mb-5 flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600"><QrCode className="size-5" /></span><div><h2 className="font-semibold">Chave Pix</h2><p className="text-sm text-muted-foreground">O QR Code será gerado automaticamente com o valor total de cada chamado.</p></div></div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5"><Label htmlFor="pix-type">Tipo de chave</Label><select id="pix-type" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.pix_key_type} onChange={(e) => update("pix_key_type", e.target.value)}><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="telefone">Telefone</option><option value="aleatoria">Chave aleatória</option></select></div>
+            <div className="space-y-1.5"><Label htmlFor="pix-type">Tipo de chave</Label><select id="pix-type" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.pix_key_type} onChange={(e) => update("pix_key_type", e.target.value as PaymentSettings["pix_key_type"])}><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="telefone">Telefone</option><option value="aleatoria">Chave aleatória</option></select></div>
             <div className="space-y-1.5"><Label htmlFor="pix-key">Sua chave Pix</Label><Input id="pix-key" value={form.pix_key} onChange={(e) => update("pix_key", e.target.value)} placeholder="Digite sua chave Pix" /></div>
             <div className="space-y-1.5"><Label htmlFor="pix-holder">Nome do titular / beneficiário</Label><Input id="pix-holder" value={form.beneficiary_name} onChange={(e) => update("beneficiary_name", e.target.value)} placeholder="Nome que aparecerá no Pix" /></div>
             <div className="space-y-1.5"><Label htmlFor="pix-city">Cidade do beneficiário</Label><Input id="pix-city" value={form.beneficiary_city} onChange={(e) => update("beneficiary_city", e.target.value)} placeholder="Ex.: SAO PAULO" maxLength={15} /></div>
@@ -96,7 +96,7 @@ function Configuracoes() {
             <div className="space-y-1.5"><Label htmlFor="bank-holder-doc">CPF / CNPJ do titular</Label><Input id="bank-holder-doc" value={form.document_number} onChange={(e) => update("document_number", e.target.value)} placeholder="Documento do titular" /></div>
             <div className="space-y-1.5"><Label htmlFor="bank-branch">Agência</Label><Input id="bank-branch" value={form.bank_branch} onChange={(e) => update("bank_branch", e.target.value)} placeholder="Número da agência" /></div>
             <div className="space-y-1.5"><Label htmlFor="bank-account">Conta</Label><Input id="bank-account" value={form.bank_account} onChange={(e) => update("bank_account", e.target.value)} placeholder="Número da conta e dígito" /></div>
-            <div className="space-y-1.5"><Label htmlFor="bank-account-type">Tipo de conta</Label><select id="bank-account-type" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.bank_account_type} onChange={(e) => update("bank_account_type", e.target.value)}><option value="corrente">Conta corrente</option><option value="poupanca">Conta poupança</option><option value="pagamento">Conta de pagamento</option></select></div>
+            <div className="space-y-1.5"><Label htmlFor="bank-account-type">Tipo de conta</Label><select id="bank-account-type" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.bank_account_type} onChange={(e) => update("bank_account_type", e.target.value as PaymentSettings["bank_account_type"])}><option value="corrente">Conta corrente</option><option value="poupanca">Conta poupança</option><option value="pagamento">Conta de pagamento</option></select></div>
           </div>
         </section>
 
