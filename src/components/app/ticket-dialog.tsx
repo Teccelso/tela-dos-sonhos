@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { nextTicketId, useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type Material, type Priority, type Status, type Ticket } from "@/lib/types";
-import { brl } from "@/lib/billing";
+import { brl, priceItemTotal } from "@/lib/billing";
 import { db, getSession } from "@/lib/supabase";
 
 const schema = z.object({
@@ -202,13 +202,13 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
                 const table = priceTables.find((entry) => entry.id === selectedPriceTableId);
                 return table ? <div className="space-y-3">
                   {table.items.length === 0 ? <p className="text-sm text-muted-foreground">Esta tabela ainda não possui preços cadastrados.</p> : <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_100px_auto]">
-                    <Select value={selectedPriceId} onValueChange={setSelectedPriceId}><SelectTrigger><SelectValue placeholder="Selecione um preço" /></SelectTrigger><SelectContent>{table.items.map((item) => <SelectItem key={item.id} value={item.id}>{item.name} — {brl(item.value)}{item.unit ? " / " + item.unit : ""}</SelectItem>)}</SelectContent></Select>
-                    <Input type="number" min="1" step="1" value={priceQty} onChange={(e) => setPriceQty(e.target.value)} aria-label="Quantidade do preço" />
+                    <Select value={selectedPriceId} onValueChange={setSelectedPriceId}><SelectTrigger><SelectValue placeholder="Selecione um preço" /></SelectTrigger><SelectContent>{table.items.map((item) => <SelectItem key={item.id} value={item.id}>{item.name} — {brl(item.value)}{item.chargeType === "hourly" ? ` inicial + ${brl(item.additionalHourRate ?? 0)}/h adicional` : (item.unit ? " / " + item.unit : "")}</SelectItem>)}</SelectContent></Select>
+                    <Input type="number" min="1" step="1" value={priceQty} onChange={(e) => setPriceQty(e.target.value)} aria-label={table.items.find((item) => item.id === selectedPriceId)?.chargeType === "hourly" ? "Quantidade de horas" : "Quantidade do preço"} />
                     <Button type="button" variant="outline" onClick={() => {
                       const item = table.items.find((entry) => entry.id === selectedPriceId);
                       const qty = Number(priceQty);
                       if (!item || !Number.isInteger(qty) || qty < 1) { toast.error("Selecione um preço e informe uma quantidade válida."); return; }
-                      setTicketPriceItems((current) => [...current, { id: "PRICE-" + Math.random().toString(36).slice(2, 9), name: item.name + (item.unit ? " (" + item.unit + ")" : ""), qty, unit: item.value }]);
+                      setTicketPriceItems((current) => [...current, { id: "PRICE-" + Math.random().toString(36).slice(2, 9), name: item.name + (item.chargeType === "hourly" ? "" : (item.unit ? " (" + item.unit + ")" : "")), qty, unit: item.value, ...(item.chargeType === "hourly" ? { additionalHourRate: item.additionalHourRate ?? 0, includedHours: item.includedHours ?? 1 } : {}) }]);
                       setSelectedPriceId("");
                       setPriceQty("1");
                     }}><Plus className="size-4" /> Adicionar preço</Button>
@@ -217,8 +217,8 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
               })()}
             </>}
             {ticketPriceItems.length > 0 && <div className="space-y-2 rounded-lg border p-3">
-              <div className="flex items-center justify-between gap-2 text-sm font-semibold"><span>{priceTables.find((table) => table.id === selectedPriceTableId)?.name ?? ticket?.priceTableName ?? "Preços adicionados"}</span><span>{brl(ticketPriceItems.reduce((sum, item) => sum + item.qty * item.unit, 0))}</span></div>
-              {ticketPriceItems.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 border-t pt-2 text-sm"><div className="min-w-0"><p className="font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.qty} × {brl(item.unit)} = {brl(item.qty * item.unit)}</p></div><Button type="button" size="icon" variant="ghost" aria-label={"Remover " + item.name} onClick={() => setTicketPriceItems((current) => current.filter((entry) => entry.id !== item.id))}><Trash2 className="size-4 text-destructive" /></Button></div>)}
+              <div className="flex items-center justify-between gap-2 text-sm font-semibold"><span>{priceTables.find((table) => table.id === selectedPriceTableId)?.name ?? ticket?.priceTableName ?? "Preços adicionados"}</span><span>{brl(ticketPriceItems.reduce((sum, item) => sum + priceItemTotal(item), 0))}</span></div>
+              {ticketPriceItems.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 border-t pt-2 text-sm"><div className="min-w-0"><p className="font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.additionalHourRate != null ? `${item.qty} hora(s) · ${brl(item.unit)} inicial + ${Math.max(0, item.qty - (item.includedHours ?? 1))} adicional(is) × ${brl(item.additionalHourRate)}` : `${item.qty} × ${brl(item.unit)}`} = {brl(priceItemTotal(item))}</p></div><Button type="button" size="icon" variant="ghost" aria-label={"Remover " + item.name} onClick={() => setTicketPriceItems((current) => current.filter((entry) => entry.id !== item.id))}><Trash2 className="size-4 text-destructive" /></Button></div>)}
             </div>}
           </section>
           <section className="sm:col-span-2 space-y-3 rounded-xl border p-4">
