@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Pencil, Plus, Search, Trash2, Users } from "lucide-react";
+import { KeyRound, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStore, uid } from "@/lib/store";
-import { fetchTechnicians, provisionTechnician } from "@/lib/supabase";
+import { fetchTechnicians, provisionTechnician, sendPasswordReset } from "@/lib/supabase";
 import { STATUS_LABEL, type Technician } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/tecnicos")({ head: pageHead("Técnicos", "Cadastre, edite e acompanhe sua equipe técnica."), component: Tecnicos });
@@ -22,6 +22,7 @@ function Tecnicos() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [editing, setEditing] = useState<Technician | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -60,6 +61,20 @@ function Tecnicos() {
       setSaving(false);
     }
   };
+  const resetPassword = async () => {
+    const target = (editing?.email || email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) { toast.error("Este técnico não tem um e-mail válido cadastrado."); return; }
+    if (!window.confirm("Enviar e-mail de redefinição de senha para " + target + "?")) return;
+    setResetting(true);
+    try {
+      await sendPasswordReset(target, window.location.origin + "/");
+      toast.success("E-mail de redefinição enviado para " + target + ". O técnico define a nova senha pelo link.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível enviar o e-mail de redefinição.");
+    } finally {
+      setResetting(false);
+    }
+  };
   const deleteTech = (t: Technician) => {
     if (tickets.some((ticket) => ticket.technicianId === t.id)) { toast.error("Este técnico possui chamados vinculados. Reatribua os chamados antes de excluir."); return; }
     if (window.confirm("Excluir o técnico " + t.name + "?")) { remove(t.id); toast.success("Técnico excluído."); }
@@ -92,7 +107,7 @@ function Tecnicos() {
           })}
         </section>
       </div>
-      <Dialog open={open} onOpenChange={(nextOpen) => { if (!saving) setOpen(nextOpen); }}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>{editing ? "Editar técnico" : "Cadastrar técnico"}</DialogTitle></DialogHeader><div className="space-y-4"><div className="space-y-1.5"><Label>Nome completo</Label><Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do técnico" /></div><div className="space-y-1.5"><Label htmlFor="technician-email">E-mail de acesso *</Label><Input id="technician-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tecnico@empresa.com" /></div>{!editing && <><div className="space-y-1.5"><Label htmlFor="technician-password">Criar senha *</Label><Input id="technician-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres" /><p className="text-xs text-muted-foreground">Essa será a senha usada pelo técnico para entrar no painel.</p></div><div className="space-y-1.5"><Label htmlFor="technician-confirm-password">Confirmar senha *</Label><Input id="technician-confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Digite a senha novamente" /></div></>}<div className="space-y-1.5"><Label>Telefone</Label><Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(00) 00000-0000" /></div></div><DialogFooter><Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>Cancelar</Button><Button disabled={saving} onClick={() => void save()}>{saving ? "Criando conta..." : editing ? "Salvar alterações" : "Criar técnico e senha"}</Button></DialogFooter></DialogContent></Dialog>
+      <Dialog open={open} onOpenChange={(nextOpen) => { if (!saving && !resetting) setOpen(nextOpen); }}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>{editing ? "Editar técnico" : "Cadastrar técnico"}</DialogTitle></DialogHeader><div className="space-y-4"><div className="space-y-1.5"><Label>Nome completo</Label><Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do técnico" /></div><div className="space-y-1.5"><Label htmlFor="technician-email">E-mail de acesso *</Label><Input id="technician-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tecnico@empresa.com" /></div>{editing && <div className="space-y-2 rounded-lg border bg-muted/40 p-3"><div><p className="text-sm font-medium">Senha de acesso</p><p className="text-xs text-muted-foreground">Envia um e-mail para {editing.email || email || "o técnico"} com um link para criar uma nova senha.</p></div><Button type="button" variant="outline" size="sm" disabled={resetting || saving} onClick={() => void resetPassword()}><KeyRound className="mr-2 size-4" />{resetting ? "Enviando..." : "Resetar senha"}</Button></div>}{!editing && <><div className="space-y-1.5"><Label htmlFor="technician-password">Criar senha *</Label><Input id="technician-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres" /><p className="text-xs text-muted-foreground">Essa será a senha usada pelo técnico para entrar no painel.</p></div><div className="space-y-1.5"><Label htmlFor="technician-confirm-password">Confirmar senha *</Label><Input id="technician-confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Digite a senha novamente" /></div></>}<div className="space-y-1.5"><Label>Telefone</Label><Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(00) 00000-0000" /></div></div><DialogFooter><Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>Cancelar</Button><Button disabled={saving} onClick={() => void save()}>{saving ? "Criando conta..." : editing ? "Salvar alterações" : "Criar técnico e senha"}</Button></DialogFooter></DialogContent></Dialog>
     </AdminShell>
   );
 }
