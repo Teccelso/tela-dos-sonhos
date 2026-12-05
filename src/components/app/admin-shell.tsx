@@ -5,6 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupConte
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { useStore } from "@/lib/store";
+import { useStoreHydrated } from "@/hooks/use-store-hydrated";
 import { fetchLinkTickets, getSession, saveLinkTicket, signOut } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 
@@ -45,6 +46,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
   const login = useStore((s) => s.login);
   const navigate = useNavigate();
   const [profile, setProfile] = useState<{ name: string; email: string } | null>(null);
+  const storeHydrated = useStoreHydrated();
 
   useEffect(() => {
     let active = true;
@@ -60,6 +62,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
   // Faz a migração única dos chamados locais legítimos e passa a manter a fila
   // do painel alinhada com o Supabase em todos os dispositivos.
   useEffect(() => {
+    if (!storeHydrated) return;
     let active = true;
     const syncTickets = async () => {
       try {
@@ -86,7 +89,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
     void syncTickets();
     const timer = window.setInterval(() => void syncTickets(), 15000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
+  }, [storeHydrated]);
 
   const initials = (profile?.name || profile?.email || "AD").trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "AD";
 
