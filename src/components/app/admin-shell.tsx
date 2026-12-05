@@ -5,6 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupConte
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { useStore } from "@/lib/store";
+import { signOut } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 
 const items = [
@@ -32,7 +33,7 @@ function Nav() {
           {items.map((i) => <SidebarMenuItem key={i.url}><SidebarMenuButton asChild isActive={i.hash ? path === i.url && hash.replace(/^#/, "") === i.hash : path === i.url || (i.url !== "/admin" && path.startsWith(i.url))} tooltip={i.title}><Link to={i.url} hash={i.hash}><i.icon className="size-4" /><span>{i.title}</span></Link></SidebarMenuButton></SidebarMenuItem>)}
         </SidebarMenu></SidebarGroupContent></SidebarGroup>
       </SidebarContent>
-      <SidebarFooter><SidebarMenu><SidebarMenuItem><SidebarMenuButton tooltip="Sair" onClick={() => { login(null); void navigate({ to: "/" }); }}><LogOut className="size-4" /><span>Sair</span></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarFooter>
+      <SidebarFooter><SidebarMenu><SidebarMenuItem><SidebarMenuButton tooltip="Sair" onClick={() => { login(null); void signOut().finally(() => navigate({ to: "/" })); }}><LogOut className="size-4" /><span>Sair</span></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarFooter>
     </Sidebar>
   );
 }
