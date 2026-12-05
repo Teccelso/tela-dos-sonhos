@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { nextTicketId, useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type Material, type Priority, type Status, type Ticket } from "@/lib/types";
 import { brl, priceItemTotal } from "@/lib/billing";
-import { db, fetchLinkTickets, fetchTechnicians, getSession, saveLinkTicket } from "@/lib/supabase";
+import { db, deleteAgendaItems, fetchLinkTickets, fetchTechnicians, getSession, saveLinkTicket } from "@/lib/supabase";
 
 const schema = z.object({
   client: z.string().trim().min(1, "Informe o cliente").max(120),
@@ -145,6 +145,10 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     upsert(savedTicket);
     void (async () => {
       try {
+        if (next.status !== "agendamento") {
+          await deleteAgendaItems([next.id]);
+          return;
+        }
         const auth = await getSession();
         const technician = techs.find((item) => item.id === next.technicianId);
         if (!auth) throw new Error("Sessão do Supabase indisponível.");
@@ -164,9 +168,9 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
             updated_at: new Date().toISOString(),
           }),
         });
-        toast.success("Chamado salvo e enviado ao técnico " + technician.name + ".");
+        toast.success("Agendamento enviado ao calendário e ao técnico " + technician.name + ".");
       } catch (error) {
-        toast.error("Chamado salvo neste dispositivo, mas NÃO foi enviado ao técnico (ele não verá até sincronizar): " + (error instanceof Error ? error.message : "verifique a conexão.") + " Abra o chamado e salve novamente.", { duration: 12000 });
+        toast.error("Chamado salvo, mas a agenda não foi sincronizada: " + (error instanceof Error ? error.message : "verifique a conexão.") + " Abra o chamado e salve novamente.", { duration: 12000 });
       }
     })();
 
