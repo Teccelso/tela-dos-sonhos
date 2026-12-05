@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Plus, Search, Pencil, Trash2, X, GitBranch, MapPin, Phone, Mail } from "lucide-react";
+import { Building2, Plus, Search, Pencil, Trash2, X, GitBranch, MapPin, Phone, Mail, Users, Activity, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
 import { Button } from "@/components/ui/button";
@@ -98,25 +98,26 @@ export function CompaniesPage() {
   }
 
   const CompanyCard = ({ company, nested = false }: { company: Company; nested?: boolean }) => (
-    <div className={`rounded-xl border bg-card p-4 ${nested ? "ml-5 border-dashed bg-muted/30" : ""}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Building2 className="size-5" /></div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{company.name}</h3><span className={`rounded-full px-2 py-0.5 text-xs ${company.active ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`}>{company.active ? "Ativa" : "Inativa"}</span>{nested && <span className="text-xs text-muted-foreground">Subempresa</span>}</div>
-            <p className="mt-1 text-xs text-muted-foreground">{company.document || "Documento não informado"}{company.city ? ` • ${company.city}` : ""}</p>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              {company.contact && <span>{company.contact}</span>}
-              {company.phone && <span className="inline-flex items-center gap-1"><Phone className="size-3" />{company.phone}</span>}
-              {company.email && <span className="inline-flex items-center gap-1"><Mail className="size-3" />{company.email}</span>}
-              {company.address && <span className="inline-flex items-center gap-1"><MapPin className="size-3" />{company.address}</span>}
+    <div className={`group relative rounded-2xl border bg-card p-4 shadow-sm transition-all hover:border-primary/30 hover:shadow-md sm:p-5 ${nested ? "ml-5 border-l-4 border-l-primary/25 bg-muted/20 sm:ml-10" : "border-l-4 border-l-primary"}`}>
+      {nested && <div className="absolute -left-6 top-1/2 h-px w-6 bg-border sm:-left-11 sm:w-11" />}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className={`grid size-11 shrink-0 place-items-center rounded-xl ${nested ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}><Building2 className="size-5" /></div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold tracking-tight">{company.name}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${company.active ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-muted text-muted-foreground"}`}>{company.active ? "Ativa" : "Inativa"}</span>{nested && <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">Unidade vinculada</span>}</div>
+            <p className="mt-1 text-xs text-muted-foreground">{company.document || "Documento não informado"}{company.city ? ` · ${company.city}` : ""}</p>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+              {company.contact && <span className="inline-flex items-center gap-1.5"><Users className="size-3.5" />{company.contact}</span>}
+              {company.phone && <span className="inline-flex items-center gap-1.5"><Phone className="size-3.5" />{company.phone}</span>}
+              {company.email && <span className="inline-flex items-center gap-1.5"><Mail className="size-3.5" />{company.email}</span>}
+              {company.address && <span className="inline-flex items-center gap-1.5"><MapPin className="size-3.5" />{company.address}</span>}
             </div>
           </div>
         </div>
-        <div className="flex shrink-0 gap-1">
-          {!nested && <Button size="sm" variant="outline" onClick={() => startNew(company.id)}><GitBranch className="mr-1 size-4" /> Subempresa</Button>}
-          <Button size="icon" variant="ghost" aria-label="Editar empresa" onClick={() => startEdit(company)}><Pencil className="size-4" /></Button>
-          <Button size="icon" variant="ghost" aria-label="Excluir empresa" onClick={() => remove(company)}><Trash2 className="size-4 text-destructive" /></Button>
+        <div className="flex shrink-0 items-center gap-1">
+          {!nested && <Button size="sm" variant="outline" className="rounded-lg" onClick={() => startNew(company.id)}><GitBranch className="mr-1.5 size-4" /> Adicionar subempresa</Button>}
+          <Button size="icon" variant="ghost" className="rounded-lg" aria-label="Editar empresa" onClick={() => startEdit(company)}><Pencil className="size-4" /></Button>
+          <Button size="icon" variant="ghost" className="rounded-lg hover:bg-destructive/10" aria-label="Excluir empresa" onClick={() => remove(company)}><Trash2 className="size-4 text-destructive" /></Button>
         </div>
       </div>
     </div>
@@ -124,10 +125,13 @@ export function CompaniesPage() {
 
   return (
     <AdminShell title="Empresas" actions={<Button size="sm" onClick={() => startNew()}><Plus className="mr-1 size-4" /> Nova empresa</Button>}>
+      <div className="mb-6 rounded-2xl border bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Gestão organizacional</p><h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Empresas e unidades</h2><p className="mt-1 max-w-2xl text-sm text-muted-foreground">Organize sua estrutura empresarial, cadastre filiais e mantenha cada unidade vinculada à sua empresa principal.</p></div><Button onClick={() => startNew()} className="rounded-xl"><Plus className="mr-2 size-4" /> Nova empresa</Button></div>
+      </div>
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Empresas principais</p><p className="mt-1 text-2xl font-bold">{companies.filter((c) => !c.parentId).length}</p></div>
-        <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Subempresas vinculadas</p><p className="mt-1 text-2xl font-bold">{companies.filter((c) => !!c.parentId).length}</p></div>
-        <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Cadastros ativos</p><p className="mt-1 text-2xl font-bold">{companies.filter((c) => c.active).length}</p></div>
+        <div className="rounded-2xl border bg-card p-4 shadow-sm"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Empresas principais</p><Building2 className="size-4 text-primary" /></div><p className="mt-2 text-2xl font-bold tabular-nums">{companies.filter((c) => !c.parentId).length}</p><p className="mt-1 text-xs text-muted-foreground">Organizações cadastradas</p></div>
+        <div className="rounded-2xl border bg-card p-4 shadow-sm"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Subempresas</p><GitBranch className="size-4 text-primary" /></div><p className="mt-2 text-2xl font-bold tabular-nums">{companies.filter((c) => !!c.parentId).length}</p><p className="mt-1 text-xs text-muted-foreground">Filiais e unidades vinculadas</p></div>
+        <div className="rounded-2xl border bg-card p-4 shadow-sm"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Cadastros ativos</p><Activity className="size-4 text-emerald-600" /></div><p className="mt-2 text-2xl font-bold tabular-nums">{companies.filter((c) => c.active).length}</p><p className="mt-1 text-xs text-muted-foreground">Empresas e unidades ativas</p></div>
       </div>
       <div className="mb-4 flex items-center gap-2 rounded-lg border bg-card px-3"><Search className="size-4 text-muted-foreground" /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por empresa, CNPJ, contato ou cidade..." className="border-0 shadow-none focus-visible:ring-0" /></div>
       {showForm && <div className="mb-5 rounded-xl border bg-card p-4 sm:p-5">
