@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { MaterialCatalogItem, Pricing, Technician, Ticket } from "./types";
+import type { Company, MaterialCatalogItem, Pricing, Technician, Ticket } from "./types";
 import { seedPricing, seedTechnicians, seedTickets } from "./seed";
 
 export type Session = { role: "adm" } | { role: "tecnico"; technicianId: string } | null;
@@ -9,6 +9,7 @@ interface State {
   session: Session;
   tickets: Ticket[];
   technicians: Technician[];
+  companies: Company[];
   materialsCatalog: MaterialCatalogItem[];
   pricing: Pricing;
   theme: "dark" | "light";
@@ -18,6 +19,8 @@ interface State {
   deleteTicket: (id: string) => void;
   clearTickets: () => void;
   upsertTechnician: (t: Technician) => void;
+  upsertCompany: (c: Company) => void;
+  deleteCompany: (id: string) => void;
   deleteTechnician: (id: string) => void;
   upsertCatalogMaterial: (m: MaterialCatalogItem) => void;
   deleteCatalogMaterial: (id: string) => void;
@@ -32,6 +35,7 @@ export const useStore = create<State>()(
       session: null,
       tickets: seedTickets,
       technicians: seedTechnicians,
+      companies: [],
       materialsCatalog: [],
       pricing: seedPricing,
       theme: "dark",
@@ -41,12 +45,14 @@ export const useStore = create<State>()(
       deleteTicket: (id) => set((s) => ({ tickets: s.tickets.filter((x) => x.id !== id) })),
       clearTickets: () => set({ tickets: [] }),
       upsertTechnician: (t) => set((s) => ({ technicians: s.technicians.some((x) => x.id === t.id) ? s.technicians.map((x) => x.id === t.id ? t : x) : [...s.technicians, t] })),
+      upsertCompany: (c) => set((s) => ({ companies: s.companies.some((x) => x.id === c.id) ? s.companies.map((x) => x.id === c.id ? c : x) : [...s.companies, c] })),
+      deleteCompany: (id) => set((s) => ({ companies: s.companies.filter((x) => x.id !== id && x.parentId !== id) })),
       deleteTechnician: (id) => set((s) => ({ technicians: s.technicians.filter((x) => x.id !== id) })),
       upsertCatalogMaterial: (m) => set((s) => ({ materialsCatalog: s.materialsCatalog.some((x) => x.id === m.id) ? s.materialsCatalog.map((x) => x.id === m.id ? m : x) : [...s.materialsCatalog, m] })),
       deleteCatalogMaterial: (id) => set((s) => ({ materialsCatalog: s.materialsCatalog.filter((x) => x.id !== id) })),
       setPricing: (pricing) => set({ pricing }),
       toggleTheme: () => set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
-      reset: () => set({ tickets: seedTickets, technicians: seedTechnicians, materialsCatalog: [], pricing: seedPricing }),
+      reset: () => set({ tickets: seedTickets, technicians: seedTechnicians, companies: [], materialsCatalog: [], pricing: seedPricing }),
     }),
     { name: "chamados-ti-v1", skipHydration: true },
   ),
