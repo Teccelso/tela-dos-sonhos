@@ -47,7 +47,7 @@ export async function getSession() {
     return { ...session, user };
   } catch { saveSession(null); return null; }
 }
-export async function isMaster(session: AuthSession) {
+export async function getTechnicianAccess(session: AuthSession) {\n  const userId = session.user.id;\n  const [types, profiles, settings] = await Promise.all([\n    request<Array<{ account_type: string }>>(`/rest/v1/user_account_types?select=account_type&user_id=eq.${encodeURIComponent(userId)}&limit=1`, {}, session.access_token),\n    request<Array<{ full_name: string | null; email: string | null; phone: string | null }>>(`/rest/v1/profiles?select=full_name,email,phone&id=eq.${encodeURIComponent(userId)}&limit=1`, {}, session.access_token),\n    request<Array<{ blocked: boolean; removed_at: string | null; visible_pages: string[] | null }>>(`/rest/v1/user_access_settings?select=blocked,removed_at,visible_pages&user_id=eq.${encodeURIComponent(userId)}&limit=1`, {}, session.access_token),\n  ]);\n  if (types[0]?.account_type !== "tecnico") return null;\n  const access = settings[0];\n  if (access?.blocked || access?.removed_at) throw new Error("Acesso do técnico bloqueado. Procure o administrador.");\n  const profile = profiles[0];\n  return { id: userId, name: profile?.full_name || session.user.email?.split("@")[0] || "Técnico", email: profile?.email || session.user.email || "", phone: profile?.phone || "" };\n}\nexport async function isMaster(session: AuthSession) {
   const rows = await request<{ user_id: string }[]>(`/rest/v1/master_admins?select=user_id&user_id=eq.${encodeURIComponent(session.user.id)}&limit=1`, {}, session.access_token);
   return rows.some((row) => row.user_id === session.user.id);
 }
