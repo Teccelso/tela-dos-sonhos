@@ -1,16 +1,28 @@
-import { CalendarDays, Download, MapPin, Phone, UserRound } from "lucide-react";
+import { CalendarDays, Download, MapPin, Phone, UserRound, QrCode } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { autoHours, brl, priceItemTotal, totals } from "@/lib/billing";
 import { useStore } from "@/lib/store";
-import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
+import { PRIORITY_LABEL, STATUS_LABEL, type PaymentSettings, type Ticket } from "@/lib/types";
+import { fetchPaymentSettings } from "@/lib/supabase";
+import { buildPixPayload, pixQrImageUrl } from "@/lib/pix";
 
 export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null; onClose: () => void }) {
   const pricing = useStore((s) => s.pricing);
   const technicians = useStore((s) => s.technicians);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings | null>(null);
+  useEffect(() => {
+    if (!ticket) { setPaymentSettings(null); return; }
+    let active = true;
+    void fetchPaymentSettings().then((settings) => { if (active) setPaymentSettings(settings); }).catch(() => { if (active) setPaymentSettings(null); });
+    return () => { active = false; };
+  }, [ticket?.id]);
   if (!ticket) return null;
   const total = totals(ticket, pricing);
+  const pixPayload = paymentSettings ? buildPixPayload(paymentSettings, total.total, ticket.id) : "";
+  const pixQrUrl = useMemo(() => pixQrImageUrl(pixPayload, 220), [pixPayload]);
   const technician = technicians.find((item) => item.id === ticket.technicianId)?.name ?? "Não atribuído";
   const date = (value?: string) => value ? new Date(value).toLocaleString("pt-BR") : "—";
   const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
@@ -39,6 +51,15 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
     const sumRow = (label: string, value: number) => `<tr><td>${label}</td><td class="num">${brl(value)}</td></tr>`;
     const signature = (role: string, name: string | undefined, image: string | undefined, document?: string) => `<div class="sig"><div class="sigbox">${image ? `<img src="${image}" alt="Assinatura">` : '<em>Sem assinatura</em>'}</div><p class="signame">${escapeHtml(name || "—")}</p><p class="muted">${role}${document ? " · Doc.: " + escapeHtml(document) : ""}</p></div>`;
     const worked = ticket.arrivedAt && ticket.finishedAt ? dur(autoHours(ticket)) : "—";
+    const paymentSection = paymentSettings && (paymentSettings.pix_key || paymentSettings.bank_name || paymentSettings.bank_account)
+      ? `<div class="section"><h2>Dados para pagamento</h2><div class="payment">
+          ${pixQrUrl ? `<img src="${pixQrUrl}" alt="QR Code Pix" />` : ""}
+          <div><strong>Pix</strong><p>Chave: ${escapeHtml(paymentSettings.pix_key || "—")}</p><p>Beneficiário: ${escapeHtml(paymentSettings.beneficiary_name || "—")}</p>
+          ${paymentSettings.bank_name ? `<p>Banco: ${escapeHtml(paymentSettings.bank_name)}</p>` : ""}
+          ${paymentSettings.bank_branch ? `<p>Agência: ${escapeHtml(paymentSettings.bank_branch)}</p>` : ""}
+          ${paymentSettings.bank_account ? `<p>Conta: ${escapeHtml(paymentSettings.bank_account)} · ${escapeHtml(paymentSettings.bank_account_type)}</p>` : ""}
+          ${paymentSettings.document_number ? `<p>CPF/CNPJ: ${escapeHtml(paymentSettings.document_number)}</p>` : ""}
+          </div></div></div>` : "";
     const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>OS ${escapeHtml(ticket.id)} - Relatório de atendimento - ${escapeHtml(ticket.client)}</title>
       <style>
         @page{size:A4;margin:14mm 14mm 16mm}
@@ -71,7 +92,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
         .summary{display:flex;justify-content:flex-end;margin-top:12px;break-inside:avoid}
         .summary table{width:290px}.summary td{border-bottom:1px solid #e2e8f0;background:transparent!important}
         .summary tr.total td{background:#0b3c70!important;color:#fff;font-size:14px;font-weight:700;border:0}
-        .sigs{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:6px;break-inside:avoid}
+        .payment{display:flex;align-items:center;gap:16px;border:1px solid #cbd5e1;border-radius:6px;padding:10px}.payment img{width:130px;height:130px;object-fit:contain}.payment p{margin:3px 0}.sigs{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:6px;break-inside:avoid}
         .sigbox{height:86px;border-bottom:1.5px solid #475569;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
         .sigbox img{max-width:100%;max-height:80px;object-fit:contain}.sigbox em{color:#94a3b8;font-size:10px}
         .signame{margin:6px 0 0;font-weight:700}.muted{color:#64748b;margin:0;font-size:11px}
@@ -106,6 +127,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
         ${total.tolls > 0 ? sumRow("Pedágios", total.tolls) : ""}${total.parkings > 0 ? sumRow("Estacionamentos", total.parkings) : ""}
         <tr class="total"><td>Total do atendimento</td><td class="num">${brl(total.total)}</td></tr>
       </tbody></table></div>
+      ${paymentSection}
 
       <div class="section"><h2>Confirmação do atendimento</h2><div class="sigs">
         ${signature("Técnico responsável", ticket.technicianSignedBy ?? technician, ticket.technicianSignatureDataUrl)}
@@ -142,6 +164,21 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
           </section>
           {(ticket.materials.length > 0 || ticket.tolls.length > 0 || ticket.parkings.length > 0) && <section className="space-y-2 rounded-xl border p-4"><h3 className="font-semibold">Itens e despesas</h3>{ticket.materials.map((item) => <p key={item.id} className="flex justify-between"><span>{item.name} · {item.qty} × {brl(item.unit)}</span><b>{brl(item.qty * item.unit)}</b></p>)}{ticket.tolls.map((item) => <p key={item.id} className="flex justify-between"><span>Pedágio: {item.desc}</span><b>{brl(item.value)}</b></p>)}{ticket.parkings.map((item) => <p key={item.id} className="flex justify-between"><span>Estacionamento: {item.desc}</span><b>{brl(item.value)}</b></p>)}</section>}
           {(ticket.closureNotes || ticket.signedBy || ticket.signatureDataUrl || ticket.technicianSignatureDataUrl) && <section className="space-y-3 rounded-xl border p-4"><h3 className="font-semibold">Conclusão do atendimento</h3>{ticket.closureNotes && <p className="whitespace-pre-wrap">{ticket.closureNotes}</p>}{ticket.technicianSignedBy && <p>Técnico: <b>{ticket.technicianSignedBy}</b></p>}{ticket.signedBy && <p>Cliente / responsável: <b>{ticket.signedBy}</b>{ticket.signerDocument ? " · " + ticket.signerDocument : ""}</p>}<div className="grid gap-3 sm:grid-cols-2">{ticket.technicianSignatureDataUrl && <div><p className="mb-1 text-xs font-medium">Assinatura do técnico</p><div className="rounded-lg border bg-white p-2"><img src={ticket.technicianSignatureDataUrl} alt="Assinatura do técnico" className="max-h-28 max-w-full object-contain" /></div></div>}{ticket.signatureDataUrl && <div><p className="mb-1 text-xs font-medium">Assinatura do cliente</p><div className="rounded-lg border bg-white p-2"><img src={ticket.signatureDataUrl} alt="Assinatura do cliente" className="max-h-28 max-w-full object-contain" /></div></div>}</div><p className="text-xs text-muted-foreground">Finalizado em: {date(ticket.finishedAt)}</p></section>}
+          {paymentSettings && (paymentSettings.pix_key || paymentSettings.bank_name || paymentSettings.bank_account) && <section className="space-y-3 rounded-xl border p-4">
+            <div className="flex items-center gap-2"><QrCode className="size-5 text-primary" /><h3 className="font-semibold">Dados para pagamento</h3></div>
+            <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+              {pixQrUrl && <div className="shrink-0 rounded-lg bg-white p-2"><img src={pixQrUrl} alt="QR Code Pix com o valor deste chamado" className="size-36" /></div>}
+              <div className="min-w-0 space-y-1 text-sm">
+                {paymentSettings.pix_key && <p>**Chave Pix:** {paymentSettings.pix_key}</p>}
+                {paymentSettings.beneficiary_name && <p>Beneficiário: <b>{paymentSettings.beneficiary_name}</b></p>}
+                {paymentSettings.bank_name && <p>Banco: <b>{paymentSettings.bank_name}</b></p>}
+                {paymentSettings.bank_branch && <p>Agência: <b>{paymentSettings.bank_branch}</b></p>}
+                {paymentSettings.bank_account && <p>Conta: <b>{paymentSettings.bank_account}</b> ({paymentSettings.bank_account_type})</p>}
+                {paymentSettings.document_number && <p>CPF/CNPJ: <b>{paymentSettings.document_number}</b></p>}
+                {pixQrUrl && <p className="text-xs text-muted-foreground">QR Code Pix com valor de {brl(total.total)}.</p>}
+              </div>
+            </div>
+          </section>}
           <p className="text-xs text-muted-foreground">Criado em {date(ticket.createdAt)} · Cobrança: {ticket.paymentStatus}</p>
           <div className="flex justify-end"><Button onClick={generatePdf}><Download className="mr-2 size-4" /> Gerar PDF do chamado</Button></div>
         </div>
