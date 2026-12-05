@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Headset, Mail, Phone, MessageCircle, Save, RefreshCw } from "lucide-react";
+import { Headset, Mail, Phone, MessageCircle, Save, RefreshCw, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,7 +43,7 @@ function HelpPage() {
   const phone = contacts.phone.replace(/\D/g, "");
   const whatsapp = contacts.whatsapp.replace(/\D/g, "");
   if (!session) return <div className="p-8 text-center">Faça login para acessar a ajuda.</div>;
-  const content = <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6"><div><p className="text-sm text-muted-foreground">Central de atendimento</p><h1 className="text-2xl font-bold">Ajuda e suporte</h1><p className="text-sm text-muted-foreground">Os contatos configurados aqui ficam disponíveis para administradores e técnicos.</p></div>
+  const content = <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-muted-foreground">Central de atendimento</p><h1 className="text-2xl font-bold">Ajuda e suporte</h1><p className="text-sm text-muted-foreground">Os contatos configurados aqui ficam disponíveis para administradores e técnicos.</p></div><Button variant="outline" onClick={() => { window.location.href = session?.role === "tecnico" ? "/tecnico" : "/"; }}><ArrowLeft className="mr-2 size-4"/>Voltar à tela inicial</Button></div>
     <Card><CardHeader><CardTitle className="flex items-center gap-2"><Headset className="size-5"/>Fale com o suporte</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-3">
       <a className="flex items-center gap-3 rounded-xl border p-4 hover:bg-muted/50" href={phone ? "tel:" + phone : undefined}><Phone className="size-5 text-primary"/><span><span className="block text-xs text-muted-foreground">Telefone</span><strong>{contacts.phone || "Não configurado"}</strong></span></a>
       <a className="flex items-center gap-3 rounded-xl border p-4 hover:bg-muted/50" href={contacts.email ? "mailto:" + contacts.email : undefined}><Mail className="size-5 text-primary"/><span><span className="block text-xs text-muted-foreground">E-mail</span><strong className="break-all">{contacts.email || "Não configurado"}</strong></span></a>
