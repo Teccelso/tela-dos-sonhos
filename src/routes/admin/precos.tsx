@@ -13,7 +13,9 @@ import type { Pricing } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/precos")({ head: pageHead("Tabela de Preços", "Gerencie valores fixos e serviços adicionais."), component: Precos });
 
-const fields: { k: keyof Pricing; label: string; hint: string }[] = [
+type NumericPricingKey = Exclude<keyof Pricing, "customItems">;
+
+const fields: { k: NumericPricingKey; label: string; hint: string }[] = [
   { k: "dailyRate", label: "Diária (R$)", hint: "Valor cobrado por dia de atendimento." },
   { k: "hourRate", label: "Hora técnica (R$)", hint: "Valor da hora de serviço." },
   { k: "minHours", label: "Hora mínima", hint: "Quantidade mínima cobrada por chamado." },
