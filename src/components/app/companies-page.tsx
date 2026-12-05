@@ -19,7 +19,7 @@ export function CompaniesPage() {
   const [showForm, setShowForm] = useState(false);
 
   const filtered = useMemo(() => companies.filter((c) => [c.name, c.document, c.contact, c.city].join(" ").toLowerCase().includes(query.toLowerCase())), [companies, query]);
-  const parents = filtered.filter((c) => !c.parentId);
+  const parents = companies.filter((c) => !c.parentId && (filtered.some((item) => item.id === c.id) || companies.some((child) => child.parentId === c.id && filtered.some((item) => item.id === child.id))));
   const subsidiaries = (parentId: string) => filtered.filter((c) => c.parentId === parentId);
 
   function startNew(parentId = "") {
