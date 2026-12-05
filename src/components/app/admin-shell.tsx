@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BarChart3, ClipboardList, LayoutDashboard, LogOut, Tags, Users } from "lucide-react";
+import { BarChart3, ClipboardList, LayoutDashboard, LogOut, PackagePlus, Tags, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { Logo } from "./logo";
@@ -10,6 +10,7 @@ const items = [
   { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
   { title: "Chamados", url: "/admin/chamados", icon: ClipboardList },
   { title: "Técnicos cadastrados", url: "/admin/tecnicos", icon: Users },
+  { title: "Materiais", url: "/admin/materiais", icon: PackagePlus },
   { title: "Tabela de Preços", url: "/admin/precos", icon: Tags },
   { title: "Fechamento", url: "/admin/relatorios", icon: BarChart3 },
 ] as const;
