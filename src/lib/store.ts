@@ -3,7 +3,7 @@ import { persist } from "zustand/middleware";
 import type { Company, MaterialCatalogItem, Pricing, Technician, Ticket } from "./types";
 import { seedPricing, seedTechnicians, seedTickets } from "./seed";
 
-export type Session = { role: "adm" } | { role: "tecnico"; technicianId: string } | null;
+export type Session = { role: "adm" } | { role: "tecnico"; technicianId: string; technicianName?: string; technicianEmail?: string } | null;
 
 interface State {
   session: Session;
