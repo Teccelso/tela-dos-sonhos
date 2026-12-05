@@ -61,7 +61,7 @@ function TechnicianHome() {
   return (
     <div className="space-y-6">
       <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div><p className="text-sm text-muted-foreground">Área do técnico</p><h1 className="mt-1 text-2xl font-bold">Olá, {technician.name.split(" ")[0]}!</h1><p className="mt-1 text-sm text-muted-foreground">Aqui estão os chamados atribuídos a você.</p></div>
+        <div><p className="text-sm text-muted-foreground">Área do técnico</p><h1 className="mt-1 text-2xl font-bold">Olá, {technician.name.split(" ")[0]}!</h1><p className="mt-1 text-sm text-muted-foreground">Aqui estão os chamados atribuídos a você.</p><div className="mt-3 flex flex-wrap gap-2"><a href="/agenda" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">Agenda</a><a href="/procedimentos" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">Procedimentos</a><a href="/ajuda" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">Ajuda e suporte</a></div></div>
         <Button variant="outline" onClick={() => { login(null); window.location.href = "/"; }}><LogOut className="mr-2 size-4" /> Sair</Button>
       </section>
       <section className="grid gap-3 sm:grid-cols-3">

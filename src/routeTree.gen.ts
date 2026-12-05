@@ -18,6 +18,9 @@ import { Route as AdminPrecosRouteImport } from './routes/admin/precos'
 import { Route as AdminRelatoriosRouteImport } from './routes/admin/relatorios'
 import { Route as AdminTecnicosRouteImport } from './routes/admin/tecnicos'
 import { Route as AdminMateriaisRouteImport } from './routes/admin/materiais'
+import { Route as AgendaRouteImport } from './routes/agenda'
+import { Route as ProcedimentosRouteImport } from './routes/procedimentos'
+import { Route as AjudaRouteImport } from './routes/ajuda'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,6 +62,9 @@ const AdminTecnicosRoute = AdminTecnicosRouteImport.update({
   path: '/tecnicos',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AgendaRoute = AgendaRouteImport.update({ id: '/agenda', path: '/agenda', getParentRoute: () => rootRouteImport } as any)
+const ProcedimentosRoute = ProcedimentosRouteImport.update({ id: '/procedimentos', path: '/procedimentos', getParentRoute: () => rootRouteImport } as any)
+const AjudaRoute = AjudaRouteImport.update({ id: '/ajuda', path: '/ajuda', getParentRoute: () => rootRouteImport } as any)
 const AdminMateriaisRoute = AdminMateriaisRouteImport.update({
   id: '/materiais',
   path: '/materiais',
@@ -69,6 +75,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/tecnico': typeof TecnicoRouteRoute
+  '/agenda': typeof AgendaRoute
+  '/procedimentos': typeof ProcedimentosRoute
+  '/ajuda': typeof AjudaRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/precos': typeof AdminPrecosRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
@@ -79,6 +88,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/tecnico': typeof TecnicoRouteRoute
+  '/agenda': typeof AgendaRoute
+  '/procedimentos': typeof ProcedimentosRoute
+  '/ajuda': typeof AjudaRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/precos': typeof AdminPrecosRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
@@ -90,6 +102,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/tecnico': typeof TecnicoRouteRoute
+  '/agenda': typeof AgendaRoute
+  '/procedimentos': typeof ProcedimentosRoute
+  '/ajuda': typeof AjudaRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/precos': typeof AdminPrecosRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
@@ -101,6 +116,9 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/tecnico'
+    | '/agenda'
+    | '/procedimentos'
+    | '/ajuda'
     | '/admin/chamados'
     | '/admin/precos'
     | '/admin/relatorios'
@@ -111,6 +129,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/tecnico'
+    | '/agenda'
+    | '/procedimentos'
+    | '/ajuda'
     | '/admin/chamados'
     | '/admin/precos'
     | '/admin/relatorios'
@@ -122,6 +143,9 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/tecnico'
+    | '/agenda'
+    | '/procedimentos'
+    | '/ajuda'
     | '/admin/chamados'
     | '/admin/precos'
     | '/admin/relatorios'
@@ -133,6 +157,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   TecnicoRouteRoute: typeof TecnicoRouteRoute
+  AgendaRoute: typeof AgendaRoute
+  ProcedimentosRoute: typeof ProcedimentosRoute
+  AjudaRoute: typeof AjudaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -158,6 +185,9 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TecnicoRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agenda': { id: '/agenda'; path: '/agenda'; fullPath: '/agenda'; preLoaderRoute: typeof AgendaRouteImport; parentRoute: typeof rootRouteImport }
+    '/procedimentos': { id: '/procedimentos'; path: '/procedimentos'; fullPath: '/procedimentos'; preLoaderRoute: typeof ProcedimentosRouteImport; parentRoute: typeof rootRouteImport }
+    '/ajuda': { id: '/ajuda'; path: '/ajuda'; fullPath: '/ajuda'; preLoaderRoute: typeof AjudaRouteImport; parentRoute: typeof rootRouteImport }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -229,6 +259,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRouteRoute: AdminRouteRouteWithChildren,
   TecnicoRouteRoute: TecnicoRouteRoute,
+  AgendaRoute: AgendaRoute,
+  ProcedimentosRoute: ProcedimentosRoute,
+  AjudaRoute: AjudaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
