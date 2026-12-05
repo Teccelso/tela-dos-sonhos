@@ -28,7 +28,7 @@ export function buildPixPayload(settings: PaymentSettings, amount?: number, refe
   const value = Number.isFinite(amount) && (amount ?? 0) > 0 ? tlv("54", (amount as number).toFixed(2)) : "";
   const txid = (reference || "***").replace(/[^a-zA-Z0-9]/g, "").slice(0, 25) || "***";
   const additional = tlv("62", tlv("05", txid));
-  const payload = "000201" + "010212" + account + "52040000" + "5303986" + value + "5802BR" +
+  const payload = "000201" + "010211" + account + "52040000" + "5303986" + value + "5802BR" +
     tlv("59", clean(settings.beneficiary_name || "LINK INNOVA", 25)) +
     tlv("60", clean(settings.beneficiary_city || "SAO PAULO", 15)) + additional + "6304";
   return payload + crc16(payload);
