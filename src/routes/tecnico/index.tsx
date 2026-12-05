@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { mapsUrl } from "@/lib/billing";
-import { fetchAssignedTechnicianTickets } from "@/lib/supabase";
+import { fetchAssignedTechnicianTickets, saveLinkTicket } from "@/lib/supabase";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
 import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
 
@@ -46,8 +46,7 @@ function TechnicianHome() {
           .forEach((ticket) => useStore.getState().deleteTicket(ticket.id));
         items.forEach((item) => {
           // Preserva o andamento já registrado (status, horários, assinaturas) e só atualiza os dados vindos da agenda.
-          const current = useStore.getState().tickets.find((ticket) => ticket.id === item.id);
-          upsertTicket(current ? { ...current, client: item.client, address: item.address, description: item.description, scheduledAt: item.scheduledAt, technicianId: item.technicianId } : item);
+          upsertTicket(item);
         });
       }).catch((error) => {
         if (active && initial) toast.error(error instanceof Error ? error.message : "Não foi possível carregar sua fila.");
@@ -78,10 +77,14 @@ function TechnicianHome() {
   const advance = (ticket: Ticket) => {
     const now = new Date().toISOString();
     if (ticket.status === "aberto") {
-      updateTicket(ticket.id, { status: "deslocamento", startTravelAt: now });
+      const updated = { ...ticket, status: "deslocamento" as const, startTravelAt: now };
+      updateTicket(ticket.id, updated);
+      void saveLinkTicket(updated).catch((error) => toast.error("Status atualizado neste aparelho, mas não sincronizou: " + (error instanceof Error ? error.message : "verifique a conexão.")));
       toast.success("Deslocamento iniciado. O administrador já pode acompanhar o status.");
     } else if (ticket.status === "deslocamento") {
-      updateTicket(ticket.id, { status: "atendimento", arrivedAt: now, hoursAuto: true });
+      const updated = { ...ticket, status: "atendimento" as const, arrivedAt: now, hoursAuto: true };
+      updateTicket(ticket.id, updated);
+      void saveLinkTicket(updated).catch((error) => toast.error("Status atualizado neste aparelho, mas não sincronizou: " + (error instanceof Error ? error.message : "verifique a conexão.")));
       toast.success("Atendimento iniciado.");
     } else if (ticket.status === "atendimento") {
       setClosingTicket(ticket);
@@ -137,6 +140,7 @@ function TechnicianHome() {
       <TicketCloseDialog ticket={closingTicket} technicianName={technician.name} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data) => {
         const completedTicket: Ticket = { ...ticket, ...data, status: "finalizado", finishedAt: new Date().toISOString(), hoursAuto: true };
         updateTicket(ticket.id, completedTicket);
+        void saveLinkTicket(completedTicket).catch((error) => toast.error("Chamado finalizado neste aparelho, mas não sincronizou: " + (error instanceof Error ? error.message : "verifique a conexão.")));
         setClosingTicket(null);
         setPreviewTicket(completedTicket);
         toast.success("Atendimento finalizado. Confira a prévia e gere o PDF do chamado.");
