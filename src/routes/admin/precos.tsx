@@ -32,7 +32,10 @@ function Precos() {
   const [itemName, setItemName] = useState("");
   const [description, setDescription] = useState("");
   const [value, setValue] = useState("");
-  const [unit, setUnit] = useState("serviço");\n  const [chargeType, setChargeType] = useState<"fixed" | "hourly">("fixed");\n  const [additionalHourRate, setAdditionalHourRate] = useState("");\n  const [includedHours, setIncludedHours] = useState("1");
+  const [unit, setUnit] = useState("serviço");
+  const [chargeType, setChargeType] = useState<"fixed" | "hourly">("fixed");
+  const [additionalHourRate, setAdditionalHourRate] = useState("");
+  const [includedHours, setIncludedHours] = useState("1");
   const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => setF(migratePricing(pricing)), [pricing]);
@@ -58,7 +61,20 @@ function Precos() {
     if (!itemName.trim() || !value.trim() || !Number.isFinite(amount) || amount < 0) {
       toast.error("Informe o nome e um valor válido."); return;
     }
-    const entry: CustomPrice = { id: editingId ?? uid(), name: itemName.trim(), description: description.trim(), value: amount, unit: unit.trim() || "serviço" };
+    const extraRate = Number(additionalHourRate);
+    const hoursIncluded = Math.max(1, Math.floor(Number(includedHours) || 1));
+    if (chargeType === "hourly" && (!additionalHourRate.trim() || !Number.isFinite(extraRate) || extraRate < 0)) {
+      toast.error("Informe um valor válido para cada hora adicional."); return;
+    }
+    const entry: CustomPrice = {
+      id: editingId ?? uid(),
+      name: itemName.trim(),
+      description: description.trim(),
+      value: amount,
+      unit: unit.trim() || "serviço",
+      chargeType,
+      ...(chargeType === "hourly" ? { additionalHourRate: extraRate, includedHours: hoursIncluded } : {}),
+    };
     updateTables(tables.map((table) => table.id === activeTable.id
       ? { ...table, items: editingId ? table.items.map((item) => item.id === editingId ? entry : item) : [...table.items, entry] }
       : table));
