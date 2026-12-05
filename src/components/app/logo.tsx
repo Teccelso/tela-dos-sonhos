@@ -9,8 +9,8 @@ export function Logo({ compact = false, large = false }: { compact?: boolean; la
 
   return (
     <img
-      src="/link-innova-logo.webp"
-      alt="Link Innova — Sistema de Gestão"
+      src="/link-innova-logo.svg"
+      alt="Link Innova"
       className={large
         ? "block h-auto w-full max-w-[560px] object-contain"
         : "block h-12 w-auto max-w-[220px] object-contain"}
