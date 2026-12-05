@@ -1,4 +1,4 @@
-export type Status = "aberto" | "deslocamento" | "atendimento" | "aprovacao" | "finalizado";
+export type Status = "aberto" | "agendamento" | "deslocamento" | "atendimento" | "aprovacao" | "finalizado";
 export type Priority = "baixa" | "media" | "alta" | "critica";
 export type BillingMode = "diaria" | "hora";
 export type PaymentStatus = "pendente" | "faturado" | "pago";
@@ -42,7 +42,7 @@ export interface Pricing {
 }
 
 export const STATUS_LABEL: Record<Status, string> = {
-  aberto: "Aberto", deslocamento: "Em Deslocamento", atendimento: "Em Atendimento", aprovacao: "Aguardando Aprovação", finalizado: "Finalizado",
+  aberto: "Aberto", agendamento: "Agendamento", deslocamento: "Em Deslocamento", atendimento: "Em Atendimento", aprovacao: "Aguardando Aprovação", finalizado: "Finalizado",
 };
 export const PRIORITY_LABEL: Record<Priority, string> = { baixa: "Baixa", media: "Média", alta: "Alta", critica: "Crítica" };
 export const PRIORITY_ORDER: Record<Priority, number> = { critica: 0, alta: 1, media: 2, baixa: 3 };
