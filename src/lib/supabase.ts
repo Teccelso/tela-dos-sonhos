@@ -51,6 +51,27 @@ export async function isMaster(session: AuthSession) {
   const rows = await request<{ user_id: string }[]>(`/rest/v1/master_admins?select=user_id&user_id=eq.${encodeURIComponent(session.user.id)}&limit=1`, {}, session.access_token);
   return rows.some((row) => row.user_id === session.user.id);
 }
+export async function provisionTechnician(input: {
+  fullName: string;
+  email: string;
+  password: string;
+}) {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente como Administrador Master.");
+  return request<{ ok: true; userId: string; email: string; confirmationSent: false }>(
+    "/functions/v1/provision-technician",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        ...input,
+        allCompanies: true,
+        visiblePages: ["chamados"],
+        mobileTicketFields: ["ticket", "opened_at", "status"],
+      }),
+    },
+    session.access_token,
+  );
+}
 export async function signOut() {
   const session = readSession();
   if (session) { try { await request("/auth/v1/logout", { method: "POST" }, session.access_token); } catch { /* local logout must still complete */ } }
