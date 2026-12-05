@@ -18,6 +18,7 @@ export interface Ticket {
   startTravelAt?: string; arrivedAt?: string; finishedAt?: string;
   materials: Material[]; priceItems?: Material[]; priceTableName?: string; tolls: Expense[]; parkings: Expense[]; paymentStatus: PaymentStatus;
   signedBy?: string; signerDocument?: string; closureNotes?: string; signatureDataUrl?: string;
+  technicianSignedBy?: string; technicianSignatureDataUrl?: string;
 }
 
 export interface Pricing {
