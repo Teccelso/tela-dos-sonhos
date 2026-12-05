@@ -2,7 +2,7 @@ import { CalendarDays, Download, MapPin, Phone, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { brl, totals } from "@/lib/billing";
+import { brl, priceItemTotal, totals } from "@/lib/billing";
 import { useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
 
