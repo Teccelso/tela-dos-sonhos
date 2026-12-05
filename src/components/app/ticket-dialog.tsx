@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { nextTicketId, useStore } from "@/lib/store";
-import { PRIORITY_LABEL, STATUS_LABEL, type Priority, type Status, type Ticket } from "@/lib/types";
+import { PRIORITY_LABEL, STATUS_LABEL, type Material, type Priority, type Status, type Ticket } from "@/lib/types";
 
 const schema = z.object({
   client: z.string().trim().min(1, "Informe o cliente").max(120),
@@ -25,12 +26,19 @@ const empty = (techId: string): Form => ({ client: "", contact: "", phone: "", a
 export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; onOpenChange: (o: boolean) => void; ticket?: Ticket | undefined }) {
   const techs = useStore((s) => s.technicians);
   const tickets = useStore((s) => s.tickets);
+  const catalog = useStore((s) => s.materialsCatalog);
+  const [ticketMaterials, setTicketMaterials] = useState<Material[]>([]);
+  const [selectedMaterialId, setSelectedMaterialId] = useState("");
+  const [materialQty, setMaterialQty] = useState("1");
   const upsert = useStore((s) => s.upsertTicket);
   const [f, setF] = useState<Form>(empty(techs[0]?.id ?? ""));
 
   useEffect(() => {
     if (!open) return;
     setF(ticket ? { ...ticket, lat: ticket.lat?.toString() ?? "", lng: ticket.lng?.toString() ?? "" } : empty(techs[0]?.id ?? ""));
+    setTicketMaterials(ticket?.materials ?? []);
+    setSelectedMaterialId("");
+    setMaterialQty("1");
   }, [open, ticket, techs]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -46,6 +54,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     const next: Ticket = { ...rest, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode };
     if (lat != null && !Number.isNaN(lat)) next.lat = lat;
     if (lng != null && !Number.isNaN(lng)) next.lng = lng;
+    next.materials = ticketMaterials;
     upsert(next);
     toast.success(ticket ? "Chamado atualizado" : `Chamado ${next.id} criado`);
     onOpenChange(false);
@@ -87,6 +96,15 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
             </Select>
           </Field>
           <div className="sm:col-span-2"><Field label="Descrição do problema"><Textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} /></Field></div>
+          <section className="sm:col-span-2 space-y-3 rounded-xl border p-4">
+            <div><h3 className="font-semibold">Materiais utilizados</h3><p className="text-xs text-muted-foreground">Selecione materiais do catálogo e informe a quantidade utilizada neste chamado.</p></div>
+            {catalog.length === 0 ? <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">Seu catálogo está vazio. Cadastre materiais na aba Materiais para adicioná-los aos chamados.</p> : <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_100px_auto]">
+              <Select value={selectedMaterialId} onValueChange={setSelectedMaterialId}><SelectTrigger><SelectValue placeholder="Selecione um material" /></SelectTrigger><SelectContent>{catalog.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}{m.code ? " · " + m.code : ""} — R$ {m.unit.toFixed(2).replace(".", ",")}</SelectItem>)}</SelectContent></Select>
+              <Input type="number" min="1" step="1" value={materialQty} onChange={(e) => setMaterialQty(e.target.value)} aria-label="Quantidade de material" />
+              <Button type="button" variant="outline" onClick={() => { const item = catalog.find((m) => m.id === selectedMaterialId); const qty = Number(materialQty); if (!item || !Number.isInteger(qty) || qty < 1) { toast.error("Selecione um material e informe uma quantidade válida."); return; } setTicketMaterials((current) => [...current, { id: "MAT-" + Math.random().toString(36).slice(2, 9), name: item.name, qty, unit: item.unit }]); setSelectedMaterialId(""); setMaterialQty("1"); }}><Plus className="size-4" /> Adicionar</Button>
+            </div>}
+            {ticketMaterials.length > 0 && <div className="divide-y rounded-lg border">{ticketMaterials.map((m) => <div key={m.id} className="flex items-center justify-between gap-3 p-3 text-sm"><div className="min-w-0"><p className="font-medium">{m.name}</p><p className="text-xs text-muted-foreground">{m.qty} × R$ {m.unit.toFixed(2).replace(".", ",")} = R$ {(m.qty * m.unit).toFixed(2).replace(".", ",")}</p></div><Button type="button" size="icon" variant="ghost" aria-label={"Remover " + m.name} onClick={() => setTicketMaterials((current) => current.filter((x) => x.id !== m.id))}><Trash2 className="size-4 text-destructive" /></Button></div>)}</div>}
+          </section>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
