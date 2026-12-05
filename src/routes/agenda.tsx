@@ -52,6 +52,7 @@ function AgendaPage() {
         for (const item of due) {
           if (!active) return;
           if ("Notification" in window && Notification.permission === "granted") new Notification("Lembrete de chamado · " + item.ticket_ref, { body: (item.title || item.client || "Atendimento agendado") + " · " + new Date(item.scheduled_at).toLocaleString("pt-BR") });
+          else toast.info("Lembrete: " + (item.title || item.client || item.ticket_ref) + " · " + new Date(item.scheduled_at).toLocaleString("pt-BR"));
           await db("ticket_agenda_items", "?id=eq." + item.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ notified_at: new Date().toISOString() }) });
         }
         if (due.length) await load();
