@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, CheckCircle2, Clock3, Eye, LogOut, MapPin, Navigation, Phone, Play, Wrench, PenLine, Eraser } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock3, Eye, LogOut, Plus, MapPin, Navigation, Phone, Play, Wrench, PenLine, Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -99,103 +99,165 @@ function TechnicianHome() {
         })}</div>}
       </section>
       <TicketPreviewDialog ticket={previewTicket} onClose={() => setPreviewTicket(null)} />
-      <TicketCloseDialog ticket={closingTicket} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data) => {
+      <TicketCloseDialog ticket={closingTicket} technicianName={technician.name} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data) => {
         updateTicket(ticket.id, { status: "finalizado", finishedAt: new Date().toISOString(), hoursAuto: true, ...data });
         setClosingTicket(null);
-        toast.success("Chamado finalizado e assinatura registrada.");
+        toast.success("Formulário salvo, despesas registradas e assinaturas capturadas.");
       }} />
     </div>
   );
 }
 
-function TicketCloseDialog({ ticket, onClose, onConfirm }: {
+function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
   ticket: Ticket | null;
+  technicianName: string;
   onClose: () => void;
-  onConfirm: (ticket: Ticket, data: { signedBy: string; signerDocument?: string; closureNotes: string; signatureDataUrl: string }) => void;
+  onConfirm: (ticket: Ticket, data: {
+    signedBy: string; signerDocument?: string; closureNotes: string; signatureDataUrl: string;
+    technicianSignedBy: string; technicianSignatureDataUrl: string;
+    tolls: Ticket["tolls"]; parkings: Ticket["parkings"];
+  }) => void;
 }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef(false);
+  const clientCanvasRef = useRef<HTMLCanvasElement>(null);
+  const technicianCanvasRef = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef<"client" | "technician" | null>(null);
   const [signedBy, setSignedBy] = useState("");
   const [documentNumber, setDocumentNumber] = useState("");
   const [notes, setNotes] = useState("");
-  const [hasSignature, setHasSignature] = useState(false);
+  const [technicianSignedBy, setTechnicianSignedBy] = useState(technicianName);
+  const [hasClientSignature, setHasClientSignature] = useState(false);
+  const [hasTechnicianSignature, setHasTechnicianSignature] = useState(false);
+  const [tolls, setTolls] = useState<Ticket["tolls"]>([]);
+  const [parkings, setParkings] = useState<Ticket["parkings"]>([]);
+  const [tollDescription, setTollDescription] = useState("");
+  const [tollValue, setTollValue] = useState("");
+  const [parkingDescription, setParkingDescription] = useState("");
+  const [parkingValue, setParkingValue] = useState("");
 
   useEffect(() => {
     if (!ticket) return;
-    setSignedBy(ticket.signedBy ?? "");
+    setSignedBy(ticket.signedBy ?? ticket.contact ?? "");
     setDocumentNumber(ticket.signerDocument ?? "");
     setNotes(ticket.closureNotes ?? "");
-    setHasSignature(false);
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const ratio = Math.max(window.devicePixelRatio || 1, 1);
-    canvas.width = Math.max(1, Math.floor(rect.width * ratio));
-    canvas.height = Math.floor(180 * ratio);
-    const ctx = canvas.getContext("2d");
-    if (ctx) { ctx.scale(ratio, ratio); ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#172554"; }
-  }, [ticket]);
+    setTechnicianSignedBy(ticket.technicianSignedBy ?? technicianName);
+    setTolls(ticket.tolls ?? []);
+    setParkings(ticket.parkings ?? []);
+    setHasClientSignature(false);
+    setHasTechnicianSignature(false);
+    const setupCanvas = (canvas: HTMLCanvasElement | null) => {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.floor(150 * ratio);
+      const ctx = canvas.getContext("2d");
+      if (ctx) { ctx.scale(ratio, ratio); ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#172554"; }
+    };
+    setupCanvas(clientCanvasRef.current);
+    setupCanvas(technicianCanvasRef.current);
+  }, [ticket, technicianName]);
 
   const point = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   };
-  const startDrawing = (event: React.PointerEvent<HTMLCanvasElement>) => {
+  const startDrawing = (kind: "client" | "technician", event: React.PointerEvent<HTMLCanvasElement>) => {
     event.preventDefault();
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
+    const ctx = event.currentTarget.getContext("2d");
     if (!ctx) return;
-    drawing.current = true;
-    canvas?.setPointerCapture(event.pointerId);
+    drawing.current = kind;
+    event.currentTarget.setPointerCapture(event.pointerId);
     const p = point(event);
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
   };
-  const draw = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawing.current) return;
+  const draw = (kind: "client" | "technician", event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (drawing.current !== kind) return;
     event.preventDefault();
-    const ctx = canvasRef.current?.getContext("2d");
+    const ctx = event.currentTarget.getContext("2d");
     if (!ctx) return;
     const p = point(event);
     ctx.lineTo(p.x, p.y);
     ctx.stroke();
-    setHasSignature(true);
+    if (kind === "client") setHasClientSignature(true);
+    else setHasTechnicianSignature(true);
   };
-  const stopDrawing = () => { drawing.current = false; };
-  const clearSignature = () => {
-    const canvas = canvasRef.current;
+  const clearSignature = (kind: "client" | "technician") => {
+    const canvas = kind === "client" ? clientCanvasRef.current : technicianCanvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
-    setHasSignature(false);
+    if (kind === "client") setHasClientSignature(false);
+    else setHasTechnicianSignature(false);
+  };
+  const addExpense = (kind: "toll" | "parking") => {
+    const desc = kind === "toll" ? tollDescription.trim() : parkingDescription.trim();
+    const value = Number(kind === "toll" ? tollValue : parkingValue);
+    if (!desc || !Number.isFinite(value) || value <= 0) { toast.error("Informe a descrição e um valor válido para a despesa."); return; }
+    const item = { id: (kind === "toll" ? "TOLL-" : "PARK-") + Math.random().toString(36).slice(2, 9), desc, value };
+    if (kind === "toll") { setTolls((current) => [...current, item]); setTollDescription(""); setTollValue(""); }
+    else { setParkings((current) => [...current, item]); setParkingDescription(""); setParkingValue(""); }
   };
   const submit = () => {
     if (!ticket) return;
-    if (!signedBy.trim()) { toast.error("Informe o nome de quem está assinando."); return; }
-    if (!hasSignature) { toast.error("Solicite a assinatura no campo indicado."); return; }
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    onConfirm(ticket, { signedBy: signedBy.trim(), signerDocument: documentNumber.trim() || undefined, closureNotes: notes.trim(), signatureDataUrl: canvas.toDataURL("image/png") });
+    if (!technicianSignedBy.trim()) { toast.error("Informe o nome do técnico."); return; }
+    if (!signedBy.trim()) { toast.error("Informe o nome do cliente ou responsável."); return; }
+    if (!hasTechnicianSignature) { toast.error("A assinatura do técnico é obrigatória."); return; }
+    if (!hasClientSignature) { toast.error("A assinatura do cliente é obrigatória."); return; }
+    const clientCanvas = clientCanvasRef.current;
+    const technicianCanvas = technicianCanvasRef.current;
+    if (!clientCanvas || !technicianCanvas) return;
+    onConfirm(ticket, {
+      signedBy: signedBy.trim(),
+      signerDocument: documentNumber.trim() || undefined,
+      closureNotes: notes.trim(),
+      signatureDataUrl: clientCanvas.toDataURL("image/png"),
+      technicianSignedBy: technicianSignedBy.trim(),
+      technicianSignatureDataUrl: technicianCanvas.toDataURL("image/png"),
+      tolls,
+      parkings,
+    });
   };
 
   return <Dialog open={!!ticket} onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
-      <DialogHeader><DialogTitle>Finalizar chamado {ticket?.id}</DialogTitle></DialogHeader>
-      <div className="space-y-4">
-        <div className="rounded-xl bg-muted/40 p-3 text-sm"><p className="font-semibold">{ticket?.client}</p><p className="text-muted-foreground">{ticket?.description}</p></div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5"><Label htmlFor="signer-name">Nome do responsável *</Label><Input id="signer-name" value={signedBy} onChange={(e) => setSignedBy(e.target.value)} placeholder="Nome completo de quem recebeu o serviço" /></div>
-          <div className="space-y-1.5"><Label htmlFor="signer-document">CPF ou documento (opcional)</Label><Input id="signer-document" value={documentNumber} onChange={(e) => setDocumentNumber(e.target.value)} placeholder="Documento do responsável" /></div>
-        </div>
-        <div className="space-y-1.5"><Label htmlFor="closure-notes">Relato da conclusão / serviço executado</Label><Textarea id="closure-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Descreva o que foi realizado, testes e orientações ao cliente..." /></div>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2"><div><Label>Assinatura do responsável *</Label><p className="text-xs text-muted-foreground">Assine com o dedo na tela ou com o mouse.</p></div><Button type="button" size="sm" variant="outline" onClick={clearSignature}><Eraser className="mr-2 size-4" /> Limpar</Button></div>
-          <div className="overflow-hidden rounded-xl border bg-white">
-            <canvas ref={canvasRef} className="block h-[180px] w-full touch-none cursor-crosshair" onPointerDown={startDrawing} onPointerMove={draw} onPointerUp={stopDrawing} onPointerCancel={stopDrawing} onPointerLeave={stopDrawing} aria-label="Campo para assinatura do responsável" />
+    <DialogContent className="max-h-[94vh] overflow-y-auto sm:max-w-3xl">
+      <DialogHeader><DialogTitle>Formulário de atendimento · {ticket?.id}</DialogTitle></DialogHeader>
+      <div className="space-y-5">
+        <div className="rounded-xl bg-muted/40 p-3 text-sm"><p className="font-semibold">{ticket?.client}</p><p className="text-muted-foreground">{ticket?.description}</p><p className="mt-1 text-xs text-muted-foreground">{ticket?.address}</p></div>
+        <section className="space-y-3 rounded-xl border p-4">
+          <h3 className="font-semibold">Relatório do serviço executado</h3>
+          <div className="space-y-1.5"><Label htmlFor="closure-notes">Descrição do atendimento / solução aplicada</Label><Textarea id="closure-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Descreva o que foi feito, peças substituídas, testes e orientações ao cliente..." /></div>
+        </section>
+        <section className="space-y-3 rounded-xl border p-4">
+          <h3 className="font-semibold">Despesas do atendimento</h3>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Pedágios</p>
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px_auto]"><Input value={tollDescription} onChange={(e) => setTollDescription(e.target.value)} placeholder="Ex.: Pedágio Rodovia..." /><Input type="number" min="0.01" step="0.01" value={tollValue} onChange={(e) => setTollValue(e.target.value)} placeholder="Valor R$" /><Button type="button" variant="outline" onClick={() => addExpense("toll")}><Plus className="mr-1 size-4" /> Adicionar</Button></div>
+            {tolls.map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm"><span>{item.desc}</span><span className="flex items-center gap-2 font-medium">{item.value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}<Button type="button" size="icon" variant="ghost" aria-label="Remover pedágio" onClick={() => setTolls((current) => current.filter((entry) => entry.id !== item.id))}><Eraser className="size-4" /></Button></span></div>)}
           </div>
-          <p className="flex items-center gap-2 text-xs text-muted-foreground"><PenLine className="size-3.5" />{hasSignature ? "Assinatura capturada. Você pode limpar e assinar novamente." : "A assinatura é obrigatória para concluir o chamado."}</p>
-        </div>
+          <div className="space-y-2 border-t pt-3">
+            <p className="text-sm font-medium">Estacionamento</p>
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px_auto]"><Input value={parkingDescription} onChange={(e) => setParkingDescription(e.target.value)} placeholder="Ex.: Estacionamento..." /><Input type="number" min="0.01" step="0.01" value={parkingValue} onChange={(e) => setParkingValue(e.target.value)} placeholder="Valor R$" /><Button type="button" variant="outline" onClick={() => addExpense("parking")}><Plus className="mr-1 size-4" /> Adicionar</Button></div>
+            {parkings.map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm"><span>{item.desc}</span><span className="flex items-center gap-2 font-medium">{item.value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}<Button type="button" size="icon" variant="ghost" aria-label="Remover estacionamento" onClick={() => setParkings((current) => current.filter((entry) => entry.id !== item.id))}><Eraser className="size-4" /></Button></span></div>)}
+          </div>
+        </section>
+        <section className="space-y-3 rounded-xl border p-4">
+          <h3 className="font-semibold">Assinaturas de conclusão</h3>
+          <div className="space-y-2">
+            <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="technician-signer">Nome do técnico *</Label><Input id="technician-signer" value={technicianSignedBy} onChange={(e) => setTechnicianSignedBy(e.target.value)} /></div><div className="space-y-1.5"><Label htmlFor="client-signer">Nome do cliente / responsável *</Label><Input id="client-signer" value={signedBy} onChange={(e) => setSignedBy(e.target.value)} placeholder="Nome completo" /></div><div className="space-y-1.5 sm:col-span-2"><Label htmlFor="signer-document">CPF ou documento do cliente (opcional)</Label><Input id="signer-document" value={documentNumber} onChange={(e) => setDocumentNumber(e.target.value)} placeholder="Documento do responsável" /></div></div>
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2"><div><Label>Assinatura do técnico *</Label><p className="text-xs text-muted-foreground">O técnico assina com o dedo ou mouse.</p></div><Button type="button" size="sm" variant="outline" onClick={() => clearSignature("technician")}><Eraser className="mr-2 size-4" /> Limpar</Button></div>
+            <div className="overflow-hidden rounded-xl border bg-white"><canvas ref={technicianCanvasRef} className="block h-[150px] w-full touch-none cursor-crosshair" onPointerDown={(e) => startDrawing("technician", e)} onPointerMove={(e) => draw("technician", e)} onPointerUp={() => { drawing.current = null; }} onPointerCancel={() => { drawing.current = null; }} aria-label="Assinatura do técnico" /></div>
+            <p className="text-xs text-muted-foreground">{hasTechnicianSignature ? "Assinatura do técnico capturada." : "Assinatura obrigatória."}</p>
+          </div>
+          <div className="space-y-2 border-t pt-3">
+            <div className="flex items-center justify-between gap-2"><div><Label>Assinatura do cliente *</Label><p className="text-xs text-muted-foreground">O cliente confirma o serviço realizado.</p></div><Button type="button" size="sm" variant="outline" onClick={() => clearSignature("client")}><Eraser className="mr-2 size-4" /> Limpar</Button></div>
+            <div className="overflow-hidden rounded-xl border bg-white"><canvas ref={clientCanvasRef} className="block h-[150px] w-full touch-none cursor-crosshair" onPointerDown={(e) => startDrawing("client", e)} onPointerMove={(e) => draw("client", e)} onPointerUp={() => { drawing.current = null; }} onPointerCancel={() => { drawing.current = null; }} aria-label="Assinatura do cliente" /></div>
+            <p className="text-xs text-muted-foreground">{hasClientSignature ? "Assinatura do cliente capturada." : "Assinatura obrigatória."}</p>
+          </div>
+        </section>
       </div>
-      <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit}><CheckCircle2 className="mr-2 size-4" /> Confirmar e fechar chamado</Button></DialogFooter>
+      <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit}><CheckCircle2 className="mr-2 size-4" /> Salvar formulário e finalizar</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }
