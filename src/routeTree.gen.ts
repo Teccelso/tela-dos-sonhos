@@ -15,6 +15,7 @@ import { Route as TecnicoRouteRouteImport } from './routes/tecnico/route'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminChamadosRouteImport } from './routes/admin/chamados'
 import { Route as AdminPrecosRouteImport } from './routes/admin/precos'
+import { Route as AdminRelatoriosRouteImport } from './routes/admin/relatorios'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const AdminPrecosRoute = AdminPrecosRouteImport.update({
   path: '/precos',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminRelatoriosRoute = AdminRelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -53,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/tecnico': typeof TecnicoRouteRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/precos': typeof AdminPrecosRoute
+  '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/tecnico': typeof TecnicoRouteRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/precos': typeof AdminPrecosRoute
+  '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
@@ -69,6 +77,7 @@ export interface FileRoutesById {
   '/tecnico': typeof TecnicoRouteRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/precos': typeof AdminPrecosRoute
+  '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -79,9 +88,16 @@ export interface FileRouteTypes {
     | '/tecnico'
     | '/admin/chamados'
     | '/admin/precos'
+    | '/admin/relatorios'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/tecnico' | '/admin/chamados' | '/admin/precos' | '/admin'
+  to:
+    | '/'
+    | '/tecnico'
+    | '/admin/chamados'
+    | '/admin/precos'
+    | '/admin/relatorios'
+    | '/admin'
   id:
     | '__root__'
     | '/'
@@ -89,6 +105,7 @@ export interface FileRouteTypes {
     | '/tecnico'
     | '/admin/chamados'
     | '/admin/precos'
+    | '/admin/relatorios'
     | '/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -142,18 +159,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPrecosRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/relatorios': {
+      id: '/admin/relatorios'
+      path: '/relatorios'
+      fullPath: '/admin/relatorios'
+      preLoaderRoute: typeof AdminRelatoriosRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
   }
 }
 
 interface AdminRouteRouteChildren {
   AdminChamadosRoute: typeof AdminChamadosRoute
   AdminPrecosRoute: typeof AdminPrecosRoute
+  AdminRelatoriosRoute: typeof AdminRelatoriosRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminChamadosRoute: AdminChamadosRoute,
   AdminPrecosRoute: AdminPrecosRoute,
+  AdminRelatoriosRoute: AdminRelatoriosRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
