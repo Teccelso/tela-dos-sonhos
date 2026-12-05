@@ -1,0 +1,47 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { Pricing, Technician, Ticket } from "./types";
+import { seedPricing, seedTechnicians, seedTickets } from "./seed";
+
+export type Session = { role: "adm" } | { role: "tecnico"; technicianId: string } | null;
+
+interface State {
+  session: Session;
+  tickets: Ticket[];
+  technicians: Technician[];
+  pricing: Pricing;
+  theme: "dark" | "light";
+  login: (s: Session) => void;
+  upsertTicket: (t: Ticket) => void;
+  updateTicket: (id: string, patch: Partial<Ticket>) => void;
+  deleteTicket: (id: string) => void;
+  setPricing: (p: Pricing) => void;
+  toggleTheme: () => void;
+  reset: () => void;
+}
+
+export const useStore = create<State>()(
+  persist(
+    (set) => ({
+      session: null,
+      tickets: seedTickets,
+      technicians: seedTechnicians,
+      pricing: seedPricing,
+      theme: "dark",
+      login: (session) => set({ session }),
+      upsertTicket: (t) => set((s) => ({ tickets: s.tickets.some((x) => x.id === t.id) ? s.tickets.map((x) => (x.id === t.id ? t : x)) : [t, ...s.tickets] })),
+      updateTicket: (id, patch) => set((s) => ({ tickets: s.tickets.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+      deleteTicket: (id) => set((s) => ({ tickets: s.tickets.filter((x) => x.id !== id) })),
+      setPricing: (pricing) => set({ pricing }),
+      toggleTheme: () => set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
+      reset: () => set({ tickets: seedTickets, technicians: seedTechnicians, pricing: seedPricing }),
+    }),
+    { name: "chamados-ti-v1", skipHydration: true },
+  ),
+);
+
+export const uid = () => Math.random().toString(36).slice(2, 10);
+export function nextTicketId(tickets: Ticket[]) {
+  const n = tickets.reduce((m, t) => Math.max(m, Number(t.id.replace(/\D/g, "")) || 0), 1000);
+  return `OS-${n + 1}`;
+}

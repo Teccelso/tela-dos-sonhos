@@ -1,0 +1,45 @@
+export type Status = "aberto" | "deslocamento" | "atendimento" | "aprovacao" | "finalizado";
+export type Priority = "baixa" | "media" | "alta" | "critica";
+export type BillingMode = "diaria" | "hora";
+export type PaymentStatus = "pendente" | "faturado" | "pago";
+
+export interface Material { id: string; name: string; qty: number; unit: number }
+export interface Expense { id: string; desc: string; value: number }
+
+export interface Technician { id: string; name: string; phone: string }
+
+export interface Ticket {
+  id: string;
+  client: string;
+  contact: string;
+  phone: string;
+  address: string;
+  lat?: number;
+  lng?: number;
+  description: string;
+  technicianId: string;
+  priority: Priority;
+  status: Status;
+  billingMode: BillingMode;
+  days: number;
+  hours: number;
+  hoursAuto: boolean;
+  scheduledAt: string;
+  createdAt: string;
+  startTravelAt?: string;
+  arrivedAt?: string;
+  finishedAt?: string;
+  materials: Material[];
+  tolls: Expense[];
+  parkings: Expense[];
+  paymentStatus: PaymentStatus;
+}
+
+export interface Pricing { dailyRate: number; hourRate: number; minHours: number; overtimeAfter: number; overtimePct: number }
+
+export const STATUS_LABEL: Record<Status, string> = {
+  aberto: "Aberto", deslocamento: "Em Deslocamento", atendimento: "Em Atendimento", aprovacao: "Aguardando Aprovação", finalizado: "Finalizado",
+};
+export const PRIORITY_LABEL: Record<Priority, string> = { baixa: "Baixa", media: "Média", alta: "Alta", critica: "Crítica" };
+export const PRIORITY_ORDER: Record<Priority, number> = { critica: 0, alta: 1, media: 2, baixa: 3 };
+export const PAYMENT_LABEL: Record<PaymentStatus, string> = { pendente: "Pendente", faturado: "Faturado", pago: "Pago" };
