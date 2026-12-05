@@ -6,7 +6,7 @@ export type PaymentStatus = "pendente" | "faturado" | "pago";
 export interface Material { id: string; name: string; qty: number; unit: number }
 export interface MaterialCatalogItem { id: string; name: string; code?: string; unit: number; marginPct?: number; stock: number }
 export interface Expense { id: string; desc: string; value: number }
-export interface Technician { id: string; name: string; phone: string }
+export interface Technician { id: string; name: string; phone: string; email?: string }
 export interface Company { id: string; name: string; document: string; contact: string; phone: string; email: string; address: string; city: string; notes: string; parentId?: string; active: boolean; createdAt: string }
 export interface CustomPrice { id: string; name: string; description?: string; value: number; unit?: string }
 export interface PriceTable { id: string; name: string; items: CustomPrice[] }
