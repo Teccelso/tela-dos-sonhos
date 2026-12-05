@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,12 +21,12 @@ function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!email.trim() || !password) { toast.error("Informe e-mail e senha."); return; }
     setLoading(true);
     try {
-      const session = await signIn(email.trim(), password);
+      await signIn(email.trim(), password);
       const verified = await getSession();
       if (!verified || !(await isMaster(verified))) {
         toast.error("Este usuário não possui acesso ao painel Master.");
