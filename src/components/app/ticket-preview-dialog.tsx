@@ -2,7 +2,7 @@ import { CalendarDays, Download, MapPin, Phone, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { brl, priceItemTotal, totals } from "@/lib/billing";
+import { autoHours, brl, priceItemTotal, totals } from "@/lib/billing";
 import { useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
 
@@ -20,45 +20,100 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
       window.alert("Permita pop-ups para gerar o PDF do chamado.");
       return;
     }
-    const line = (label: string, value: string) => `<p><strong>${label}:</strong> ${escapeHtml(value || "—")}</p>`;
-    const list = (items: { name: string; qty: number; unit: number; additionalHourRate?: number; includedHours?: number }[]) => items.length
-      ? items.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${item.qty}${item.additionalHourRate != null ? " hora(s)" : ""}</td><td>${brl(item.unit)}${item.additionalHourRate != null ? " inicial + " + brl(item.additionalHourRate) + "/h adicional" : ""}</td><td>${brl(priceItemTotal(item))}</td></tr>`).join("")
-      : '<tr><td colspan="4">Nenhum item registrado</td></tr>';
-    const expenseList = (items: { desc: string; value: number }[]) => items.length
-      ? items.map((item) => `<p>${escapeHtml(item.desc)} — ${brl(item.value)}</p>`).join("")
-      : "<p>—</p>";
-    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Chamado ${escapeHtml(ticket.id)}</title>
+    type Item = { name: string; qty: number; unit: number; additionalHourRate?: number; includedHours?: number };
+    const dur = (hours: number) => { const m = Math.round(hours * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}min`; };
+    const logoUrl = `${window.location.origin}/link-innova-logo.svg`;
+    const cell = (label: string, value: string, wide = false) => `<div class="cell${wide ? " wide" : ""}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value || "—")}</strong></div>`;
+    const priceItems = (ticket.priceItems ?? []) as Item[];
+    const itemRows = (items: Item[]) => items.map((item) => {
+      const hourly = item.additionalHourRate != null;
+      const detail = hourly ? `<small>Inicial ${brl(item.unit)} (${item.includedHours ?? 1} h incluída(s)) + ${brl(item.additionalHourRate ?? 0)}/h adicional</small>` : "";
+      return `<tr><td>${escapeHtml(item.name)}${detail}</td><td class="num">${item.qty}${hourly ? " h" : ""}</td><td class="num">${hourly ? "—" : brl(item.unit)}</td><td class="num">${brl(priceItemTotal(item))}</td></tr>`;
+    }).join("");
+    const group = (title: string, items: Item[]) => items.length ? `<tr class="group"><td colspan="4">${title}</td></tr>${itemRows(items)}` : "";
+    const itemsTable = priceItems.length || ticket.materials.length
+      ? `<table><thead><tr><th>Descrição</th><th class="num">Qtd.</th><th class="num">Valor unit.</th><th class="num">Subtotal</th></tr></thead><tbody>${group("Serviços" + (ticket.priceTableName ? " · " + escapeHtml(ticket.priceTableName) : ""), priceItems)}${group("Materiais", ticket.materials as Item[])}</tbody></table>`
+      : '<p class="empty">Nenhum serviço ou material registrado.</p>';
+    const expenseRows = (kind: string, items: { desc: string; value: number }[]) => items.map((item) => `<tr><td>${kind}</td><td>${escapeHtml(item.desc)}</td><td class="num">${brl(item.value)}</td></tr>`).join("");
+    const expenses = expenseRows("Pedágio", ticket.tolls) + expenseRows("Estacionamento", ticket.parkings);
+    const sumRow = (label: string, value: number) => `<tr><td>${label}</td><td class="num">${brl(value)}</td></tr>`;
+    const signature = (role: string, name: string | undefined, image: string | undefined, document?: string) => `<div class="sig"><div class="sigbox">${image ? `<img src="${image}" alt="Assinatura">` : '<em>Sem assinatura</em>'}</div><p class="signame">${escapeHtml(name || "—")}</p><p class="muted">${role}${document ? " · Doc.: " + escapeHtml(document) : ""}</p></div>`;
+    const worked = ticket.arrivedAt && ticket.finishedAt ? dur(autoHours(ticket)) : "—";
+    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>OS ${escapeHtml(ticket.id)} - Relatório de atendimento - ${escapeHtml(ticket.client)}</title>
       <style>
-        *{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#172033;margin:32px;line-height:1.45}
-        h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px;color:#173b70}
-        .muted{color:#64748b}.section{border:1px solid #dbe2ea;border-radius:8px;padding:14px;margin:14px 0;break-inside:avoid}
-        .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}p{margin:4px 0}
-        table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #e2e8f0;padding:7px}
-        .total{font-size:18px;font-weight:bold;text-align:right;margin-top:12px}
-        .signatures{display:grid;grid-template-columns:1fr 1fr;gap:24px}.signatures img{max-width:100%;height:90px;object-fit:contain;border-bottom:1px solid #64748b}
-        .footer{margin-top:22px;font-size:11px;color:#64748b}
-        @media print{body{margin:12mm}.section{break-inside:avoid}}
+        @page{size:A4;margin:14mm 14mm 16mm}
+        *{box-sizing:border-box}
+        body{font:12px/1.5 "Helvetica Neue",Arial,sans-serif;color:#1e293b;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        .header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:12px;border-bottom:3px solid #0b3c70}
+        .header img{height:52px;width:auto;display:block}
+        .doc{text-align:right}.doc .kind{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#64748b}
+        .doc .os{font-size:24px;font-weight:700;color:#0b3c70;line-height:1.1}.doc .gen{font-size:10px;color:#64748b;margin-top:2px}
+        .title{display:flex;justify-content:space-between;align-items:center;margin:14px 0 4px}
+        .title h1{font-size:16px;margin:0;color:#0f172a}
+        .pill{display:inline-block;padding:3px 10px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+        h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#0b3c70;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid #cbd5e1}
+        .section{break-inside:avoid}
+        .grid{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #cbd5e1;border-radius:6px;overflow:hidden}
+        .cell{padding:7px 10px;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0}
+        .cell.wide{grid-column:span 3;border-right:0}
+        .cell span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:#64748b}
+        .cell strong{display:block;font-weight:600;word-break:break-word}
+        .text{border:1px solid #cbd5e1;border-radius:6px;padding:9px 12px;white-space:pre-wrap;min-height:38px}
+        table{width:100%;border-collapse:collapse}
+        th{background:#0b3c70;color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:7px 9px}
+        td{padding:7px 9px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+        tbody tr:nth-child(even) td{background:#f8fafc}
+        tr{break-inside:avoid}
+        .num{text-align:right;white-space:nowrap}
+        tr.group td{background:#e2e8f0!important;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#334155}
+        td small{display:block;color:#64748b;font-size:10px}
+        .empty{color:#64748b;font-style:italic;margin:0}
+        .summary{display:flex;justify-content:flex-end;margin-top:12px;break-inside:avoid}
+        .summary table{width:290px}.summary td{border-bottom:1px solid #e2e8f0;background:transparent!important}
+        .summary tr.total td{background:#0b3c70!important;color:#fff;font-size:14px;font-weight:700;border:0}
+        .sigs{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:6px;break-inside:avoid}
+        .sigbox{height:86px;border-bottom:1.5px solid #475569;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
+        .sigbox img{max-width:100%;max-height:80px;object-fit:contain}.sigbox em{color:#94a3b8;font-size:10px}
+        .signame{margin:6px 0 0;font-weight:700}.muted{color:#64748b;margin:0;font-size:11px}
+        .footer{margin-top:22px;padding-top:8px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;font-size:10px;color:#64748b}
       </style></head><body>
-      <h1>Relatório de atendimento</h1><p class="muted">Ordem de serviço ${escapeHtml(ticket.id)} · Gerado em ${escapeHtml(new Date().toLocaleString("pt-BR"))}</p>
-      <div class="section"><h2>Dados do chamado</h2><div class="grid">
-        ${line("Cliente", ticket.client)}${line("Empresa", ticket.companyName ?? "")}
-        ${line("Unidade / subempresa", ticket.subCompanyName ?? "")}${line("Contato", ticket.contact)}
-        ${line("Telefone", ticket.phone)}${line("Endereço", ticket.address)}
-        ${line("Técnico responsável", technician)}${line("Status", STATUS_LABEL[ticket.status])}
-        ${line("Prioridade", PRIORITY_LABEL[ticket.priority])}${line("Agendado para", date(ticket.scheduledAt))}
-        ${line("Início do atendimento", date(ticket.arrivedAt))}${line("Fim do atendimento", date(ticket.finishedAt))}
-        ${line("Deslocamento iniciado", date(ticket.startTravelAt))}
-      </div><p><strong>Solicitação:</strong> ${escapeHtml(ticket.description)}</p></div>
-      <div class="section"><h2>Serviço executado / solução</h2><p style="white-space:pre-wrap">${escapeHtml(ticket.closureNotes ?? "—")}</p></div>
-      <div class="section"><h2>Materiais e serviços</h2><table><thead><tr><th>Item</th><th>Qtd.</th><th>Unitário</th><th>Total</th></tr></thead><tbody>
-        ${list(ticket.materials)}${list(ticket.priceItems ?? [])}
-      </tbody></table><div class="total">Total do atendimento: ${brl(total.total)}</div></div>
-      <div class="section"><h2>Despesas — pedágios</h2>${expenseList(ticket.tolls)}<h2>Estacionamentos</h2>${expenseList(ticket.parkings)}</div>
-      <div class="section"><h2>Confirmação e assinaturas</h2><div class="signatures">
-        <div><p><strong>Técnico:</strong> ${escapeHtml(ticket.technicianSignedBy ?? technician)}</p>${ticket.technicianSignatureDataUrl ? `<img src="${ticket.technicianSignatureDataUrl}" alt="Assinatura do técnico">` : "<p>Sem assinatura</p>"}</div>
-        <div><p><strong>Cliente / responsável:</strong> ${escapeHtml(ticket.signedBy ?? "")}</p>${ticket.signerDocument ? line("Documento", ticket.signerDocument) : ""}${ticket.signatureDataUrl ? `<img src="${ticket.signatureDataUrl}" alt="Assinatura do cliente">` : "<p>Sem assinatura</p>"}</div>
-      </div></div><p class="footer">Documento gerado pelo TecOS. Use a opção “Salvar como PDF” na janela de impressão.</p>
-      <script>window.addEventListener("load",function(){window.print();});</script></body></html>`;
+      <div class="header">
+        <img src="${logoUrl}" alt="Link Innova">
+        <div class="doc"><div class="kind">Ordem de serviço</div><div class="os">${escapeHtml(ticket.id)}</div><div class="gen">Emitido em ${escapeHtml(new Date().toLocaleString("pt-BR"))}</div></div>
+      </div>
+      <div class="title"><h1>Relatório de atendimento técnico</h1><span class="pill">${escapeHtml(STATUS_LABEL[ticket.status])}</span></div>
+
+      <div class="section"><h2>Dados do cliente</h2><div class="grid">
+        ${cell("Cliente", ticket.client)}${cell("Empresa", ticket.companyName ?? "")}${cell("Unidade / subempresa", ticket.subCompanyName ?? "")}
+        ${cell("Contato", ticket.contact)}${cell("Telefone", ticket.phone)}${cell("Prioridade", PRIORITY_LABEL[ticket.priority])}
+        ${cell("Endereço do atendimento", ticket.address, true)}
+      </div></div>
+
+      <div class="section"><h2>Atendimento</h2><div class="grid">
+        ${cell("Técnico responsável", technician)}${cell("Modalidade", ticket.billingMode === "diaria" ? "Diária" : "Por hora")}${cell("Agendado para", date(ticket.scheduledAt))}
+        ${cell("Saída / deslocamento", date(ticket.startTravelAt))}${cell("Início do atendimento", date(ticket.arrivedAt))}${cell("Fim do atendimento", date(ticket.finishedAt))}
+        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${cell("Situação do pagamento", ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}
+      </div></div>
+
+      <div class="section"><h2>Solicitação do cliente</h2><div class="text">${escapeHtml(ticket.description || "—")}</div></div>
+      <div class="section"><h2>Serviço executado / solução aplicada</h2><div class="text">${escapeHtml(ticket.closureNotes || "—")}</div></div>
+
+      <div class="section"><h2>Serviços e materiais</h2>${itemsTable}</div>
+      ${expenses ? `<div class="section"><h2>Despesas do atendimento</h2><table><thead><tr><th>Tipo</th><th>Descrição</th><th class="num">Valor</th></tr></thead><tbody>${expenses}</tbody></table></div>` : ""}
+
+      <div class="summary"><table><tbody>
+        ${total.labor > 0 ? sumRow("Mão de obra", total.labor) : ""}${total.services > 0 ? sumRow("Serviços da tabela", total.services) : ""}${total.materials > 0 ? sumRow("Materiais", total.materials) : ""}
+        ${total.tolls > 0 ? sumRow("Pedágios", total.tolls) : ""}${total.parkings > 0 ? sumRow("Estacionamentos", total.parkings) : ""}
+        <tr class="total"><td>Total do atendimento</td><td class="num">${brl(total.total)}</td></tr>
+      </tbody></table></div>
+
+      <div class="section"><h2>Confirmação do atendimento</h2><div class="sigs">
+        ${signature("Técnico responsável", ticket.technicianSignedBy ?? technician, ticket.technicianSignatureDataUrl)}
+        ${signature("Cliente / responsável", ticket.signedBy, ticket.signatureDataUrl, ticket.signerDocument)}
+      </div></div>
+
+      <div class="footer"><span>Link Innova · Documento gerado pelo TecOS</span><span>OS ${escapeHtml(ticket.id)}${ticket.finishedAt ? " · Finalizado em " + escapeHtml(date(ticket.finishedAt)) : ""}</span></div>
+      <script>window.addEventListener("load",function(){setTimeout(function(){window.print();},250);});</script></body></html>`;
     printWindow.document.open();
     printWindow.document.write(html);
     printWindow.document.close();
