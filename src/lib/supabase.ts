@@ -62,3 +62,24 @@ export async function db<T>(table: string, query: string, init: RequestInit = {}
   return request<T>(`/rest/v1/${table}${query}`, init, session.access_token);
 }
 export function hasSupabaseConfig() { return Boolean(SUPABASE_URL && SUPABASE_KEY); }
+
+export async function sendPasswordReset(email: string, redirectTo: string) {
+  return request<void>("/auth/v1/recover", { method: "POST", body: JSON.stringify({ email, redirect_to: redirectTo }) });
+}
+export async function updatePassword(password: string) {
+  const session = await getSession();
+  if (!session) throw new Error("Link de redefinição inválido ou expirado. Solicite um novo e-mail.");
+  await request("/auth/v1/user", { method: "PUT", body: JSON.stringify({ password }) }, session.access_token);
+  saveSession(null);
+}
+export function restoreRecoverySessionFromUrl() {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const access_token = params.get("access_token");
+  const refresh_token = params.get("refresh_token");
+  if (!access_token || !refresh_token || params.get("type") !== "recovery") return false;
+  const expiresIn = Number(params.get("expires_in") || 3600);
+  const expiresAt = Number(params.get("expires_at") || Math.floor(Date.now() / 1000) + expiresIn);
+  saveSession({ access_token, refresh_token, expires_at: expiresAt, user: { id: "", email: "" } });
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  return true;
+}
