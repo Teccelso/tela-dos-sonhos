@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
-import { mapsUrl } from "@/lib/billing";
+import { mapsUrl } from "@/lib/billing";\nimport { fetchAssignedTechnicianTickets } from "@/lib/supabase";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
 import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
 
@@ -21,12 +21,12 @@ function TechnicianHome() {
   const session = useStore((s) => s.session);
   const technicians = useStore((s) => s.technicians);
   const tickets = useStore((s) => s.tickets);
-  const updateTicket = useStore((s) => s.updateTicket);
+  const updateTicket = useStore((s) => s.updateTicket);\n  const upsertTicket = useStore((s) => s.upsertTicket);
   const login = useStore((s) => s.login);
-  const [filter, setFilter] = useState<Filter>("todos");
+  const [filter, setFilter] = useState<Filter>("todos");\n  const [loadingTickets, setLoadingTickets] = useState(true);
   const [closingTicket, setClosingTicket] = useState<Ticket | null>(null);
   const [previewTicket, setPreviewTicket] = useState<Ticket | null>(null);
-  const technician = session?.role === "tecnico" ? (technicians.find((t) => t.id === session.technicianId) ?? { id: session.technicianId, name: session.technicianName ?? "Técnico", email: session.technicianEmail, phone: "" }) : undefined;
+  const technician = session?.role === "tecnico" ? (technicians.find((t) => t.id === session.technicianId) ?? { id: session.technicianId, name: session.technicianName ?? "Técnico", email: session.technicianEmail, phone: "" }) : undefined;\n\n  useEffect(() => {\n    if (session?.role !== "tecnico") return;\n    let active = true;\n    setLoadingTickets(true);\n    void fetchAssignedTechnicianTickets(session.technicianId).then((items) => {\n      if (active) items.forEach(upsertTicket);\n    }).catch((error) => {\n      if (active) toast.error(error instanceof Error ? error.message : "Não foi possível carregar sua fila.");\n    }).finally(() => { if (active) setLoadingTickets(false); });\n    return () => { active = false; };\n  }, [session, upsertTicket]);
   const assigned = useMemo(() => tickets
     .filter((ticket) => ticket.technicianId === session?.technicianId)
     .filter((ticket) => filter === "todos"
@@ -73,7 +73,7 @@ function TechnicianHome() {
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-lg font-semibold">Minha fila</h2><p className="text-sm text-muted-foreground">Atualize cada etapa do atendimento diretamente pelo chamado.</p></div>
           <div className="flex flex-wrap gap-2">{([{id:"todos",label:"Todos"},{id:"pendentes",label:"Pendentes"},{id:"andamento",label:"Em andamento"},{id:"concluidos",label:"Concluídos"}] as {id:Filter;label:string}[]).map((item) => <Button key={item.id} size="sm" variant={filter === item.id ? "default" : "outline"} onClick={() => setFilter(item.id)}>{item.label}</Button>)}</div>
         </div>
-        {assigned.length === 0 ? <Card><CardContent className="grid place-items-center py-12 text-center"><CheckCircle2 className="size-10 text-muted-foreground" /><p className="mt-3 font-medium">Nenhum chamado nesta lista</p><p className="mt-1 text-sm text-muted-foreground">Quando um chamado for atribuído a você, ele aparecerá aqui.</p></CardContent></Card> : <div className="grid gap-4 xl:grid-cols-2">{assigned.map((ticket) => {
+        {loadingTickets ? <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Carregando seus chamados...</CardContent></Card> : assigned.length === 0 ? <Card><CardContent className="grid place-items-center py-12 text-center"><CheckCircle2 className="size-10 text-muted-foreground" /><p className="mt-3 font-medium">Nenhum chamado nesta lista</p><p className="mt-1 text-sm text-muted-foreground">Quando um chamado for atribuído a você, ele aparecerá aqui.</p></CardContent></Card> : <div className="grid gap-4 xl:grid-cols-2">{assigned.map((ticket) => {
           const ActionIcon = actionIcon(ticket.status);
           const canAdvance = ticket.status === "aberto" || ticket.status === "deslocamento" || ticket.status === "atendimento";
           return <Card key={ticket.id} className="overflow-hidden">
