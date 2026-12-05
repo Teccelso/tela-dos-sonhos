@@ -116,6 +116,7 @@ export function CompaniesPage() {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {!nested && companies.some((item) => item.parentId === company.id) && <Button size="icon" variant="outline" className="size-9 rounded-lg" aria-label={collapsed[company.id] ? "Mostrar subempresas" : "Ocultar subempresas"} aria-expanded={!collapsed[company.id]} title={collapsed[company.id] ? "Mostrar subempresas" : "Ocultar subempresas"} onClick={() => setCollapsed((current) => ({ ...current, [company.id]: !current[company.id] }))}><ChevronDown className={`size-4 transition-transform duration-200 ${collapsed[company.id] ? "-rotate-90" : "rotate-0"}`} /></Button>}
           {!nested && <Button size="sm" variant="outline" className="rounded-lg" onClick={() => startNew(company.id)}><GitBranch className="mr-1.5 size-4" /> Adicionar subempresa</Button>}
           <Button size="icon" variant="ghost" className="rounded-lg" aria-label="Editar empresa" onClick={() => startEdit(company)}><Pencil className="size-4" /></Button>
           <Button size="icon" variant="ghost" className="rounded-lg hover:bg-destructive/10" aria-label="Excluir empresa" onClick={() => remove(company)}><Trash2 className="size-4 text-destructive" /></Button>
