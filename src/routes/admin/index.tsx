@@ -12,7 +12,7 @@ export const Route = createFileRoute("/admin/")({ head: pageHead("Dashboard", "V
 
 function Dashboard() {
   const hash = useRouterState({ select: (r) => r.location.hash });
-  if (hash === "#empresas") return <CompaniesPage />;
+  if (hash.replace(/^#/, "") === "empresas") return <CompaniesPage />;
   const tickets = useStore((s) => s.tickets);
   const pricing = useStore((s) => s.pricing);
   const now = new Date();
