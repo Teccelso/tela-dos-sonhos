@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Company, MaterialCatalogItem, Pricing, Technician, Ticket } from "./types";
-import { seedPricing, seedTechnicians, seedTickets } from "./seed";
+import { seedPricing } from "./seed";
 
 export type Session = { role: "adm" } | { role: "tecnico"; technicianId: string; technicianName?: string; technicianEmail?: string } | null;
 
@@ -29,12 +29,15 @@ interface State {
   reset: () => void;
 }
 
+const demoTicketIds = new Set(["OS-1012", "OS-1011", "OS-1010", "OS-1009", "OS-1008", "OS-1007", "OS-1006", "OS-1005"]);
+const demoTechnicianIds = new Set(["t1", "t2", "t3"]);
+
 export const useStore = create<State>()(
   persist(
     (set) => ({
       session: null,
-      tickets: seedTickets,
-      technicians: seedTechnicians,
+      tickets: [],
+      technicians: [],
       companies: [],
       materialsCatalog: [],
       pricing: seedPricing,
@@ -52,9 +55,23 @@ export const useStore = create<State>()(
       deleteCatalogMaterial: (id) => set((s) => ({ materialsCatalog: s.materialsCatalog.filter((x) => x.id !== id) })),
       setPricing: (pricing) => set({ pricing }),
       toggleTheme: () => set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
-      reset: () => set({ tickets: seedTickets, technicians: seedTechnicians, companies: [], materialsCatalog: [], pricing: seedPricing }),
+      reset: () => set({ tickets: [], technicians: [], companies: [], materialsCatalog: [], pricing: seedPricing }),
     }),
-    { name: "chamados-ti-v1", skipHydration: true },
+    {
+      name: "chamados-ti-v1",
+      skipHydration: true,
+      // Remove somente os registros de demonstração conhecidos já salvos no navegador.
+      // Todos os demais cadastros locais são preservados.
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<State>;
+        return {
+          ...currentState,
+          ...persisted,
+          tickets: (persisted.tickets ?? currentState.tickets).filter((ticket) => !demoTicketIds.has(ticket.id)),
+          technicians: (persisted.technicians ?? currentState.technicians).filter((technician) => !demoTechnicianIds.has(technician.id)),
+        };
+      },
+    },
   ),
 );
 
