@@ -21,8 +21,8 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
       return;
     }
     const line = (label: string, value: string) => `<p><strong>${label}:</strong> ${escapeHtml(value || "—")}</p>`;
-    const list = (items: { name: string; qty: number; unit: number }[]) => items.length
-      ? items.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${item.qty}</td><td>${brl(item.unit)}</td><td>${brl(item.qty * item.unit)}</td></tr>`).join("")
+    const list = (items: { name: string; qty: number; unit: number; additionalHourRate?: number; includedHours?: number }[]) => items.length
+      ? items.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${item.qty}${item.additionalHourRate != null ? " hora(s)" : ""}</td><td>${brl(item.unit)}${item.additionalHourRate != null ? " inicial + " + brl(item.additionalHourRate) + "/h adicional" : ""}</td><td>${brl(priceItemTotal(item))}</td></tr>`).join("")
       : '<tr><td colspan="4">Nenhum item registrado</td></tr>';
     const expenseList = (items: { desc: string; value: number }[]) => items.length
       ? items.map((item) => `<p>${escapeHtml(item.desc)} — ${brl(item.value)}</p>`).join("")
