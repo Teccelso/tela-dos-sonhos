@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { nextTicketId, useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type Material, type Priority, type Status, type Ticket } from "@/lib/types";
 import { brl } from "@/lib/billing";
+import { db, getSession } from "@/lib/supabase";
 
 const schema = z.object({
   client: z.string().trim().min(1, "Informe o cliente").max(120),
@@ -18,11 +19,13 @@ const schema = z.object({
   phone: z.string().trim().min(8, "Telefone inválido").max(30),
   address: z.string().trim().min(5, "Informe o endereço").max(250),
   description: z.string().trim().min(1, "Descreva o problema").max(1000),
+  scheduledAt: z.string().min(1, "Informe a data e o horário do agendamento"),
 });
 
-type Form = { client: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"] };
+type Form = { client: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"]; scheduledAt: string };
 
-const empty = (techId: string): Form => ({ client: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora" });
+const toLocalDateTime = (value?: string) => { const date = value ? new Date(value) : new Date(); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
+const empty = (techId: string): Form => ({ client: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora", scheduledAt: toLocalDateTime() });
 
 export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; onOpenChange: (o: boolean) => void; ticket?: Ticket | undefined }) {
   const techs = useStore((s) => s.technicians);
@@ -42,7 +45,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
 
   useEffect(() => {
     if (!open) return;
-    setF(ticket ? { ...ticket } : empty(techs[0]?.id ?? ""));
+    setF(ticket ? { ...ticket, scheduledAt: toLocalDateTime(ticket.scheduledAt) } : empty(techs[0]?.id ?? ""));
     setTicketMaterials(ticket?.materials ?? []);
     setTicketPriceItems(ticket?.priceItems ?? []);
     setSelectedPriceTableId(priceTables.find((table) => table.name === ticket?.priceTableName)?.id ?? "");
@@ -60,13 +63,40 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     const now = new Date().toISOString();
     const base: Ticket = ticket ?? { id: nextTicketId(tickets), days: 1, hours: 0, hoursAuto: false, scheduledAt: now, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
     const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode };
+    next.scheduledAt = new Date(f.scheduledAt).toISOString();
     next.materials = ticketMaterials;
     next.priceItems = ticketPriceItems;
     const selectedPriceTable = priceTables.find((table) => table.id === selectedPriceTableId);
     if (selectedPriceTable) next.priceTableName = selectedPriceTable.name;
     else if (ticketPriceItems.length === 0) delete next.priceTableName;
     upsert(next);
-    toast.success(ticket ? "Chamado atualizado" : `Chamado ${next.id} criado`);
+    void (async () => {
+      try {
+        const auth = await getSession();
+        const technician = techs.find((item) => item.id === next.technicianId);
+        if (!auth) throw new Error("Sessão do Supabase indisponível.");
+        if (!technician?.email) throw new Error("O técnico atribuído precisa ter e-mail cadastrado para sincronizar a agenda.");
+        await db("ticket_agenda_items", "?on_conflict=ticket_ref", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({
+            ticket_ref: next.id,
+            title: next.description,
+            client: next.client,
+            location: next.address,
+            technician_name: technician.name,
+            technician_email: technician.email.toLowerCase(),
+            scheduled_at: next.scheduledAt,
+            created_by: auth.user.id,
+            updated_at: new Date().toISOString(),
+          }),
+        });
+        toast.success("Chamado salvo e agendamento sincronizado com o Supabase.");
+      } catch (error) {
+        toast.warning("Chamado salvo neste dispositivo, mas a agenda não sincronizou: " + (error instanceof Error ? error.message : "verifique a conexão."));
+      }
+    })();
+
     onOpenChange(false);
   };
 
@@ -85,6 +115,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
             </Select>
           </Field>
           <div className="sm:col-span-2"><Field label="Endereço completo"><Input value={f.address} onChange={(e) => set("address", e.target.value)} /></Field></div>
+          <Field label="Data e horário agendado"><Input type="datetime-local" value={f.scheduledAt} onChange={(e) => set("scheduledAt", e.target.value)} /></Field>
           <Field label="Prioridade">
             <Select value={f.priority} onValueChange={(v) => set("priority", v as Priority)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
