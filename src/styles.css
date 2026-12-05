@@ -159,6 +159,10 @@
   body { background: white; color: black; }
 }
 
+#lovable-badge {
+  display: none !important;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
