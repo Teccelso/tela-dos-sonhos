@@ -78,13 +78,23 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     const base: Ticket = ticket ?? { id: nextTicketId(tickets), days: 1, hours: 0, hoursAuto: false, scheduledAt: now, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
     const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode };
     next.scheduledAt = new Date(f.scheduledAt).toISOString();
-    const selectedCompany = companies.find((company) => company.id === f.companyId && !company.parentId);\n    const selectedSubCompany = companies.find((company) => company.id === f.subCompanyId && company.parentId === f.companyId);
+    const selectedCompany = companies.find((company) => company.id === f.companyId && !company.parentId);
+    const selectedSubCompany = companies.find((company) => company.id === f.subCompanyId && company.parentId === f.companyId);
     if (selectedCompany) {
       next.companyId = selectedCompany.id;
       next.companyName = selectedCompany.name;
+      if (selectedSubCompany) {
+        next.subCompanyId = selectedSubCompany.id;
+        next.subCompanyName = selectedSubCompany.name;
+      } else {
+        delete next.subCompanyId;
+        delete next.subCompanyName;
+      }
     } else {
       delete next.companyId;
       delete next.companyName;
+      delete next.subCompanyId;
+      delete next.subCompanyName;
     }
     next.materials = ticketMaterials;
     next.priceItems = ticketPriceItems;
