@@ -22,13 +22,15 @@ const schema = z.object({
   scheduledAt: z.string().min(1, "Informe a data e o horário do agendamento"),
 });
 
-type Form = { client: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"]; scheduledAt: string };
+type Form = { client: string; companyId: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"]; scheduledAt: string };
 
 const toLocalDateTime = (value?: string) => { const date = value ? new Date(value) : new Date(); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
-const empty = (techId: string): Form => ({ client: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora", scheduledAt: toLocalDateTime() });
+const empty = (techId: string): Form => ({ client: "", companyId: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora", scheduledAt: toLocalDateTime() });
 
 export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; onOpenChange: (o: boolean) => void; ticket?: Ticket | undefined }) {
   const techs = useStore((s) => s.technicians);
+  const companies = useStore((s) => s.companies);
+  const upsertCompany = useStore((s) => s.upsertCompany);
   const tickets = useStore((s) => s.tickets);
   const catalog = useStore((s) => s.materialsCatalog);
   const pricing = useStore((s) => s.pricing);
@@ -45,7 +47,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
 
   useEffect(() => {
     if (!open) return;
-    setF(ticket ? { ...ticket, scheduledAt: toLocalDateTime(ticket.scheduledAt) } : empty(techs[0]?.id ?? ""));
+    setF(ticket ? { ...ticket, companyId: ticket.companyId ?? "", scheduledAt: toLocalDateTime(ticket.scheduledAt) } : empty(techs[0]?.id ?? ""));
     setTicketMaterials(ticket?.materials ?? []);
     setTicketPriceItems(ticket?.priceItems ?? []);
     setSelectedPriceTableId(priceTables.find((table) => table.name === ticket?.priceTableName)?.id ?? "");
@@ -53,7 +55,19 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     setPriceQty("1");
     setSelectedMaterialId("");
     setMaterialQty("1");
-  }, [open, ticket, techs, pricing.priceTables]);
+    void (async () => {
+      try {
+        const [mainRows, subRows] = await Promise.all([
+          db<Array<{ id: string; name: string; cnpj: string | null; contact_name: string | null; email: string | null; phone: string | null; active: boolean; created_at: string; address: string | null; city: string | null }>>("companies", "?select=id,name,cnpj,contact_name,email,phone,active,created_at,address,city&active=eq.true&order=name"),
+          db<Array<{ id: string; company_id: string; name: string; cnpj: string | null; contact_name: string | null; email: string | null; phone: string | null; active: boolean; created_at: string }>>("suborganizations", "?select=id,company_id,name,cnpj,contact_name,email,phone,active,created_at&active=eq.true&order=name"),
+        ]);
+        mainRows.forEach((row) => upsertCompany({ id: row.id, name: row.name, document: row.cnpj ?? "", contact: row.contact_name ?? "", phone: row.phone ?? "", email: row.email ?? "", address: row.address ?? "", city: row.city ?? "", notes: "", active: row.active, createdAt: row.created_at }));
+        subRows.forEach((row) => upsertCompany({ id: row.id, name: row.name, document: row.cnpj ?? "", contact: row.contact_name ?? "", phone: row.phone ?? "", email: row.email ?? "", address: "", city: "", notes: "", parentId: row.company_id, active: row.active, createdAt: row.created_at }));
+      } catch (error) {
+        toast.error("Não foi possível carregar as empresas cadastradas: " + (error instanceof Error ? error.message : "verifique a conexão."));
+      }
+    })();
+  }, [open, ticket, techs, pricing.priceTables, upsertCompany]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
@@ -64,6 +78,14 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     const base: Ticket = ticket ?? { id: nextTicketId(tickets), days: 1, hours: 0, hoursAuto: false, scheduledAt: now, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
     const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode };
     next.scheduledAt = new Date(f.scheduledAt).toISOString();
+    const selectedCompany = companies.find((company) => company.id === f.companyId);
+    if (selectedCompany) {
+      next.companyId = selectedCompany.id;
+      next.companyName = selectedCompany.name;
+    } else {
+      delete next.companyId;
+      delete next.companyName;
+    }
     next.materials = ticketMaterials;
     next.priceItems = ticketPriceItems;
     const selectedPriceTable = priceTables.find((table) => table.id === selectedPriceTableId);
@@ -106,6 +128,17 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
         <DialogHeader><DialogTitle>{ticket ? `Editar ${ticket.id}` : "Novo chamado"}</DialogTitle></DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Cliente"><Input value={f.client} onChange={(e) => set("client", e.target.value)} /></Field>
+          <Field label="Empresa vinculada">
+            <Select value={f.companyId || "none"} onValueChange={(value) => set("companyId", value === "none" ? "" : value)}>
+              <SelectTrigger><SelectValue placeholder="Selecione a empresa" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Sem empresa vinculada</SelectItem>
+                {companies.filter((company) => company.active).sort((a, b) => Number(Boolean(a.parentId)) - Number(Boolean(b.parentId)) || a.name.localeCompare(b.name, "pt-BR")).map((company) => (
+                  <SelectItem key={company.id} value={company.id}>{company.parentId ? "↳ " + (companies.find((parent) => parent.id === company.parentId)?.name ?? "Empresa") + " / " : ""}{company.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
           <Field label="Contato"><Input value={f.contact} onChange={(e) => set("contact", e.target.value)} /></Field>
           <Field label="Telefone"><Input value={f.phone} onChange={(e) => set("phone", e.target.value)} /></Field>
           <Field label="Técnico atribuído">
