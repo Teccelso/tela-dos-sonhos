@@ -4,6 +4,7 @@ import { AdminShell } from "@/components/app/admin-shell";
 import { PaymentBadge } from "@/components/app/badges";
 import { pageHead } from "@/components/app/meta";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { brl, totals } from "@/lib/billing";
 import { useStore } from "@/lib/store";
@@ -20,6 +21,7 @@ function Relatorios() {
   const [endDate, setEndDate] = useState("");
   const [companyFilter, setCompanyFilter] = useState("");
   const [ticketFilter, setTicketFilter] = useState("");
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const companyById = useMemo(() => new Map(companies.map((company) => [company.id, company])), [companies]);
 
@@ -84,7 +86,7 @@ function Relatorios() {
   };
 
   return (
-    <AdminShell title="Fechamento e Relatórios" actions={<Button size="sm" variant="outline" onClick={() => window.print()}>Imprimir / PDF</Button>}>
+    <AdminShell title="Fechamento e Relatórios" actions={<div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setPreviewOpen(true)}>Prévia do relatório</Button><Button size="sm" onClick={() => window.print()}>Imprimir / PDF</Button></div>}>
       <div className="space-y-5">
         <section className="no-print rounded-xl border bg-card p-4 shadow-sm">
           <div className="mb-3">
@@ -159,6 +161,33 @@ function Relatorios() {
           {filteredTickets.length === 0 && <div className="rounded-xl border border-dashed p-10 text-center"><p className="font-medium">Nenhum chamado encontrado</p><p className="mt-1 text-sm text-muted-foreground">Altere os filtros ou limpe a pesquisa para visualizar os chamados.</p></div>}
         </div>
       </div>
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-5xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Prévia do relatório financeiro</DialogTitle>
+            <DialogDescription>Confira os valores e as empresas antes de imprimir ou salvar em PDF. A prévia respeita os filtros aplicados.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-5 rounded-lg border bg-background p-4 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+              <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Link Innova • TecOS</p><h2 className="mt-1 text-xl font-bold">Relatório financeiro por empresa</h2><p className="mt-1 text-sm text-muted-foreground">Período: {startDate ? new Date(startDate + "T12:00:00").toLocaleDateString("pt-BR") : "Início não informado"} até {endDate ? new Date(endDate + "T12:00:00").toLocaleDateString("pt-BR") : "Data atual"}</p></div>
+              <div className="text-sm text-muted-foreground">{filteredTickets.length} chamado(s)</div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Total geral</p><p className="mt-1 text-lg font-bold">{brl(summary.total)}</p></div>
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Recebido</p><p className="mt-1 text-lg font-bold text-emerald-600">{brl(summary.paid)}</p></div>
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Em aberto / faturado</p><p className="mt-1 text-lg font-bold text-amber-600">{brl(summary.pending)}</p></div>
+            </div>
+            <div>
+              <h3 className="mb-2 font-semibold">Consolidado por empresa principal</h3>
+              <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-sm"><thead><tr className="border-b text-left text-muted-foreground"><th className="py-2 pr-2">Empresa</th><th className="px-2 py-2 text-right">Chamados</th><th className="px-2 py-2 text-right">Total</th><th className="px-2 py-2 text-right">Recebido</th><th className="py-2 pl-2 text-right">Em aberto</th></tr></thead><tbody>{companyFinancials.map((company) => <tr key={company.id} className="border-b"><td className="py-2 pr-2 font-medium">{company.name}</td><td className="px-2 py-2 text-right">{company.tickets}</td><td className="px-2 py-2 text-right font-semibold">{brl(company.total)}</td><td className="px-2 py-2 text-right text-emerald-600">{brl(company.paid)}</td><td className="py-2 pl-2 text-right text-amber-600">{brl(company.pending)}</td></tr>)}</tbody></table></div>
+              {companyFinancials.length === 0 && <p className="py-5 text-center text-sm text-muted-foreground">Nenhum dado para exibir com os filtros atuais.</p>}
+            </div>
+            <div className="border-t pt-3 text-xs text-muted-foreground">Relatório gerado em {new Date().toLocaleString("pt-BR")} • Subempresas consolidadas na empresa principal.</div>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setPreviewOpen(false)}>Fechar prévia</Button><Button onClick={() => window.print()}>Imprimir / Salvar PDF</Button></div>
+        </DialogContent>
+      </Dialog>
     </AdminShell>
   );
 }
