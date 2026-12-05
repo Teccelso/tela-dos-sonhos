@@ -85,7 +85,34 @@ export async function provisionTechnician(input: {
     session.access_token,
   );
 }
-export async function signOut() {
+
+export async function fetchAssignedTechnicianTickets(userId: string) {
+  const rows = await db<Array<{
+    id: string; number: number; title: string; description: string | null; status: string;
+    priority: string | null; location: string | null; requester_name: string | null;
+    service_date: string | null; service_time: string | null; created_at: string;
+    closed_at: string | null; payment_status: string | null; resolution: string | null;
+    days: number | null; daily_rate: number | null; expense_amount: number | null;
+    parking_amount: number | null; toll_amount: number | null;
+  }>>("tickets", `?select=id,number,title,description,status,priority,location,requester_name,service_date,service_time,created_at,closed_at,payment_status,resolution,days,daily_rate,expense_amount,parking_amount,toll_amount&assigned_technician_id=eq.${encodeURIComponent(userId)}&order=created_at.desc`);
+  return rows.map((row) => {
+    const scheduledAt = row.service_date ? new Date(`${row.service_date}T${row.service_time || "09:00:00"}`).toISOString() : row.created_at;
+    const status = row.status === "concluido" ? "finalizado" as const : row.status === "em_deslocamento" ? "deslocamento" as const : row.status === "em_atendimento" ? "atendimento" as const : "aberto" as const;
+    const priority = (["baixa", "media", "alta", "critica"].includes(row.priority || "") ? row.priority : "media") as "baixa" | "media" | "alta" | "critica";
+    const paymentStatus = (["pendente", "faturado", "pago"].includes(row.payment_status || "") ? row.payment_status : "pendente") as "pendente" | "faturado" | "pago";
+    return {
+      id: `OS-${row.number}`, serverId: row.id, client: row.requester_name || "Cliente",
+      contact: row.requester_name || "", phone: "", address: row.location || "",
+      description: row.description || row.title, technicianId: userId, priority, status,
+      billingMode: "diaria" as const, days: row.days || 1, hours: 0, hoursAuto: true,
+      scheduledAt, createdAt: row.created_at, finishedAt: row.closed_at || undefined,
+      materials: [], tolls: row.toll_amount ? [{ id: "db-toll", desc: "Pedágio", value: Number(row.toll_amount) }] : [],
+      parkings: row.parking_amount ? [{ id: "db-parking", desc: "Estacionamento", value: Number(row.parking_amount) }] : [],
+      paymentStatus, closureNotes: row.resolution || undefined,
+    };
+  });
+}
+\nexport async function signOut() {
   const session = readSession();
   if (session) { try { await request("/auth/v1/logout", { method: "POST" }, session.access_token); } catch { /* local logout must still complete */ } }
   saveSession(null);
