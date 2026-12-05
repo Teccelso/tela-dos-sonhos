@@ -1,0 +1,64 @@
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+const STORAGE_KEY = "tecos-supabase-session";
+
+export type AuthSession = { access_token: string; refresh_token: string; expires_at?: number; user: { id: string; email?: string } };
+type ApiError = { message?: string; msg?: string; error_description?: string };
+
+function config() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error("Configure VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY no ambiente do TecOS.");
+  return { url: SUPABASE_URL.replace(/\\/$/, ""), key: SUPABASE_KEY };
+}
+function readSession(): AuthSession | null {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as AuthSession | null; } catch { return null; }
+}
+function saveSession(session: AuthSession | null) {
+  if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  else localStorage.removeItem(STORAGE_KEY);
+}
+async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
+  const { url, key } = config();
+  const response = await fetch(`${url}${path}`, {
+    ...init,
+    headers: { apikey: key, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers },
+  });
+  const body = await response.text();
+  const data = body ? JSON.parse(body) : null;
+  if (!response.ok) throw new Error((data as ApiError)?.message || (data as ApiError)?.msg || (data as ApiError)?.error_description || `Falha no Supabase (${response.status}).`);
+  return data as T;
+}
+export async function signIn(email: string, password: string) {
+  const data = await request<AuthSession>("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email, password }) });
+  saveSession(data);
+  return data;
+}
+export async function getSession() {
+  let session = readSession();
+  if (!session) return null;
+  if (session.expires_at && session.expires_at * 1000 < Date.now() + 30_000) {
+    try {
+      const refreshed = await request<AuthSession>("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: session.refresh_token }) });
+      saveSession(refreshed);
+      session = refreshed;
+    } catch { saveSession(null); return null; }
+  }
+  try {
+    const user = await request<{ id: string; email?: string }>("/auth/v1/user", {}, session.access_token);
+    return { ...session, user };
+  } catch { saveSession(null); return null; }
+}
+export async function isMaster(session: AuthSession) {
+  const rows = await request<{ user_id: string }[]>(`/rest/v1/master_admins?select=user_id&user_id=eq.${encodeURIComponent(session.user.id)}&limit=1`, {}, session.access_token);
+  return rows.some((row) => row.user_id === session.user.id);
+}
+export async function signOut() {
+  const session = readSession();
+  if (session) { try { await request("/auth/v1/logout", { method: "POST" }, session.access_token); } catch { /* local logout must still complete */ } }
+  saveSession(null);
+}
+export async function db<T>(table: string, query: string, init: RequestInit = {}) {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
+  return request<T>(`/rest/v1/${table}${query}`, init, session.access_token);
+}
+export function hasSupabaseConfig() { return Boolean(SUPABASE_URL && SUPABASE_KEY); }
