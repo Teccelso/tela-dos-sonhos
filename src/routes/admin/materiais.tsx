@@ -22,12 +22,11 @@ function Materiais() {
   const [editing, setEditing] = useState<MaterialCatalogItem | null>(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
-  const [unit, setUnit] = useState("");
   const [stock, setStock] = useState("0");
   const [price, setPrice] = useState("");
   const filtered = useMemo(() => catalog.filter((m) => (m.name + " " + (m.code ?? "")).toLowerCase().includes(query.toLowerCase())), [catalog, query]);
-  const startNew = () => { setEditing(null); setName(""); setCode(""); setUnit(""); setStock("0"); setPrice(""); setOpen(true); };
-  const startEdit = (m: MaterialCatalogItem) => { setEditing(m); setName(m.name); setCode(m.code ?? ""); setUnit(m.unit.toString()); setStock(m.stock.toString()); setPrice(m.unit.toString()); setOpen(true); };
+  const startNew = () => { setEditing(null); setName(""); setCode(""); setStock("0"); setPrice(""); setOpen(true); };
+  const startEdit = (m: MaterialCatalogItem) => { setEditing(m); setName(m.name); setCode(m.code ?? ""); setStock(m.stock.toString()); setPrice(m.unit.toString()); setOpen(true); };
   const save = () => {
     const amount = Number(price); const qty = Number(stock);
     if (!name.trim() || !price.trim() || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(qty) || qty < 0) { toast.error("Preencha nome, preço e estoque com valores válidos."); return; }
