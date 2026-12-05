@@ -32,7 +32,7 @@ function Precos() {
   const [itemName, setItemName] = useState("");
   const [description, setDescription] = useState("");
   const [value, setValue] = useState("");
-  const [unit, setUnit] = useState("serviço");
+  const [unit, setUnit] = useState("serviço");\n  const [chargeType, setChargeType] = useState<"fixed" | "hourly">("fixed");\n  const [additionalHourRate, setAdditionalHourRate] = useState("");\n  const [includedHours, setIncludedHours] = useState("1");
   const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => setF(migratePricing(pricing)), [pricing]);
@@ -67,9 +67,9 @@ function Precos() {
   };
   const editItem = (item: CustomPrice) => {
     setEditingId(item.id); setItemName(item.name); setDescription(item.description ?? "");
-    setValue(String(item.value)); setUnit(item.unit ?? "serviço");
+    setValue(String(item.value)); setUnit(item.unit ?? "serviço"); setChargeType(item.chargeType ?? "fixed"); setAdditionalHourRate(item.additionalHourRate == null ? "" : String(item.additionalHourRate)); setIncludedHours(String(item.includedHours ?? 1));
   };
-  const cancelEdit = () => { setEditingId(null); setItemName(""); setDescription(""); setValue(""); setUnit("serviço"); };
+  const cancelEdit = () => { setEditingId(null); setItemName(""); setDescription(""); setValue(""); setUnit("serviço"); setChargeType("fixed"); setAdditionalHourRate(""); setIncludedHours("1"); };
   const removeItem = (id: string) => updateTables(tables.map((table) => table.id === activeTable?.id
     ? { ...table, items: table.items.filter((item) => item.id !== id) } : table));
   const removeTable = (id: string) => {
@@ -105,18 +105,22 @@ function Precos() {
 
           {activeTable && <div className="mt-6 border-t pt-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-base font-semibold">{activeTable.name}</h3><p className="text-sm text-muted-foreground">Adicione e gerencie os serviços e valores desta tabela.</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{items.length} preços</span></div>
-            <div className="grid gap-3 rounded-xl bg-muted/40 p-4 sm:grid-cols-2 xl:grid-cols-5">
-              <div className="space-y-1.5"><Label>Nome do preço</Label><Input placeholder="Ex.: Instalação" value={itemName} onChange={(e) => setItemName(e.target.value)} /></div>
+            <div className="grid gap-3 rounded-xl bg-muted/40 p-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="space-y-1.5"><Label>Nome do preço</Label><Input placeholder="Ex.: Atendimento técnico" value={itemName} onChange={(e) => setItemName(e.target.value)} /></div>
               <div className="space-y-1.5"><Label>Descrição</Label><Input placeholder="Detalhes (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
-              <div className="space-y-1.5"><Label>Valor (R$)</Label><Input type="number" min="0" step="0.01" placeholder="0,00" value={value} onChange={(e) => setValue(e.target.value)} /></div>
-              <div className="space-y-1.5"><Label>Unidade</Label><Input placeholder="serviço, unidade..." value={unit} onChange={(e) => setUnit(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label>Tipo de cobrança</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={chargeType} onChange={(e) => setChargeType(e.target.value as "fixed" | "hourly")}><option value="fixed">Valor fixo</option><option value="hourly">Por hora + horas adicionais</option></select></div>
+              <div className="space-y-1.5"><Label>{chargeType === "hourly" ? "Valor inicial fixo (R$)" : "Valor (R$)"}</Label><Input type="number" min="0" step="0.01" placeholder="0,00" value={value} onChange={(e) => setValue(e.target.value)} /></div>
+              {chargeType === "hourly" ? <>
+                <div className="space-y-1.5"><Label>Horas incluídas no valor inicial</Label><Input type="number" min="1" step="1" value={includedHours} onChange={(e) => setIncludedHours(e.target.value)} /></div>
+                <div className="space-y-1.5"><Label>Valor de cada hora adicional (R$)</Label><Input type="number" min="0" step="0.01" placeholder="Ex.: 80,00" value={additionalHourRate} onChange={(e) => setAdditionalHourRate(e.target.value)} /></div>
+              </> : <div className="space-y-1.5"><Label>Unidade</Label><Input placeholder="serviço, unidade..." value={unit} onChange={(e) => setUnit(e.target.value)} /></div>}
               <div className="flex items-end gap-2"><Button className="w-full" onClick={saveItem}>{editingId ? <><Save className="size-4" /> Atualizar</> : <><Plus className="size-4" /> Adicionar preço</>}</Button>{editingId && <Button type="button" variant="outline" size="icon" onClick={cancelEdit} aria-label="Cancelar edição"><X className="size-4" /></Button>}</div>
             </div>
             <div className="mt-5 overflow-hidden rounded-xl border">
               <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3 bg-muted/50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><span>Serviço / item</span><span>Valor</span><span>Ações</span></div>
               {items.length === 0 ? <p className="p-6 text-center text-sm text-muted-foreground">Esta tabela ainda não possui preços cadastrados.</p> : items.map((item) => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-t px-4 py-3 text-sm">
-                <div className="min-w-0"><p className="truncate font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.description || ("Cobrança por " + (item.unit || "serviço"))}</p></div>
-                <span className="whitespace-nowrap font-semibold tabular-nums">{brl(item.value)}</span>
+                <div className="min-w-0"><p className="truncate font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.chargeType === "hourly" ? `Valor inicial inclui ${item.includedHours ?? 1} hora(s) · hora adicional: ${brl(item.additionalHourRate ?? 0)}` : (item.description || ("Cobrança por " + (item.unit || "serviço")))}</p></div>
+                <span className="whitespace-nowrap font-semibold tabular-nums">{brl(item.value)}{item.chargeType === "hourly" ? " inicial" : ""}</span>
                 <div className="flex items-center gap-1"><Button size="icon" variant="ghost" aria-label={"Editar " + item.name} onClick={() => editItem(item)}><Pencil className="size-4" /></Button><Button size="icon" variant="ghost" aria-label={"Excluir " + item.name} onClick={() => { removeItem(item.id); if (editingId === item.id) cancelEdit(); }}><Trash2 className="size-4 text-destructive" /></Button></div>
               </div>)}
             </div>
