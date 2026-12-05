@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/app/logo";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { useStore } from "@/lib/store";
-import { getSession, isMaster, signIn, sendPasswordReset, restoreRecoverySessionFromUrl, updatePassword } from "@/lib/supabase";
+import { getSession, getTechnicianAccess, isMaster, signIn, signOut, sendPasswordReset, restoreRecoverySessionFromUrl, updatePassword } from "@/lib/supabase";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Entrar — Link Innova" }, { name: "description", content: "Acesse o sistema Link Innova." }] }),
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Login() {
-  const login = useStore((s) => s.login);
+  const login = useStore((s) => s.login);\n  const upsertTechnician = useStore((s) => s.upsertTechnician);
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
