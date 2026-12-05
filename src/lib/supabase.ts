@@ -1,4 +1,4 @@
-import type { Technician, Ticket } from "./types";
+import type { PaymentSettings, Technician, Ticket } from "./types";
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://uwpubdzruggjwkddsdxp.supabase.co";
 const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) || "sb_publishable_K6Qdj4AVOAUoZ6W5uhiweg_u9b8bNXP";
@@ -155,6 +155,33 @@ export async function provisionTechnician(input: {
  * O payload mantém todos os campos específicos do formulário sem alterar
  * a tabela tickets usada por outros módulos/sistemas deste projeto.
  */
+
+export async function fetchPaymentSettings(): Promise<PaymentSettings | null> {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
+  if (!(await isMaster(session))) throw new Error("Somente o Administrador Master pode acessar os dados de recebimento.");
+  const rows = await db<PaymentSettings[]>(
+    "linkinnova_payment_settings",
+    "?select=pix_key,pix_key_type,beneficiary_name,beneficiary_city,bank_name,bank_branch,bank_account,bank_account_type,document_number&limit=1",
+  );
+  return rows[0] ?? null;
+}
+
+export async function savePaymentSettings(settings: PaymentSettings) {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
+  if (!(await isMaster(session))) throw new Error("Somente o Administrador Master pode alterar os dados de recebimento.");
+  await db(
+    "linkinnova_payment_settings",
+    "?on_conflict=user_id",
+    {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ ...settings, user_id: session.user.id, updated_at: new Date().toISOString() }),
+    },
+  );
+}
+
 export async function fetchLinkTickets(): Promise<Ticket[]> {
   const rows = await db<Array<{ id: string; payload: Ticket }>>(
     "linkinnova_tickets",
