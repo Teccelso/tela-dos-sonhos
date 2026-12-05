@@ -15,7 +15,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
   const date = (value?: string) => value ? new Date(value).toLocaleString("pt-BR") : "—";
   const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
   const generatePdf = () => {
-    const printWindow = window.open("", "_blank", "noopener,noreferrer");
+    const printWindow = window.open("", "_blank");
     if (!printWindow) {
       window.alert("Permita pop-ups para gerar o PDF do chamado.");
       return;
