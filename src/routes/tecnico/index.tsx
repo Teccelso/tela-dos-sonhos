@@ -17,6 +17,11 @@ import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
 
 export const Route = createFileRoute("/tecnico/")({ component: TechnicianHome });
 type Filter = "todos" | "pendentes" | "andamento" | "concluidos";
+const toLocalDateTime = (value?: string) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
 
 function TechnicianHome() {
   const session = useStore((s) => s.session);
@@ -155,7 +160,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
   onClose: () => void;
   onConfirm: (ticket: Ticket, data: {
     signedBy: string; signerDocument?: string; closureNotes: string; signatureDataUrl: string;
-    technicianSignedBy: string; technicianSignatureDataUrl: string;
+    technicianSignedBy: string; technicianSignatureDataUrl: string; arrivedAt?: string;
     tolls: Ticket["tolls"]; parkings: Ticket["parkings"];
   }) => void;
 }) {
@@ -165,6 +170,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
   const [signedBy, setSignedBy] = useState("");
   const [documentNumber, setDocumentNumber] = useState("");
   const [notes, setNotes] = useState("");
+  const [arrivedAt, setArrivedAt] = useState("");
   const [technicianSignedBy, setTechnicianSignedBy] = useState(technicianName);
   const [hasClientSignature, setHasClientSignature] = useState(false);
   const [hasTechnicianSignature, setHasTechnicianSignature] = useState(false);
@@ -180,6 +186,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
     setSignedBy(ticket.signedBy ?? ticket.contact ?? "");
     setDocumentNumber(ticket.signerDocument ?? "");
     setNotes(ticket.closureNotes ?? "");
+    setArrivedAt(toLocalDateTime(ticket.arrivedAt));
     setTechnicianSignedBy(ticket.technicianSignedBy ?? technicianName);
     setTolls(ticket.tolls ?? []);
     setParkings(ticket.parkings ?? []);
@@ -254,6 +261,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
       signatureDataUrl: clientCanvas.toDataURL("image/png"),
       technicianSignedBy: technicianSignedBy.trim(),
       technicianSignatureDataUrl: technicianCanvas.toDataURL("image/png"),
+      arrivedAt: arrivedAt ? new Date(arrivedAt).toISOString() : undefined,
       tolls,
       parkings,
     });
@@ -266,8 +274,8 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
         <div className="rounded-xl bg-muted/40 p-3 text-sm"><p className="font-semibold">{ticket?.client}</p><p className="text-muted-foreground">{ticket?.description}</p><p className="mt-1 text-xs text-muted-foreground">{ticket?.address}</p></div>
         <section className="space-y-3 rounded-xl border p-4">
           <h3 className="font-semibold">Horários do atendimento</h3>
-          <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label>Hora de início</Label><Input readOnly value={ticket?.arrivedAt ? new Date(ticket.arrivedAt).toLocaleString("pt-BR") : "Início ainda não registrado"} /></div><div className="space-y-1.5"><Label>Hora de finalização</Label><Input readOnly value={new Date().toLocaleString("pt-BR")} /></div></div>
-          <p className="text-xs text-muted-foreground">O horário de início é registrado ao tocar em “Cheguei ao local”. O horário final será salvo ao finalizar este formulário.</p>
+          <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="ticket-arrived-at">Hora de início</Label><Input id="ticket-arrived-at" type="datetime-local" value={arrivedAt} onChange={(event) => setArrivedAt(event.target.value)} /></div><div className="space-y-1.5"><Label>Hora de finalização</Label><Input readOnly value={new Date().toLocaleString("pt-BR")} /></div></div>
+          <p className="text-xs text-muted-foreground">Você pode ajustar a data e o horário real em que o atendimento começou. A alteração será salva junto com a finalização do chamado.</p>
         </section>
         <section className="space-y-3 rounded-xl border p-4">
           <h3 className="font-semibold">Relatório do serviço executado</h3>
