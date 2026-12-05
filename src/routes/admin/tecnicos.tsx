@@ -34,7 +34,7 @@ function Tecnicos() {
   const startEdit = (t: Technician) => { setEditing(t); setName(t.name); setEmail(t.email ?? ""); setPhone(t.phone); setPassword(""); setConfirmPassword(""); setOpen(true); };
   const save = async () => {
     if (!name.trim()) { toast.error("Informe o nome do técnico."); return; }
-    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) { toast.error("Informe um e-mail válido para o técnico."); return; }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { toast.error("Informe um e-mail válido para o técnico."); return; }
     if (!editing && password.length < 8) { toast.error("A senha deve ter pelo menos 8 caracteres."); return; }
     if (!editing && password !== confirmPassword) { toast.error("A confirmação da senha não confere."); return; }
     setSaving(true);
