@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BarChart3, Building2, ClipboardList, LayoutDashboard, LogOut, PackagePlus, Tags, Users, CalendarDays, BookOpen, Headset, Settings } from "lucide-react";
+import { BarChart3, Building2, CalendarDays, ChevronDown, ClipboardList, Headset, LayoutDashboard, LogOut, BookOpen, PackagePlus, Settings, Tags, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { useStore } from "@/lib/store";
@@ -9,18 +9,38 @@ import { useStoreHydrated } from "@/hooks/use-store-hydrated";
 import { fetchLinkTickets, getSession, saveLinkTicket, signOut } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 
-const items = [
-  { title: "Dashboard", url: "/admin", hash: undefined, icon: LayoutDashboard },
-  { title: "Empresas", url: "/admin", hash: "empresas", icon: Building2 },
-  { title: "Chamados", url: "/admin/chamados", hash: undefined, icon: ClipboardList },
-  { title: "Técnicos cadastrados", url: "/admin/tecnicos", hash: undefined, icon: Users },
-  { title: "Materiais", url: "/admin/materiais", hash: undefined, icon: PackagePlus },
-  { title: "Tabela de Preços", url: "/admin/precos", hash: undefined, icon: Tags },
-  { title: "Fechamento", url: "/admin/relatorios", hash: undefined, icon: BarChart3 },
-  { title: "Configurações", url: "/admin/configuracoes", hash: undefined, icon: Settings },
-  { title: "Agenda", url: "/agenda", hash: undefined, icon: CalendarDays },
-  { title: "Procedimentos", url: "/procedimentos", hash: undefined, icon: BookOpen },
-  { title: "Ajuda e suporte", url: "/ajuda", hash: undefined, icon: Headset },
+const groups = [
+  {
+    title: "Visão geral",
+    items: [
+      { title: "Dashboard", url: "/admin", hash: undefined, icon: LayoutDashboard },
+    ],
+  },
+  {
+    title: "Atendimento",
+    items: [
+      { title: "Chamados", url: "/admin/chamados", hash: undefined, icon: ClipboardList },
+      { title: "Agenda", url: "/agenda", hash: undefined, icon: CalendarDays },
+      { title: "Técnicos cadastrados", url: "/admin/tecnicos", hash: undefined, icon: Users },
+    ],
+  },
+  {
+    title: "Cadastros",
+    items: [
+      { title: "Empresas", url: "/admin", hash: "empresas", icon: Building2 },
+      { title: "Materiais", url: "/admin/materiais", hash: undefined, icon: PackagePlus },
+      { title: "Tabela de Preços", url: "/admin/precos", hash: undefined, icon: Tags },
+      { title: "Procedimentos", url: "/procedimentos", hash: undefined, icon: BookOpen },
+    ],
+  },
+  {
+    title: "Gestão",
+    items: [
+      { title: "Fechamento", url: "/admin/relatorios", hash: undefined, icon: BarChart3 },
+      { title: "Configurações", url: "/admin/configuracoes", hash: undefined, icon: Settings },
+      { title: "Ajuda e suporte", url: "/ajuda", hash: undefined, icon: Headset },
+    ],
+  },
 ] as const;
 
 function Nav() {
@@ -30,13 +50,57 @@ function Nav() {
   const login = useStore((s) => s.login);
   const navigate = useNavigate();
   const collapsed = state === "collapsed";
+  const [openGroups, setOpenGroups] = useState<string[]>(groups.map((group) => group.title));
+
+  const isItemActive = (item: (typeof groups)[number]["items"][number]) =>
+    item.hash
+      ? path === item.url && hash.replace(/^#/, "") === item.hash
+      : path === item.url || (item.url !== "/admin" && path.startsWith(item.url));
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-3 py-4"><Logo compact={collapsed} /></SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup><SidebarGroupContent><SidebarMenu>
-          {items.map((i) => <SidebarMenuItem key={i.url}><SidebarMenuButton asChild isActive={i.hash ? path === i.url && hash.replace(/^#/, "") === i.hash : path === i.url || (i.url !== "/admin" && path.startsWith(i.url))} tooltip={i.title}><Link to={i.url} hash={i.hash}><i.icon className="size-4" /><span>{i.title}</span></Link></SidebarMenuButton></SidebarMenuItem>)}
-        </SidebarMenu></SidebarGroupContent></SidebarGroup>
+      <SidebarContent className="gap-1">
+        {groups.map((group) => {
+          const expanded = openGroups.includes(group.title);
+          const containsActive = group.items.some(isItemActive);
+          return (
+            <SidebarGroup key={group.title} className="py-1">
+              <SidebarGroupLabel asChild>
+                <button
+                  type="button"
+                  onClick={() => setOpenGroups((current) => expanded ? current.filter((name) => name !== group.title) : [...current, group.title])}
+                  className="flex w-full items-center justify-between gap-2 rounded-md px-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                  aria-expanded={expanded}
+                >
+                  <span>{group.title}</span>
+                  <ChevronDown className={`size-3.5 transition-transform ${expanded ? "rotate-0" : "-rotate-90"}`} />
+                </button>
+              </SidebarGroupLabel>
+              {(expanded || collapsed) && (
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {group.items.map((item) => (
+                      <SidebarMenuItem key={item.title}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={isItemActive(item)}
+                          tooltip={item.title}
+                          className={containsActive && !isItemActive(item) ? "" : undefined}
+                        >
+                          <Link to={item.url} hash={item.hash}>
+                            <item.icon className="size-4" />
+                            <span>{item.title}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              )}
+            </SidebarGroup>
+          );
+        })}
       </SidebarContent>
       <SidebarFooter><SidebarMenu><SidebarMenuItem><SidebarMenuButton tooltip="Sair" onClick={() => { login(null); void signOut().finally(() => navigate({ to: "/" })); }}><LogOut className="size-4" /><span>Sair</span></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarFooter>
     </Sidebar>
