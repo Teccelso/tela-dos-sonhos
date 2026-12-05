@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { AdminShell } from "@/components/app/admin-shell";
 import { PaymentBadge } from "@/components/app/badges";
 import { pageHead } from "@/components/app/meta";
@@ -22,6 +23,8 @@ function Relatorios() {
   const [companyFilter, setCompanyFilter] = useState("");
   const [ticketFilter, setTicketFilter] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [hideValues, setHideValues] = useState(false);
+  const displayMoney = (value: number) => hideValues ? "••••••" : brl(value);
   const reportPrintRef = useRef<HTMLDivElement>(null);
   const previewPrintRef = useRef<HTMLDivElement>(null);
 
@@ -111,7 +114,7 @@ function Relatorios() {
   };
 
   return (
-    <AdminShell title="Fechamento e Relatórios" actions={<div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setPreviewOpen(true)}>Prévia do relatório</Button><Button size="sm" onClick={() => printReport(reportPrintRef.current)}>Imprimir / PDF</Button></div>}>
+    <AdminShell title="Fechamento e Relatórios" actions={<div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => setHideValues((value) => !value)}>{hideValues ? <Eye className="mr-2 size-4" /> : <EyeOff className="mr-2 size-4" />}{hideValues ? "Mostrar valores" : "Ocultar valores"}</Button><Button size="sm" variant="outline" onClick={() => setPreviewOpen(true)}>Prévia do relatório</Button><Button size="sm" onClick={() => printReport(reportPrintRef.current)}>Imprimir / PDF</Button></div>}>
       <div ref={reportPrintRef} className="space-y-5">
         <section className="no-print rounded-xl border bg-card p-4 shadow-sm">
           <div className="mb-3">
@@ -131,9 +134,9 @@ function Relatorios() {
         </section>
 
         <section className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Total do período</p><p className="mt-1 text-xl font-bold">{brl(summary.total)}</p></div>
-          <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Total recebido</p><p className="mt-1 text-xl font-bold text-emerald-600">{brl(summary.paid)}</p></div>
-          <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Em aberto / faturado</p><p className="mt-1 text-xl font-bold text-amber-600">{brl(summary.pending)}</p></div>
+          <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Total do período</p><p className="mt-1 text-xl font-bold">{displayMoney(summary.total)}</p></div>
+          <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Total recebido</p><p className="mt-1 text-xl font-bold text-emerald-600">{displayMoney(summary.paid)}</p></div>
+          <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Em aberto / faturado</p><p className="mt-1 text-xl font-bold text-amber-600">{displayMoney(summary.pending)}</p></div>
         </section>
 
         <section className="break-inside-avoid rounded-xl border bg-card p-4 shadow-sm">
@@ -145,10 +148,10 @@ function Relatorios() {
             <table className="w-full min-w-[680px] text-sm">
               <thead><tr className="border-b text-left text-muted-foreground"><th className="py-2 pr-3 font-medium">Empresa</th><th className="py-2 px-3 text-right font-medium">Chamados</th><th className="py-2 px-3 text-right font-medium">Total</th><th className="py-2 px-3 text-right font-medium">Recebido</th><th className="py-2 pl-3 text-right font-medium">Em aberto</th></tr></thead>
               <tbody>
-                {companyFinancials.map((company) => <tr key={company.id} className="border-b last:border-0"><td className="py-3 pr-3 font-medium">{company.name}</td><td className="px-3 py-3 text-right tabular-nums">{company.tickets}</td><td className="px-3 py-3 text-right font-semibold tabular-nums">{brl(company.total)}</td><td className="px-3 py-3 text-right text-emerald-600 tabular-nums">{brl(company.paid)}</td><td className="py-3 pl-3 text-right text-amber-600 tabular-nums">{brl(company.pending)}</td></tr>)}
+                {companyFinancials.map((company) => <tr key={company.id} className="border-b last:border-0"><td className="py-3 pr-3 font-medium">{company.name}</td><td className="px-3 py-3 text-right tabular-nums">{company.tickets}</td><td className="px-3 py-3 text-right font-semibold tabular-nums">{displayMoney(company.total)}</td><td className="px-3 py-3 text-right text-emerald-600 tabular-nums">{displayMoney(company.paid)}</td><td className="py-3 pl-3 text-right text-amber-600 tabular-nums">{displayMoney(company.pending)}</td></tr>)}
                 {companyFinancials.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-muted-foreground">Nenhum valor para consolidar neste período.</td></tr>}
               </tbody>
-              {companyFinancials.length > 0 && <tfoot><tr className="border-t font-semibold"><td className="py-3 pr-3">Total geral</td><td className="px-3 py-3 text-right tabular-nums">{companyFinancials.reduce((sum, item) => sum + item.tickets, 0)}</td><td className="px-3 py-3 text-right tabular-nums">{brl(companyFinancials.reduce((sum, item) => sum + item.total, 0))}</td><td className="px-3 py-3 text-right text-emerald-600 tabular-nums">{brl(companyFinancials.reduce((sum, item) => sum + item.paid, 0))}</td><td className="py-3 pl-3 text-right text-amber-600 tabular-nums">{brl(companyFinancials.reduce((sum, item) => sum + item.pending, 0))}</td></tr></tfoot>}
+              {companyFinancials.length > 0 && <tfoot><tr className="border-t font-semibold"><td className="py-3 pr-3">Total geral</td><td className="px-3 py-3 text-right tabular-nums">{companyFinancials.reduce((sum, item) => sum + item.tickets, 0)}</td><td className="px-3 py-3 text-right tabular-nums">{displayMoney(companyFinancials.reduce((sum, item) => sum + item.total, 0))}</td><td className="px-3 py-3 text-right text-emerald-600 tabular-nums">{displayMoney(companyFinancials.reduce((sum, item) => sum + item.paid, 0))}</td><td className="py-3 pl-3 text-right text-amber-600 tabular-nums">{displayMoney(companyFinancials.reduce((sum, item) => sum + item.pending, 0))}</td></tr></tfoot>}
             </table>
           </div>
         </section>
@@ -173,12 +176,12 @@ function Relatorios() {
                   {t.priceTableName && <span>Tabela: {t.priceTableName}</span>}
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-                  <span>Mão de obra ({t.billingMode === "diaria" ? `${x.qty} diária(s)` : `${x.qty} h`}): <b>{brl(x.labor)}</b></span>
-                  <span>Preços da tabela: <b>{brl(x.services)}</b></span>
-                  <span>Materiais: <b>{brl(x.materials)}</b></span>
-                  <span>Pedágios: <b>{brl(x.tolls)}</b></span>
-                  <span>Estacionamentos: <b>{brl(x.parkings)}</b></span>
-                  <span>Total: <b className="text-primary">{brl(x.total)}</b></span>
+                  <span>Mão de obra ({t.billingMode === "diaria" ? `${x.qty} diária(s)` : `${x.qty} h`}): <b>{displayMoney(x.labor)}</b></span>
+                  <span>Preços da tabela: <b>{displayMoney(x.services)}</b></span>
+                  <span>Materiais: <b>{displayMoney(x.materials)}</b></span>
+                  <span>Pedágios: <b>{displayMoney(x.tolls)}</b></span>
+                  <span>Estacionamentos: <b>{displayMoney(x.parkings)}</b></span>
+                  <span>Total: <b className="text-primary">{displayMoney(x.total)}</b></span>
                 </div>
               </div>
             );
@@ -191,7 +194,7 @@ function Relatorios() {
         <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-5xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Prévia do relatório financeiro</DialogTitle>
-            <DialogDescription>Confira os valores e as empresas antes de imprimir ou salvar em PDF. A prévia respeita os filtros aplicados.</DialogDescription>
+            <DialogDescription>Confira o fechamento antes de imprimir ou salvar em PDF. A prévia respeita os filtros e a opção de ocultar valores.</DialogDescription>
           </DialogHeader>
           <div ref={previewPrintRef} className="space-y-5 rounded-lg border bg-background p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
@@ -199,13 +202,13 @@ function Relatorios() {
               <div className="text-sm text-muted-foreground">{filteredTickets.length} chamado(s)</div>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Total geral</p><p className="mt-1 text-lg font-bold">{brl(summary.total)}</p></div>
-              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Recebido</p><p className="mt-1 text-lg font-bold text-emerald-600">{brl(summary.paid)}</p></div>
-              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Em aberto / faturado</p><p className="mt-1 text-lg font-bold text-amber-600">{brl(summary.pending)}</p></div>
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Total geral</p><p className="mt-1 text-lg font-bold">{displayMoney(summary.total)}</p></div>
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Recebido</p><p className="mt-1 text-lg font-bold text-emerald-600">{displayMoney(summary.paid)}</p></div>
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Em aberto / faturado</p><p className="mt-1 text-lg font-bold text-amber-600">{displayMoney(summary.pending)}</p></div>
             </div>
             <div>
               <h3 className="mb-2 font-semibold">Consolidado por empresa principal</h3>
-              <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-sm"><thead><tr className="border-b text-left text-muted-foreground"><th className="py-2 pr-2">Empresa</th><th className="px-2 py-2 text-right">Chamados</th><th className="px-2 py-2 text-right">Total</th><th className="px-2 py-2 text-right">Recebido</th><th className="py-2 pl-2 text-right">Em aberto</th></tr></thead><tbody>{companyFinancials.map((company) => <tr key={company.id} className="border-b"><td className="py-2 pr-2 font-medium">{company.name}</td><td className="px-2 py-2 text-right">{company.tickets}</td><td className="px-2 py-2 text-right font-semibold">{brl(company.total)}</td><td className="px-2 py-2 text-right text-emerald-600">{brl(company.paid)}</td><td className="py-2 pl-2 text-right text-amber-600">{brl(company.pending)}</td></tr>)}</tbody></table></div>
+              <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-sm"><thead><tr className="border-b text-left text-muted-foreground"><th className="py-2 pr-2">Empresa</th><th className="px-2 py-2 text-right">Chamados</th><th className="px-2 py-2 text-right">Total</th><th className="px-2 py-2 text-right">Recebido</th><th className="py-2 pl-2 text-right">Em aberto</th></tr></thead><tbody>{companyFinancials.map((company) => <tr key={company.id} className="border-b"><td className="py-2 pr-2 font-medium">{company.name}</td><td className="px-2 py-2 text-right">{company.tickets}</td><td className="px-2 py-2 text-right font-semibold">{displayMoney(company.total)}</td><td className="px-2 py-2 text-right text-emerald-600">{displayMoney(company.paid)}</td><td className="py-2 pl-2 text-right text-amber-600">{displayMoney(company.pending)}</td></tr>)}</tbody></table></div>
               {companyFinancials.length === 0 && <p className="py-5 text-center text-sm text-muted-foreground">Nenhum dado para exibir com os filtros atuais.</p>}
             </div>
             <div className="border-t pt-3 text-xs text-muted-foreground">Relatório gerado em {new Date().toLocaleString("pt-BR")} • Subempresas consolidadas na empresa principal.</div>
