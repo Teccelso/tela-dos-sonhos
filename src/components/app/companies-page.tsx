@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Building2, Plus, Search, Pencil, Trash2, X, GitBranch, MapPin, Phone, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useStore, uid } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import type { Company } from "@/lib/types";
+import { db } from "@/lib/supabase";
 
 const emptyForm = { name: "", document: "", contact: "", phone: "", email: "", address: "", city: "", notes: "", parentId: "" };
 
@@ -17,6 +18,29 @@ export function CompaniesPage() {
   const [editing, setEditing] = useState<Company | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const [mainRows, subRows] = await Promise.all([
+          db<Array<{ id: string; name: string; cnpj: string | null; contact_name: string | null; email: string | null; phone: string | null; active: boolean; created_at: string; address: string | null; city: string | null }>>("companies", "?select=id,name,cnpj,contact_name,email,phone,active,created_at,address,city&order=name"),
+          db<Array<{ id: string; company_id: string; name: string; cnpj: string | null; contact_name: string | null; email: string | null; phone: string | null; active: boolean; created_at: string }>>("suborganizations", "?select=id,company_id,name,cnpj,contact_name,email,phone,active,created_at&order=name"),
+        ]);
+        if (!active) return;
+        const mapped: Company[] = [
+          ...mainRows.map((row) => ({ id: row.id, name: row.name, document: row.cnpj ?? "", contact: row.contact_name ?? "", phone: row.phone ?? "", email: row.email ?? "", address: row.address ?? "", city: row.city ?? "", notes: "", active: row.active, createdAt: row.created_at })),
+          ...subRows.map((row) => ({ id: row.id, name: row.name, document: row.cnpj ?? "", contact: row.contact_name ?? "", phone: row.phone ?? "", email: row.email ?? "", address: "", city: "", notes: "", parentId: row.company_id, active: row.active, createdAt: row.created_at })),
+        ];
+        mapped.forEach(upsertCompany);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Não foi possível carregar as empresas.");
+      } finally { if (active) setLoading(false); }
+    })();
+    return () => { active = false; };
+  }, [upsertCompany]);
 
   const filtered = useMemo(() => companies.filter((c) => [c.name, c.document, c.contact, c.city].join(" ").toLowerCase().includes(query.toLowerCase())), [companies, query]);
   const parents = companies.filter((c) => !c.parentId && (filtered.some((item) => item.id === c.id) || companies.some((child) => child.parentId === c.id && filtered.some((item) => item.id === child.id))));
@@ -32,20 +56,45 @@ export function CompaniesPage() {
     setForm({ name: company.name, document: company.document, contact: company.contact, phone: company.phone, email: company.email, address: company.address, city: company.city, notes: company.notes, parentId: company.parentId ?? "" });
     setShowForm(true);
   }
-  function save() {
+  async function save() {
     if (!form.name.trim()) { toast.error("Informe o nome da empresa."); return; }
     if (form.parentId && form.parentId === editing?.id) { toast.error("Uma empresa não pode ser subempresa dela mesma."); return; }
-    const record: Company = { ...form, id: editing?.id ?? uid(), parentId: form.parentId || undefined, active: editing?.active ?? true, createdAt: editing?.createdAt ?? new Date().toISOString() };
-    upsertCompany(record);
-    setShowForm(false);
-    toast.success(editing ? "Cadastro atualizado." : form.parentId ? "Subempresa cadastrada e vinculada." : "Empresa cadastrada.");
+    setSaving(true);
+    try {
+      const values = { name: form.name.trim(), cnpj: form.document || null, contact_name: form.contact || null, email: form.email || null, phone: form.phone || null, active: editing?.active ?? true };
+      let saved: Company;
+      if (form.parentId) {
+        const payload = { ...values, company_id: form.parentId };
+        const rows = await db<Array<{ id: string; created_at: string }>>("suborganizations", editing ? `?id=eq.${encodeURIComponent(editing.id)}&select=id,created_at` : "?select=id,created_at", { method: editing ? "PATCH" : "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
+        const row = rows[0];
+        if (!row) throw new Error("O Supabase não retornou o cadastro da subempresa.");
+        saved = { ...form, id: row.id, parentId: form.parentId, active: values.active, createdAt: row.created_at };
+      } else {
+        const payload = { ...values, address: form.address || null, city: form.city || null };
+        const rows = await db<Array<{ id: string; created_at: string }>>("companies", editing ? `?id=eq.${encodeURIComponent(editing.id)}&select=id,created_at` : "?select=id,created_at", { method: editing ? "PATCH" : "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
+        const row = rows[0];
+        if (!row) throw new Error("O Supabase não retornou o cadastro da empresa.");
+        saved = { ...form, id: row.id, active: values.active, createdAt: row.created_at };
+      }
+      upsertCompany(saved);
+      setShowForm(false);
+      toast.success(editing ? "Cadastro atualizado no Supabase." : form.parentId ? "Subempresa cadastrada e vinculada." : "Empresa cadastrada no Supabase.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível salvar no Supabase."); }
+    finally { setSaving(false); }
   }
-  function remove(company: Company) {
+  async function remove(company: Company) {
     const children = companies.filter((c) => c.parentId === company.id).length;
     const message = children ? `A empresa possui ${children} subempresa(s). Excluir também todos esses vínculos?` : `Excluir o cadastro de "${company.name}"?`;
     if (!window.confirm(message)) return;
-    deleteCompany(company.id);
-    toast.success("Cadastro removido.");
+    try {
+      if (company.parentId) await db("suborganizations", `?id=eq.${encodeURIComponent(company.id)}`, { method: "DELETE" });
+      else {
+        await db("suborganizations", `?company_id=eq.${encodeURIComponent(company.id)}`, { method: "DELETE" });
+        await db("companies", `?id=eq.${encodeURIComponent(company.id)}`, { method: "DELETE" });
+      }
+      deleteCompany(company.id);
+      toast.success("Cadastro removido do Supabase.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível excluir."); }
   }
 
   const CompanyCard = ({ company, nested = false }: { company: Company; nested?: boolean }) => (
@@ -93,8 +142,9 @@ export function CompaniesPage() {
           <label className="space-y-1 text-sm sm:col-span-2">Endereço<Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Rua, número, bairro" /></label>
           <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-3">Observações<Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Informações adicionais (opcional)" /></label>
         </div>
-        <div className="mt-4 flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button><Button onClick={save}>Salvar cadastro</Button></div>
+        <div className="mt-4 flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button><Button onClick={() => void save()} disabled={saving}>{saving ? "Salvando..." : "Salvar cadastro"}</Button></div>
       </div>}
+      {loading && <p className="mb-3 text-sm text-muted-foreground">Carregando empresas do Supabase...</p>}
       <div className="space-y-3">
         {parents.map((parent) => <div key={parent.id} className="space-y-2"><CompanyCard company={parent} />{subsidiaries(parent.id).map((child) => <CompanyCard key={child.id} company={child} nested />)}</div>)}
         {filtered.filter((c) => c.parentId && !companies.some((p) => p.id === c.parentId)).map((c) => <CompanyCard key={c.id} company={c} nested />)}
