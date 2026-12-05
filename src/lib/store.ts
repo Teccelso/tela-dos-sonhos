@@ -20,6 +20,7 @@ interface State {
   clearTickets: () => void;
   replaceTickets: (tickets: Ticket[]) => void;
   upsertTechnician: (t: Technician) => void;
+  replaceTechnicians: (technicians: Technician[]) => void;
   upsertCompany: (c: Company) => void;
   deleteCompany: (id: string) => void;
   deleteTechnician: (id: string) => void;
@@ -50,6 +51,7 @@ export const useStore = create<State>()(
       clearTickets: () => set({ tickets: [] }),
       replaceTickets: (tickets) => set({ tickets }),
       upsertTechnician: (t) => set((s) => ({ technicians: s.technicians.some((x) => x.id === t.id) ? s.technicians.map((x) => x.id === t.id ? t : x) : [...s.technicians, t] })),
+      replaceTechnicians: (technicians) => set({ technicians }),
       upsertCompany: (c) => set((s) => ({ companies: s.companies.some((x) => x.id === c.id) ? s.companies.map((x) => x.id === c.id ? c : x) : [...s.companies, c] })),
       deleteCompany: (id) => set((s) => ({ companies: s.companies.filter((x) => x.id !== id && x.parentId !== id) })),
       deleteTechnician: (id) => set((s) => ({ technicians: s.technicians.filter((x) => x.id !== id) })),
