@@ -23,12 +23,11 @@ const fields: { k: NumericPricingKey; label: string; hint: string }[] = [
 ];
 
 function migratePricing(value: Pricing): Pricing {
-  if (value.priceTables) return { ...value, customItems: undefined };
-  const legacyItems = value.customItems ?? [];
+  const { customItems: legacyItems = [], ...current } = value;
+  if (current.priceTables) return current;
   return {
-    ...value,
+    ...current,
     priceTables: legacyItems.length ? [{ id: uid(), name: "Tabela principal", items: legacyItems }] : [],
-    customItems: undefined,
   };
 }
 
@@ -50,7 +49,10 @@ function Precos() {
   const items = activeTable?.items ?? [];
   const totalItems = useMemo(() => tables.reduce((sum, table) => sum + table.items.length, 0), [tables]);
 
-  const updateTables = (next: PriceTable[]) => setF((current) => ({ ...current, priceTables: next, customItems: undefined }));
+  const updateTables = (next: PriceTable[]) => setF((current) => {
+    const { customItems: _legacyItems, ...pricingWithoutLegacyItems } = current;
+    return { ...pricingWithoutLegacyItems, priceTables: next };
+  });
   const createTable = () => {
     if (!tableName.trim()) { toast.error("Informe o nome da tabela."); return; }
     const table = { id: uid(), name: tableName.trim(), items: [] };
