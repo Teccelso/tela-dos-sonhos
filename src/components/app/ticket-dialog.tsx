@@ -37,7 +37,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
 
   const save = () => {
     const r = schema.safeParse(f);
-    if (!r.success) return toast.error(r.error.issues[0]?.message ?? "Dados inválidos");
+    if (!r.success) { toast.error(r.error.issues[0]?.message ?? "Dados inválidos"); return; }
     const lat = f.lat ? Number(f.lat) : undefined;
     const lng = f.lng ? Number(f.lng) : undefined;
     const now = new Date().toISOString();
