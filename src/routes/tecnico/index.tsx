@@ -26,7 +26,7 @@ function TechnicianHome() {
   const [filter, setFilter] = useState<Filter>("todos");
   const [closingTicket, setClosingTicket] = useState<Ticket | null>(null);
   const [previewTicket, setPreviewTicket] = useState<Ticket | null>(null);
-  const technician = session?.role === "tecnico" ? technicians.find((t) => t.id === session.technicianId) : undefined;
+  const technician = session?.role === "tecnico" ? (technicians.find((t) => t.id === session.technicianId) ?? { id: session.technicianId, name: session.technicianName ?? "Técnico", email: session.technicianEmail, phone: "" }) : undefined;
   const assigned = useMemo(() => tickets
     .filter((ticket) => ticket.technicianId === session?.technicianId)
     .filter((ticket) => filter === "todos"
