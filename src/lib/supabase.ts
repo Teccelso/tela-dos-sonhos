@@ -7,7 +7,7 @@ type ApiError = { message?: string; msg?: string; error_description?: string };
 
 function config() {
   if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error("Configure VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY no ambiente do TecOS.");
-  return { url: SUPABASE_URL.replace(/\/$/, ""), key: SUPABASE_KEY };
+  return { url: SUPABASE_URL.endsWith("/") ? SUPABASE_URL.slice(0, -1) : SUPABASE_URL, key: SUPABASE_KEY };
 }
 function readSession(): AuthSession | null {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as AuthSession | null; } catch { return null; }
