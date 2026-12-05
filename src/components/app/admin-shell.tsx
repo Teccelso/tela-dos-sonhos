@@ -36,6 +36,9 @@ function Nav() {
 }
 
 export function AdminShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+  const login = useStore((s) => s.login);
+  const navigate = useNavigate();
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background">
@@ -46,6 +49,10 @@ export function AdminShell({ title, actions, children }: { title: string; action
             <Logo compact />
             <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight sm:text-lg">{title}</h1>
             {actions}
+            <Button size="sm" variant="outline" onClick={() => { login(null); void navigate({ to: "/" }); }}>
+              <LogOut className="mr-2 size-4" />
+              <span className="hidden sm:inline">Sair</span>
+            </Button>
             <ThemeToggle />
             <div className="grid size-9 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold text-foreground">AD</div>
           </header>
