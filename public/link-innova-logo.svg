@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" role="img" aria-labelledby="title desc">
-<title id="title">Link Innova — Sistema de Gestão</title><desc id="desc">Símbolo azul e preto de conexão com seta ascendente, seguido do nome Link Innova.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 265" role="img" aria-labelledby="title desc">
+<title id="title">Link Innova</title><desc id="desc">Símbolo azul e preto de conexão com seta ascendente, seguido do nome Link Innova.</desc>
 <defs><linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b3c70"/><stop offset=".55" stop-color="#087db6"/><stop offset="1" stop-color="#153c76"/></linearGradient></defs>
 <g transform="translate(265 8)">
 <path d="M84 124C38 45 5 77 5 131c0 47 28 84 66 84 27 0 47-17 69-43l88-104" fill="none" stroke="url(#blue)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
@@ -8,5 +8,4 @@
 <path d="M190 139c-1 45-24 76-59 76-22 0-36-11-48-27" fill="none" stroke="#080a0e" stroke-width="20" stroke-linecap="round"/>
 </g>
 <text x="380" y="248" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="75" font-weight="800" letter-spacing="2" fill="#123f78">LINK INNOVA</text>
-<text x="380" y="292" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="600" letter-spacing="4" fill="#12345c">SISTEMA DE GESTÃO</text>
 </svg>
