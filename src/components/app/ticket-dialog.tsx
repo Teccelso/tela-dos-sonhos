@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { nextTicketId, useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type Material, type Priority, type Status, type Ticket } from "@/lib/types";
+import { brl } from "@/lib/billing";
 
 const schema = z.object({
   client: z.string().trim().min(1, "Informe o cliente").max(120),
@@ -27,7 +28,13 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
   const techs = useStore((s) => s.technicians);
   const tickets = useStore((s) => s.tickets);
   const catalog = useStore((s) => s.materialsCatalog);
+  const pricing = useStore((s) => s.pricing);
+  const priceTables = pricing.priceTables ?? [];
   const [ticketMaterials, setTicketMaterials] = useState<Material[]>([]);
+  const [ticketPriceItems, setTicketPriceItems] = useState<Material[]>([]);
+  const [selectedPriceTableId, setSelectedPriceTableId] = useState("");
+  const [selectedPriceId, setSelectedPriceId] = useState("");
+  const [priceQty, setPriceQty] = useState("1");
   const [selectedMaterialId, setSelectedMaterialId] = useState("");
   const [materialQty, setMaterialQty] = useState("1");
   const upsert = useStore((s) => s.upsertTicket);
@@ -37,9 +44,13 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     if (!open) return;
     setF(ticket ? { ...ticket, lat: ticket.lat?.toString() ?? "", lng: ticket.lng?.toString() ?? "" } : empty(techs[0]?.id ?? ""));
     setTicketMaterials(ticket?.materials ?? []);
+    setTicketPriceItems(ticket?.priceItems ?? []);
+    setSelectedPriceTableId(priceTables.find((table) => table.name === ticket?.priceTableName)?.id ?? "");
+    setSelectedPriceId("");
+    setPriceQty("1");
     setSelectedMaterialId("");
     setMaterialQty("1");
-  }, [open, ticket, techs]);
+  }, [open, ticket, techs, pricing.priceTables]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
@@ -55,6 +66,10 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     if (lat != null && !Number.isNaN(lat)) next.lat = lat;
     if (lng != null && !Number.isNaN(lng)) next.lng = lng;
     next.materials = ticketMaterials;
+    next.priceItems = ticketPriceItems;
+    const selectedPriceTable = priceTables.find((table) => table.id === selectedPriceTableId);
+    if (selectedPriceTable) next.priceTableName = selectedPriceTable.name;
+    else if (ticketPriceItems.length === 0) delete next.priceTableName;
     upsert(next);
     toast.success(ticket ? "Chamado atualizado" : `Chamado ${next.id} criado`);
     onOpenChange(false);
@@ -96,6 +111,38 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
             </Select>
           </Field>
           <div className="sm:col-span-2"><Field label="Descrição do problema"><Textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} /></Field></div>
+          <section className="sm:col-span-2 space-y-3 rounded-xl border p-4">
+            <div><h3 className="font-semibold">Tabela de preços</h3><p className="text-xs text-muted-foreground">Escolha uma das tabelas cadastradas e inclua os serviços e valores que serão cobrados neste chamado.</p></div>
+            {priceTables.length === 0 ? <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">Nenhuma tabela cadastrada. Acesse a aba Tabela de Preços para criar suas tabelas e serviços.</p> : <>
+              <Field label="Selecionar tabela de preços">
+                <Select value={selectedPriceTableId} onValueChange={(value) => { setSelectedPriceTableId(value); setSelectedPriceId(""); setTicketPriceItems([]); }}>
+                  <SelectTrigger><SelectValue placeholder="Escolha uma tabela" /></SelectTrigger>
+                  <SelectContent>{priceTables.map((table) => <SelectItem key={table.id} value={table.id}>{table.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </Field>
+              {selectedPriceTableId && (() => {
+                const table = priceTables.find((entry) => entry.id === selectedPriceTableId);
+                return table ? <div className="space-y-3">
+                  {table.items.length === 0 ? <p className="text-sm text-muted-foreground">Esta tabela ainda não possui preços cadastrados.</p> : <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_100px_auto]">
+                    <Select value={selectedPriceId} onValueChange={setSelectedPriceId}><SelectTrigger><SelectValue placeholder="Selecione um preço" /></SelectTrigger><SelectContent>{table.items.map((item) => <SelectItem key={item.id} value={item.id}>{item.name} — {brl(item.value)}{item.unit ? " / " + item.unit : ""}</SelectItem>)}</SelectContent></Select>
+                    <Input type="number" min="1" step="1" value={priceQty} onChange={(e) => setPriceQty(e.target.value)} aria-label="Quantidade do preço" />
+                    <Button type="button" variant="outline" onClick={() => {
+                      const item = table.items.find((entry) => entry.id === selectedPriceId);
+                      const qty = Number(priceQty);
+                      if (!item || !Number.isInteger(qty) || qty < 1) { toast.error("Selecione um preço e informe uma quantidade válida."); return; }
+                      setTicketPriceItems((current) => [...current, { id: "PRICE-" + Math.random().toString(36).slice(2, 9), name: item.name + (item.unit ? " (" + item.unit + ")" : ""), qty, unit: item.value }]);
+                      setSelectedPriceId("");
+                      setPriceQty("1");
+                    }}><Plus className="size-4" /> Adicionar preço</Button>
+                  </div>}
+                </div> : null;
+              })()}
+            </>}
+            {ticketPriceItems.length > 0 && <div className="space-y-2 rounded-lg border p-3">
+              <div className="flex items-center justify-between gap-2 text-sm font-semibold"><span>{priceTables.find((table) => table.id === selectedPriceTableId)?.name ?? ticket?.priceTableName ?? "Preços adicionados"}</span><span>{brl(ticketPriceItems.reduce((sum, item) => sum + item.qty * item.unit, 0))}</span></div>
+              {ticketPriceItems.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 border-t pt-2 text-sm"><div className="min-w-0"><p className="font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.qty} × {brl(item.unit)} = {brl(item.qty * item.unit)}</p></div><Button type="button" size="icon" variant="ghost" aria-label={"Remover " + item.name} onClick={() => setTicketPriceItems((current) => current.filter((entry) => entry.id !== item.id))}><Trash2 className="size-4 text-destructive" /></Button></div>)}
+            </div>}
+          </section>
           <section className="sm:col-span-2 space-y-3 rounded-xl border p-4">
             <div><h3 className="font-semibold">Materiais utilizados</h3><p className="text-xs text-muted-foreground">Selecione materiais do catálogo e informe a quantidade utilizada neste chamado.</p></div>
             {catalog.length === 0 ? <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">Seu catálogo está vazio. Cadastre materiais na aba Materiais para adicioná-los aos chamados.</p> : <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_100px_auto]">
