@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStore, uid } from "@/lib/store";
-import { fetchTechnicians, provisionTechnician, sendPasswordReset } from "@/lib/supabase";
+import { deleteTechnicianAccount, fetchTechnicians, provisionTechnician, sendPasswordReset } from "@/lib/supabase";
 import { STATUS_LABEL, type Technician } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/tecnicos")({ head: pageHead("Técnicos", "Cadastre, edite e acompanhe sua equipe técnica."), component: Tecnicos });
@@ -75,9 +75,16 @@ function Tecnicos() {
       setResetting(false);
     }
   };
-  const deleteTech = (t: Technician) => {
+  const deleteTech = async (t: Technician) => {
     if (tickets.some((ticket) => ticket.technicianId === t.id)) { toast.error("Este técnico possui chamados vinculados. Reatribua os chamados antes de excluir."); return; }
-    if (window.confirm("Excluir o técnico " + t.name + "?")) { remove(t.id); toast.success("Técnico excluído."); }
+    if (!window.confirm("Excluir o técnico " + t.name + "? O acesso será bloqueado e ele não voltará à lista após atualizar a página.")) return;
+    try {
+      await deleteTechnicianAccount(t.id);
+      remove(t.id);
+      toast.success("Técnico excluído e remoção salva no Supabase.");
+    } catch (error) {
+      toast.error(error instanceof Error ? "Não foi possível excluir o técnico: " + error.message : "Não foi possível salvar a exclusão no Supabase.");
+    }
   };
 
   return (
