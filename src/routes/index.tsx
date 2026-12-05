@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Logo } from "@/components/app/logo";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { useStore } from "@/lib/store";
 
@@ -33,9 +32,6 @@ function Login() {
       <div className="absolute right-4 top-4"><ThemeToggle /></div>
       <div className="w-full max-w-4xl">
         <header className="mb-10 flex flex-col items-center gap-4 text-center">
-          <div className="w-full max-w-2xl rounded-3xl border border-border/70 bg-white px-6 py-7 shadow-sm sm:px-10 sm:py-9">
-            <Logo large />
-          </div>
           <p className="max-w-xl text-sm text-muted-foreground sm:text-base">Acesse seu ambiente de trabalho e gerencie chamados e ordens de serviço com a Link Innova.</p>
         </header>
         <section className="grid gap-5 sm:grid-cols-2">
