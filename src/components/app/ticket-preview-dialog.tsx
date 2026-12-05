@@ -1,5 +1,5 @@
 import { CalendarDays, Download, MapPin, Phone, UserRound, QrCode } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
   if (!ticket) return null;
   const total = totals(ticket, pricing);
   const pixPayload = paymentSettings ? buildPixPayload(paymentSettings, total.total, ticket.id) : "";
-  const pixQrUrl = useMemo(() => pixQrImageUrl(pixPayload, 220), [pixPayload]);
+  const pixQrUrl = pixQrImageUrl(pixPayload, 220);
   const technician = technicians.find((item) => item.id === ticket.technicianId)?.name ?? "Não atribuído";
   const date = (value?: string) => value ? new Date(value).toLocaleString("pt-BR") : "—";
   const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
@@ -169,7 +169,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
             <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
               {pixQrUrl && <div className="shrink-0 rounded-lg bg-white p-2"><img src={pixQrUrl} alt="QR Code Pix com o valor deste chamado" className="size-36" /></div>}
               <div className="min-w-0 space-y-1 text-sm">
-                {paymentSettings.pix_key && <p>**Chave Pix:** {paymentSettings.pix_key}</p>}
+                {paymentSettings.pix_key && <p><b>Chave Pix:</b> {paymentSettings.pix_key}</p>}
                 {paymentSettings.beneficiary_name && <p>Beneficiário: <b>{paymentSettings.beneficiary_name}</b></p>}
                 {paymentSettings.bank_name && <p>Banco: <b>{paymentSettings.bank_name}</b></p>}
                 {paymentSettings.bank_branch && <p>Agência: <b>{paymentSettings.bank_branch}</b></p>}
