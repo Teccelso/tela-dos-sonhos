@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { nextTicketId, useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type Material, type Priority, type Status, type Ticket } from "@/lib/types";
 import { brl, priceItemTotal } from "@/lib/billing";
-import { db, getSession } from "@/lib/supabase";
+import { db, fetchTechnicians, getSession } from "@/lib/supabase";
 
 const schema = z.object({
   client: z.string().trim().min(1, "Informe o cliente").max(120),
@@ -25,10 +25,13 @@ const schema = z.object({
 type Form = { client: string; companyId: string; subCompanyId: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"]; scheduledAt: string };
 
 const toLocalDateTime = (value?: string) => { const date = value ? new Date(value) : new Date(); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
+// Lê a lista atual direto do store para o formulário não reiniciar quando os técnicos forem atualizados.
+const defaultTechnicianId = () => { const all = useStore.getState().technicians; return (all.find((t) => t.email) ?? all[0])?.id ?? ""; };
 const empty = (techId: string): Form => ({ client: "", companyId: "", subCompanyId: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora", scheduledAt: toLocalDateTime() });
 
 export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; onOpenChange: (o: boolean) => void; ticket?: Ticket | undefined }) {
   const techs = useStore((s) => s.technicians);
+  const upsertTechnician = useStore((s) => s.upsertTechnician);
   const companies = useStore((s) => s.companies);
   const upsertCompany = useStore((s) => s.upsertCompany);
   const tickets = useStore((s) => s.tickets);
@@ -43,11 +46,36 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
   const [selectedMaterialId, setSelectedMaterialId] = useState("");
   const [materialQty, setMaterialQty] = useState("1");
   const upsert = useStore((s) => s.upsertTicket);
-  const [f, setF] = useState<Form>(empty(techs[0]?.id ?? ""));
+  const [f, setF] = useState<Form>(empty((techs.find((t) => t.email) ?? techs[0])?.id ?? ""));
+
+  // Carrega os técnicos reais do Supabase: a lista local só tem os criados neste navegador.
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void (async () => {
+      try {
+        const remote = await fetchTechnicians();
+        if (!active) return;
+        remote.forEach(upsertTechnician);
+        if (!ticket) {
+          // Novo chamado: se o técnico pré-selecionado não tem e-mail, troca por um que receba a agenda.
+          setF((p) => {
+            const all = useStore.getState().technicians;
+            if (all.find((t) => t.id === p.technicianId)?.email) return p;
+            const first = all.find((t) => t.email);
+            return first ? { ...p, technicianId: first.id } : p;
+          });
+        }
+      } catch (error) {
+        if (active) toast.error("Não foi possível carregar os técnicos cadastrados: " + (error instanceof Error ? error.message : "verifique a conexão."));
+      }
+    })();
+    return () => { active = false; };
+  }, [open, ticket, upsertTechnician]);
 
   useEffect(() => {
     if (!open) return;
-    setF(ticket ? { ...ticket, companyId: ticket.companyId ?? "", subCompanyId: ticket.subCompanyId ?? "", scheduledAt: toLocalDateTime(ticket.scheduledAt) } : empty(techs[0]?.id ?? ""));
+    setF(ticket ? { ...ticket, companyId: ticket.companyId ?? "", subCompanyId: ticket.subCompanyId ?? "", scheduledAt: toLocalDateTime(ticket.scheduledAt) } : empty(defaultTechnicianId()));
     setTicketMaterials(ticket?.materials ?? []);
     setTicketPriceItems(ticket?.priceItems ?? []);
     setSelectedPriceTableId(priceTables.find((table) => table.name === ticket?.priceTableName)?.id ?? "");
@@ -67,13 +95,17 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
         toast.error("Não foi possível carregar as empresas cadastradas: " + (error instanceof Error ? error.message : "verifique a conexão."));
       }
     })();
-  }, [open, ticket, techs, pricing.priceTables, upsertCompany]);
+  }, [open, ticket, pricing.priceTables, upsertCompany]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
   const save = () => {
     const r = schema.safeParse(f);
     if (!r.success) { toast.error(r.error.issues[0]?.message ?? "Dados inválidos"); return; }
+    if (!techs.find((item) => item.id === f.technicianId)?.email) {
+      toast.error("O técnico selecionado não tem e-mail cadastrado e não receberia este chamado. Escolha um técnico com e-mail ou complete o cadastro dele.");
+      return;
+    }
     const now = new Date().toISOString();
     const base: Ticket = ticket ?? { id: nextTicketId(tickets), days: 1, hours: 0, hoursAuto: false, scheduledAt: now, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
     const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode };
@@ -123,9 +155,9 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
             updated_at: new Date().toISOString(),
           }),
         });
-        toast.success("Chamado salvo e agendamento sincronizado com o Supabase.");
+        toast.success("Chamado salvo e enviado ao técnico " + technician.name + ".");
       } catch (error) {
-        toast.warning("Chamado salvo neste dispositivo, mas a agenda não sincronizou: " + (error instanceof Error ? error.message : "verifique a conexão."));
+        toast.error("Chamado salvo neste dispositivo, mas NÃO foi enviado ao técnico (ele não verá até sincronizar): " + (error instanceof Error ? error.message : "verifique a conexão.") + " Abra o chamado e salve novamente.", { duration: 12000 });
       }
     })();
 
@@ -165,7 +197,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
           <Field label="Técnico atribuído">
             <Select value={f.technicianId} onValueChange={(v) => set("technicianId", v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{techs.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
+              <SelectContent>{techs.map((t) => <SelectItem key={t.id} value={t.id} disabled={!t.email}>{t.name}{t.email ? "" : " (sem e-mail)"}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
           <div className="sm:col-span-2"><Field label="Endereço completo"><Input value={f.address} onChange={(e) => set("address", e.target.value)} /></Field></div>

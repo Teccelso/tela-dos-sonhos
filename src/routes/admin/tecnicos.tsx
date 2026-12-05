@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Pencil, Plus, Search, Trash2, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
 import { pageHead } from "@/components/app/meta";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStore, uid } from "@/lib/store";
-import { provisionTechnician } from "@/lib/supabase";
+import { fetchTechnicians, provisionTechnician } from "@/lib/supabase";
 import { STATUS_LABEL, type Technician } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/tecnicos")({ head: pageHead("Técnicos", "Cadastre, edite e acompanhe sua equipe técnica."), component: Tecnicos });
@@ -28,6 +28,13 @@ function Tecnicos() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  useEffect(() => {
+    let active = true;
+    void fetchTechnicians().then((remote) => { if (active) remote.forEach(upsert); }).catch((error) => {
+      if (active) toast.error("Não foi possível carregar os técnicos cadastrados: " + (error instanceof Error ? error.message : "verifique a conexão."));
+    });
+    return () => { active = false; };
+  }, [upsert]);
   const filtered = useMemo(() => technicians.filter((t) => (t.name + " " + (t.email ?? "") + " " + t.phone + " " + t.id).toLowerCase().includes(query.toLowerCase())), [technicians, query]);
 
   const startNew = () => { setEditing(null); setName(""); setEmail(""); setPhone(""); setPassword(""); setConfirmPassword(""); setOpen(true); };

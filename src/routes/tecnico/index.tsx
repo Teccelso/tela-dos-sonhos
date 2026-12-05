@@ -34,13 +34,23 @@ function TechnicianHome() {
   useEffect(() => {
     if (session?.role !== "tecnico") return;
     let active = true;
-    setLoadingTickets(true);
-    void fetchAssignedTechnicianTickets(session.technicianEmail ?? technician?.email ?? "", session.technicianId).then((items) => {
-      if (active) items.forEach(upsertTicket);
-    }).catch((error) => {
-      if (active) toast.error(error instanceof Error ? error.message : "Não foi possível carregar sua fila.");
-    }).finally(() => { if (active) setLoadingTickets(false); });
-    return () => { active = false; };
+    const load = (initial: boolean) => {
+      if (initial) setLoadingTickets(true);
+      return fetchAssignedTechnicianTickets(session.technicianEmail ?? technician?.email ?? "", session.technicianId).then((items) => {
+        if (!active) return;
+        items.forEach((item) => {
+          // Preserva o andamento já registrado (status, horários, assinaturas) e só atualiza os dados vindos da agenda.
+          const current = useStore.getState().tickets.find((ticket) => ticket.id === item.id);
+          upsertTicket(current ? { ...current, client: item.client, address: item.address, description: item.description, scheduledAt: item.scheduledAt, technicianId: item.technicianId } : item);
+        });
+      }).catch((error) => {
+        if (active && initial) toast.error(error instanceof Error ? error.message : "Não foi possível carregar sua fila.");
+      }).finally(() => { if (active && initial) setLoadingTickets(false); });
+    };
+    void load(true);
+    // Novos chamados atribuídos aparecem sem precisar recarregar a página.
+    const timer = window.setInterval(() => void load(false), 60_000);
+    return () => { active = false; window.clearInterval(timer); };
   }, [session, upsertTicket]);
   const assigned = useMemo(() => tickets
     .filter((ticket) => ticket.technicianId === session?.technicianId)

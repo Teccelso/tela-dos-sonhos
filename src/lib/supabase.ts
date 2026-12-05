@@ -1,3 +1,5 @@
+import type { Technician } from "./types";
+
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://uwpubdzruggjwkddsdxp.supabase.co";
 const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) || "sb_publishable_K6Qdj4AVOAUoZ6W5uhiweg_u9b8bNXP";
 const STORAGE_KEY = "tecos-supabase-session";
@@ -81,6 +83,30 @@ export async function isMaster(session: AuthSession) {
     return false;
   }
 }
+/**
+ * Carrega os técnicos reais (contas do tipo "tecnico") do Supabase.
+ * A lista local do navegador só tem os técnicos criados naquele aparelho,
+ * então sem isso o administrador não consegue atribuir chamados a quem
+ * realmente tem acesso. Requer sessão de administrador Master.
+ */
+export async function fetchTechnicians(): Promise<Technician[]> {
+  const types = await db<Array<{ user_id: string }>>("user_account_types", "?select=user_id&account_type=eq.tecnico");
+  if (!types.length) return [];
+  const ids = types.map((row) => encodeURIComponent(row.user_id)).join(",");
+  const profiles = await db<Array<{ id: string; full_name: string | null; email: string | null; phone: string | null }>>("profiles", `?select=id,full_name,email,phone&id=in.(${ids})`);
+  const hidden = new Set<string>();
+  try {
+    const settings = await db<Array<{ user_id: string; blocked: boolean; removed_at: string | null }>>("user_access_settings", `?select=user_id,blocked,removed_at&user_id=in.(${ids})`);
+    settings.forEach((row) => { if (row.blocked || row.removed_at) hidden.add(row.user_id); });
+  } catch { /* sem acesso às configurações: mantém o técnico na lista */ }
+  return profiles
+    .filter((profile) => !hidden.has(profile.id))
+    .map((profile) => {
+      const email = (profile.email ?? "").trim().toLowerCase();
+      return { id: profile.id, name: profile.full_name?.trim() || email.split("@")[0] || "Técnico", phone: profile.phone ?? "", ...(email ? { email } : {}) };
+    });
+}
+
 export async function provisionTechnician(input: {
   fullName: string;
   email: string;
