@@ -239,6 +239,11 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
       <div className="space-y-5">
         <div className="rounded-xl bg-muted/40 p-3 text-sm"><p className="font-semibold">{ticket?.client}</p><p className="text-muted-foreground">{ticket?.description}</p><p className="mt-1 text-xs text-muted-foreground">{ticket?.address}</p></div>
         <section className="space-y-3 rounded-xl border p-4">
+          <h3 className="font-semibold">Horários do atendimento</h3>
+          <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label>Hora de início</Label><Input readOnly value={ticket?.arrivedAt ? new Date(ticket.arrivedAt).toLocaleString("pt-BR") : "Início ainda não registrado"} /></div><div className="space-y-1.5"><Label>Hora de finalização</Label><Input readOnly value={new Date().toLocaleString("pt-BR")} /></div></div>
+          <p className="text-xs text-muted-foreground">O horário de início é registrado ao tocar em “Cheguei ao local”. O horário final será salvo ao finalizar este formulário.</p>
+        </section>
+        <section className="space-y-3 rounded-xl border p-4">
           <h3 className="font-semibold">Relatório do serviço executado</h3>
           <div className="space-y-1.5"><Label htmlFor="closure-notes">Descrição do atendimento / solução aplicada</Label><Textarea id="closure-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Descreva o que foi feito, peças substituídas, testes e orientações ao cliente..." /></div>
         </section>
