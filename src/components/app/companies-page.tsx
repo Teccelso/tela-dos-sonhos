@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Plus, Search, Pencil, Trash2, X, GitBranch, MapPin, Phone, Mail, Users, Activity, ChevronRight } from "lucide-react";
+import { Building2, Plus, Search, Pencil, Trash2, X, GitBranch, MapPin, Phone, Mail, Users, Activity, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ export function CompaniesPage() {
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let active = true;
@@ -150,7 +151,7 @@ export function CompaniesPage() {
       </div>}
       {loading && <p className="mb-3 text-sm text-muted-foreground">Carregando empresas do Supabase...</p>}
       <div className="space-y-3">
-        {parents.map((parent) => <div key={parent.id} className="space-y-2"><CompanyCard company={parent} />{subsidiaries(parent.id).map((child) => <CompanyCard key={child.id} company={child} nested />)}</div>)}
+        {parents.map((parent) => <div key={parent.id} className="space-y-2"><CompanyCard company={parent} />{!collapsed[parent.id] && subsidiaries(parent.id).map((child) => <CompanyCard key={child.id} company={child} nested />)}</div>)}
         {filtered.filter((c) => c.parentId && !companies.some((p) => p.id === c.parentId)).map((c) => <CompanyCard key={c.id} company={c} nested />)}
         {filtered.length === 0 && <div className="rounded-xl border border-dashed p-10 text-center"><Building2 className="mx-auto size-9 text-muted-foreground" /><h3 className="mt-3 font-semibold">Nenhuma empresa encontrada</h3><p className="mt-1 text-sm text-muted-foreground">Cadastre uma empresa principal e depois adicione suas unidades ou filiais.</p></div>}
       </div>
