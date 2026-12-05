@@ -143,12 +143,10 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
     else if (ticketPriceItems.length === 0) delete next.priceTableName;
     const savedTicket = await saveLinkTicket(next);
     upsert(savedTicket);
-    void (async () => {
-      try {
-        if (next.status !== "agendamento") {
-          await deleteAgendaItems([next.id]);
-          return;
-        }
+    try {
+      if (next.status !== "agendamento") {
+        await deleteAgendaItems([next.id]);
+      } else {
         const auth = await getSession();
         const technician = techs.find((item) => item.id === next.technicianId);
         if (!auth) throw new Error("Sessão do Supabase indisponível.");
@@ -169,10 +167,10 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
           }),
         });
         toast.success("Agendamento enviado ao calendário e ao técnico " + technician.name + ".");
-      } catch (error) {
-        toast.error("Chamado salvo, mas a agenda não foi sincronizada: " + (error instanceof Error ? error.message : "verifique a conexão.") + " Abra o chamado e salve novamente.", { duration: 12000 });
       }
-    })();
+    } catch (error) {
+      toast.error("Chamado salvo, mas a agenda não foi sincronizada: " + (error instanceof Error ? error.message : "verifique a conexão.") + " Abra o chamado e salve novamente.", { duration: 12000 });
+    }
 
     onOpenChange(false);
     } catch (error) {
