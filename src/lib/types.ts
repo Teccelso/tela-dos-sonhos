@@ -8,6 +8,7 @@ export interface MaterialCatalogItem { id: string; name: string; code?: string; 
 export interface Expense { id: string; desc: string; value: number }
 export interface Technician { id: string; name: string; phone: string }
 export interface CustomPrice { id: string; name: string; description?: string; value: number; unit?: string }
+export interface PriceTable { id: string; name: string; items: CustomPrice[] }
 
 export interface Ticket {
   id: string; client: string; contact: string; phone: string; address: string;
@@ -20,6 +21,8 @@ export interface Ticket {
 
 export interface Pricing {
   dailyRate: number; hourRate: number; minHours: number; overtimeAfter: number; overtimePct: number;
+  priceTables?: PriceTable[];
+  /** Compatibilidade com dados antigos; os itens são migrados para uma tabela ao abrir a tela. */
   customItems?: CustomPrice[];
 }
 
