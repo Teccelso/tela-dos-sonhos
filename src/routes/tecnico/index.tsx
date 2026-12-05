@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, CheckCircle2, Clock3, LogOut, MapPin, Navigation, Phone, Play, Wrench, PenLine, Eraser } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock3, Eye, LogOut, MapPin, Navigation, Phone, Play, Wrench, PenLine, Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { mapsUrl } from "@/lib/billing";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
+import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
 
 export const Route = createFileRoute("/tecnico/")({ component: TechnicianHome });
 type Filter = "todos" | "pendentes" | "andamento" | "concluidos";
@@ -24,6 +25,7 @@ function TechnicianHome() {
   const login = useStore((s) => s.login);
   const [filter, setFilter] = useState<Filter>("todos");
   const [closingTicket, setClosingTicket] = useState<Ticket | null>(null);
+  const [previewTicket, setPreviewTicket] = useState<Ticket | null>(null);
   const technician = session?.role === "tecnico" ? technicians.find((t) => t.id === session.technicianId) : undefined;
   const assigned = useMemo(() => tickets
     .filter((ticket) => ticket.technicianId === session?.technicianId)
@@ -89,12 +91,14 @@ function TechnicianHome() {
               {ticket.status === "finalizado" && ticket.signedBy && <div className="rounded-lg border bg-emerald-500/5 p-3 text-sm"><p className="font-medium text-emerald-700 dark:text-emerald-400">Assinado por {ticket.signedBy}</p><p className="text-xs text-muted-foreground">{ticket.finishedAt ? new Date(ticket.finishedAt).toLocaleString("pt-BR") : ""}</p></div>}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button className="flex-1" disabled={!canAdvance} onClick={() => advance(ticket)}>{canAdvance && <ActionIcon className="mr-2 size-4" />}{canAdvance ? actionLabel(ticket.status) : "Etapa concluída"}</Button>
+                <Button variant="outline" onClick={() => setPreviewTicket(ticket)}><Eye className="mr-2 size-4" /> Prévia</Button>
                 <Button variant="outline" asChild><a href={mapsUrl(ticket)} target="_blank" rel="noreferrer"><MapPin className="mr-2 size-4" /> Abrir rota</a></Button>
               </div>
             </CardContent>
           </Card>;
         })}</div>}
       </section>
+      <TicketPreviewDialog ticket={previewTicket} onClose={() => setPreviewTicket(null)} />
       <TicketCloseDialog ticket={closingTicket} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data) => {
         updateTicket(ticket.id, { status: "finalizado", finishedAt: new Date().toISOString(), hoursAuto: true, ...data });
         setClosingTicket(null);
