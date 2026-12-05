@@ -18,6 +18,7 @@ import { Route as AdminPrecosRouteImport } from './routes/admin/precos'
 import { Route as AdminRelatoriosRouteImport } from './routes/admin/relatorios'
 import { Route as AdminTecnicosRouteImport } from './routes/admin/tecnicos'
 import { Route as AdminMateriaisRouteImport } from './routes/admin/materiais'
+import { Route as AdminConfiguracoesRouteImport } from './routes/admin/configuracoes'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as ProcedimentosRouteImport } from './routes/procedimentos'
 import { Route as AjudaRouteImport } from './routes/ajuda'
@@ -62,6 +63,7 @@ const AdminTecnicosRoute = AdminTecnicosRouteImport.update({
   path: '/tecnicos',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({ id: '/configuracoes', path: '/configuracoes', getParentRoute: () => AdminRouteRoute } as any)
 const AgendaRoute = AgendaRouteImport.update({ id: '/agenda', path: '/agenda', getParentRoute: () => rootRouteImport } as any)
 const ProcedimentosRoute = ProcedimentosRouteImport.update({ id: '/procedimentos', path: '/procedimentos', getParentRoute: () => rootRouteImport } as any)
 const AjudaRoute = AjudaRouteImport.update({ id: '/ajuda', path: '/ajuda', getParentRoute: () => rootRouteImport } as any)
@@ -83,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin/tecnicos': typeof AdminTecnicosRoute
   '/admin/materiais': typeof AdminMateriaisRoute
+  '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -124,6 +127,7 @@ export interface FileRouteTypes {
     | '/admin/relatorios'
     | '/admin/tecnicos'
     | '/admin/materiais'
+    | '/admin/configuracoes'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -137,6 +141,7 @@ export interface FileRouteTypes {
     | '/admin/relatorios'
     | '/admin/tecnicos'
     | '/admin/materiais'
+    | '/admin/configuracoes'
     | '/admin'
   id:
     | '__root__'
@@ -230,6 +235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMateriaisRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/configuracoes': {
+      id: '/admin/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/admin/configuracoes'
+      preLoaderRoute: typeof AdminConfiguracoesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
   }
 }
 
@@ -239,6 +251,7 @@ interface AdminRouteRouteChildren {
   AdminRelatoriosRoute: typeof AdminRelatoriosRoute
   AdminTecnicosRoute: typeof AdminTecnicosRoute
   AdminMateriaisRoute: typeof AdminMateriaisRoute
+  AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -248,6 +261,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminRelatoriosRoute: AdminRelatoriosRoute,
   AdminTecnicosRoute: AdminTecnicosRoute,
   AdminMateriaisRoute: AdminMateriaisRoute,
+  AdminConfiguracoesRoute: AdminConfiguracoesRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
