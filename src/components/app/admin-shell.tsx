@@ -1,11 +1,12 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { BarChart3, Building2, ClipboardList, LayoutDashboard, LogOut, PackagePlus, Tags, Users, CalendarDays, BookOpen, Headset } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { useStore } from "@/lib/store";
-import { signOut } from "@/lib/supabase";
+import { getSession, signOut } from "@/lib/supabase";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
 const items = [
@@ -44,6 +45,21 @@ function Nav() {
 export function AdminShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   const login = useStore((s) => s.login);
   const navigate = useNavigate();
+  const [profile, setProfile] = useState<{ name: string; email: string; photo: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getSession().then((session) => {
+      if (!active || !session) return;
+      const metadata = (session.user as typeof session.user & { user_metadata?: Record<string, unknown> }).user_metadata ?? {};
+      const name = String(metadata.full_name ?? metadata.name ?? session.user.email?.split("@")[0] ?? "Administrador");
+      const photo = String(metadata.avatar_url ?? metadata.picture ?? metadata.photo_url ?? "");
+      setProfile({ name, email: session.user.email ?? "", photo });
+    }).catch(() => { if (active) setProfile(null); });
+    return () => { active = false; };
+  }, []);
+
+  const initials = (profile?.name || profile?.email || "AD").trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "AD";
 
   return (
     <SidebarProvider>
@@ -60,7 +76,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
               <span className="hidden sm:inline">Sair</span>
             </Button>
             <ThemeToggle />
-            <div className="grid size-9 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold text-foreground">AD</div>
+            <div className="flex shrink-0 items-center" title={profile?.name || "Perfil do administrador"}><Avatar className="size-10 border shadow-sm"><AvatarImage src={profile?.photo || undefined} alt={`Foto de ${profile?.name || "usuário conectado"}`} referrerPolicy="no-referrer" /><AvatarFallback className="bg-muted text-xs font-semibold">{initials}</AvatarFallback></Avatar></div>
           </header>
           <main className="flex-1 p-4 sm:p-6 lg:p-7">{children}</main>
         </div>
