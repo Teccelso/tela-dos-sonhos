@@ -4,7 +4,7 @@ export type BillingMode = "diaria" | "hora";
 export type PaymentStatus = "pendente" | "faturado" | "pago";
 
 export interface Material { id: string; name: string; qty: number; unit: number }
-export interface MaterialCatalogItem { id: string; name: string; code?: string; unit: number; stock: number }
+export interface MaterialCatalogItem { id: string; name: string; code?: string; unit: number; marginPct?: number; stock: number }
 export interface Expense { id: string; desc: string; value: number }
 export interface Technician { id: string; name: string; phone: string }
 export interface CustomPrice { id: string; name: string; description?: string; value: number; unit?: string }
