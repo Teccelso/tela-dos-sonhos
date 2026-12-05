@@ -12,7 +12,7 @@ export interface CustomPrice { id: string; name: string; description?: string; v
 export interface PriceTable { id: string; name: string; items: CustomPrice[] }
 
 export interface Ticket {
-  id: string; client: string; contact: string; phone: string; address: string;
+  id: string; serverId?: string; client: string; contact: string; phone: string; address: string;
   lat?: number; lng?: number; description: string; technicianId: string;
   priority: Priority; status: Status; billingMode: BillingMode; days: number;
   hours: number; hoursAuto: boolean; scheduledAt: string; createdAt: string;
