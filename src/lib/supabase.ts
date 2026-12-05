@@ -109,21 +109,15 @@ export async function fetchTechnicians(): Promise<Technician[]> {
  * Exclui o técnico de forma persistente. O registro de autenticação é preservado
  * para manter o histórico, mas o acesso fica bloqueado e marcado como removido.
  */
+/**
+ * Remove o técnico da lista de ativos e bloqueia seu acesso.
+ * Mantém a conta e os chamados antigos para preservar o histórico.
+ */
 export async function deleteTechnicianAccount(userId: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
     throw new Error("ID de técnico inválido.");
   }
   const removedAt = new Date().toISOString();
-  const updated = await db<Array<{ user_id: string }>>(
-    "user_access_settings",
-    `?user_id=eq.${encodeURIComponent(userId)}`,
-    {
-      method: "PATCH",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ blocked: true, removed_at: removedAt }),
-    },
-  );
-  if (updated.length) return;
   await db(
     "user_access_settings",
     "?on_conflict=user_id",
@@ -134,7 +128,6 @@ export async function deleteTechnicianAccount(userId: string) {
     },
   );
 }
-
 export async function provisionTechnician(input: {
   fullName: string;
   email: string;
