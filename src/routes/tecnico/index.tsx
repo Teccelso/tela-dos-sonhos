@@ -104,8 +104,7 @@ function TechnicianHome() {
   return (
     <div className="space-y-6">
       <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div><p className="text-sm text-muted-foreground">Área do técnico</p><h1 className="mt-1 text-2xl font-bold">Olá, {technician.name.split(" ")[0]}!</h1><p className="mt-1 text-sm text-muted-foreground">Aqui estão os chamados atribuídos a você.</p><div className="mt-3 flex flex-wrap gap-2"><a href="/agenda" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">Agenda</a><a href="/procedimentos" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">Procedimentos</a><a href="/ajuda" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">Ajuda e suporte</a></div></div>
-        <Button variant="outline" onClick={() => { login(null); window.location.href = "/"; }}><LogOut className="mr-2 size-4" /> Sair</Button>
+        <div><p className="text-sm text-muted-foreground">Área do técnico</p><h1 className="mt-1 text-2xl font-bold">Olá, {technician.name.split(" ")[0]}!</h1><p className="mt-1 text-sm text-muted-foreground">Aqui estão os chamados atribuídos a você.</p><p className="mt-2 text-xs text-muted-foreground">Você pode atualizar somente o status do chamado. Os demais dados ficam protegidos para edição administrativa.</p></div>
       </section>
       <section className="grid gap-3 sm:grid-cols-3">
         <Summary icon={Clock3} label="Aguardando início" value={pending} tone="text-amber-600 bg-amber-500/10" />
@@ -270,14 +269,14 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
   return <Dialog open={!!ticket} onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="max-h-[94vh] overflow-y-auto sm:max-w-3xl">
       <DialogHeader><DialogTitle>Formulário de atendimento · {ticket?.id}</DialogTitle></DialogHeader>
-      <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl bg-muted/40 p-3 text-sm"><p className="font-semibold">{ticket?.client}</p><p className="text-muted-foreground">{ticket?.description}</p><p className="mt-1 text-xs text-muted-foreground">{ticket?.address}</p></div>
-        <section className="space-y-3 rounded-xl border p-4">
+        <section className="space-y-3 rounded-xl border p-4 sm:col-span-2">
           <h3 className="font-semibold">Horários do atendimento</h3>
           <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="ticket-arrived-at">Hora de início</Label><Input id="ticket-arrived-at" type="datetime-local" value={arrivedAt} onChange={(event) => setArrivedAt(event.target.value)} /></div><div className="space-y-1.5"><Label>Hora de finalização</Label><Input readOnly value={new Date().toLocaleString("pt-BR")} /></div></div>
           <p className="text-xs text-muted-foreground">Você pode ajustar a data e o horário real em que o atendimento começou. A alteração será salva junto com a finalização do chamado.</p>
         </section>
-        <section className="space-y-3 rounded-xl border p-4">
+        <section className="space-y-3 rounded-xl border p-4 sm:col-span-2">
           <h3 className="font-semibold">Relatório do serviço executado</h3>
           <div className="space-y-1.5"><Label htmlFor="closure-notes">Descrição do atendimento / solução aplicada</Label><Textarea id="closure-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Descreva o que foi feito, peças substituídas, testes e orientações ao cliente..." /></div>
         </section>
@@ -294,7 +293,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
             {parkings.map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm"><span>{item.desc}</span><span className="flex items-center gap-2 font-medium">{item.value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}<Button type="button" size="icon" variant="ghost" aria-label="Remover estacionamento" onClick={() => setParkings((current) => current.filter((entry) => entry.id !== item.id))}><Eraser className="size-4" /></Button></span></div>)}
           </div>
         </section>
-        <section className="space-y-3 rounded-xl border p-4">
+        <section className="space-y-3 rounded-xl border p-4 sm:col-span-2">
           <h3 className="font-semibold">Assinaturas de conclusão</h3>
           <div className="space-y-2">
             <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="technician-signer">Nome do técnico *</Label><Input id="technician-signer" value={technicianSignedBy} onChange={(e) => setTechnicianSignedBy(e.target.value)} /></div><div className="space-y-1.5"><Label htmlFor="client-signer">Nome do cliente / responsável *</Label><Input id="client-signer" value={signedBy} onChange={(e) => setSignedBy(e.target.value)} placeholder="Nome completo" /></div><div className="space-y-1.5 sm:col-span-2"><Label htmlFor="signer-document">CPF ou documento do cliente (opcional)</Label><Input id="signer-document" value={documentNumber} onChange={(e) => setDocumentNumber(e.target.value)} placeholder="Documento do responsável" /></div></div>
