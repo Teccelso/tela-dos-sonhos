@@ -20,18 +20,26 @@ function AgendaPage() {
   const [loading, setLoading] = useState(true);
   const [userEmail, setUserEmail] = useState("");
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
-  const load = async () => {
-    setLoading(true);
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const auth = await getSession();
       if (!auth) throw new Error("Entre novamente para consultar a agenda.");
       setUserEmail((auth.user.email || "").toLowerCase());
       const saved = await db<AgendaItem[]>("ticket_agenda_items", "?select=id,ticket_ref,title,client,location,technician_name,technician_email,scheduled_at,reminder_minutes_before,remind_at,notified_at&order=scheduled_at.asc");
       setRows(saved ?? []);
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível carregar a agenda."); }
-    finally { setLoading(false); }
+    } catch (error) { if (!silent) toast.error(error instanceof Error ? error.message : "Não foi possível carregar a agenda."); }
+    finally { if (!silent) setLoading(false); }
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    // Chamados excluídos ou criados no painel aparecem/somem da agenda sem recarregar a página.
+    const timer = window.setInterval(() => void load(true), 15_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void load(true); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
+  }, []);
   const visible = useMemo(() => rows.filter((r) => (r.scheduled_at || "").slice(0, 7) === month), [rows, month]);
   const scheduleReminder = async (item: AgendaItem) => {
     const minutes = Number(leads[item.id] || "60");
