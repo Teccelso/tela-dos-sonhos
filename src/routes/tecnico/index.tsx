@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, CheckCircle2, Clock3, Eye, LogOut, Plus, MapPin, Navigation, Phone, Play, Wrench, PenLine, Eraser } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock3, Eye, Plus, MapPin, Navigation, Phone, Play, Wrench, Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
