@@ -5,6 +5,7 @@ const pill = "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-mediu
 
 const statusCls: Record<Status, string> = {
   aberto: "bg-info/15 text-info",
+  agendamento: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
   deslocamento: "bg-warning/15 text-warning",
   atendimento: "bg-primary text-primary-foreground",
   aprovacao: "bg-chart-5/20 text-chart-5",
