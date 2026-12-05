@@ -162,7 +162,7 @@ export async function fetchPaymentSettings(): Promise<PaymentSettings | null> {
   if (!(await isMaster(session))) throw new Error("Somente o Administrador Master pode acessar os dados de recebimento.");
   const rows = await db<PaymentSettings[]>(
     "linkinnova_payment_settings",
-    "?select=pix_key,pix_key_type,beneficiary_name,beneficiary_city,bank_name,bank_branch,bank_account,bank_account_type,document_number&limit=1",
+    `?select=pix_key,pix_key_type,beneficiary_name,beneficiary_city,bank_name,bank_branch,bank_account,bank_account_type,document_number&user_id=eq.${encodeURIComponent(session.user.id)}&limit=1`,
   );
   return rows[0] ?? null;
 }
