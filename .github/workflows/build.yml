@@ -1,0 +1,32 @@
+name: Build validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/agenda-procedimentos-ajuda]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Node 22 ships npm 10.9.x, which has a known Arborist peer-resolution
+          # crash ("Cannot read properties of null (reading 'edgesOut')").
+          # Node 24 ships npm 11+, where this resolver bug is fixed.
+          node-version: 24
+      - name: Show toolchain versions
+        run: |
+          node --version
+          npm --version
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build
+        run: npm run build
