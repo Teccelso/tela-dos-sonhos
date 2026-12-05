@@ -1,4 +1,4 @@
-import type { Technician } from "./types";
+import type { Technician, Ticket } from "./types";
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://uwpubdzruggjwkddsdxp.supabase.co";
 const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) || "sb_publishable_K6Qdj4AVOAUoZ6W5uhiweg_u9b8bNXP";
@@ -129,38 +129,88 @@ export async function provisionTechnician(input: {
   );
 }
 
-export async function fetchAssignedTechnicianTickets(technicianEmail: string, technicianId: string) {
-  const email = technicianEmail.trim().toLowerCase();
-  if (!email) throw new Error("O e-mail do técnico não está disponível nesta sessão.");
-  // O formulário administrativo grava a atribuição em ticket_agenda_items.
-  // Consultar tickets/assigned_technician_id fazia a fila ficar vazia, pois
-  // esses chamados locais ainda não são inseridos na tabela tickets.
-  const rows = await db<Array<{
-    ticket_ref: string; title: string; client: string; location: string;
-    technician_name: string; technician_email: string; scheduled_at: string;
-    created_at: string;
-  }>>("ticket_agenda_items", `?select=ticket_ref,title,client,location,technician_name,technician_email,scheduled_at,created_at&technician_email=eq.${encodeURIComponent(email)}&order=scheduled_at.asc`);
-  return rows.map((row) => ({
-    id: row.ticket_ref,
-    client: row.client || "Cliente",
-    contact: "",
-    phone: "",
-    address: row.location || "",
-    description: row.title || "Chamado atribuído",
-    technicianId,
-    priority: "media" as const,
-    status: "aberto" as const,
-    billingMode: "hora" as const,
-    days: 1,
-    hours: 0,
-    hoursAuto: false,
-    scheduledAt: row.scheduled_at,
-    createdAt: row.created_at,
-    materials: [],
-    tolls: [],
-    parkings: [],
-    paymentStatus: "pendente" as const,
-  }));
+/**
+ * Centraliza os chamados do Link Innova no Supabase.
+ * O payload mantém todos os campos específicos do formulário sem alterar
+ * a tabela tickets usada por outros módulos/sistemas deste projeto.
+ */
+export async function fetchLinkTickets(): Promise<Ticket[]> {
+  const rows = await db<Array<{ id: string; payload: Ticket }>>(
+    "linkinnova_tickets",
+    "?select=id,payload&order=updated_at.desc",
+  );
+  return rows.map((row) => ({ ...row.payload, serverId: row.id }));
+}
+
+export async function fetchAssignedTechnicianTickets(_technicianEmail: string, technicianId: string): Promise<Ticket[]> {
+  const rows = await db<Array<{ id: string; payload: Ticket }>>(
+    "linkinnova_tickets",
+    `?select=id,payload&assigned_technician_id=eq.${encodeURIComponent(technicianId)}&order=updated_at.desc`,
+  );
+  return rows.map((row) => ({ ...row.payload, serverId: row.id }));
+}
+
+export async function saveLinkTicket(ticket: Ticket): Promise<Ticket> {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
+  const master = await isMaster(session);
+  const assignedId = ticket.technicianId;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assignedId)) {
+    throw new Error("Selecione um técnico com conta ativa no sistema para sincronizar o chamado.");
+  }
+  const payload = { ...ticket };
+  delete payload.serverId;
+  const updatedAt = new Date().toISOString();
+
+  if (master) {
+    if (ticket.serverId) {
+      await db(
+        "linkinnova_tickets",
+        `?id=eq.${encodeURIComponent(ticket.serverId)}`,
+        {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ payload, assigned_technician_id: assignedId, updated_at: updatedAt }),
+        },
+      );
+      return ticket;
+    }
+    const inserted = await db<Array<{ id: string }>>(
+      "linkinnova_tickets",
+      "",
+      {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          ticket_code: ticket.id,
+          payload,
+          created_by: session.user.id,
+          assigned_technician_id: assignedId,
+        }),
+      },
+    );
+    if (!inserted[0]?.id) throw new Error("O Supabase não confirmou a gravação do chamado.");
+    return { ...ticket, serverId: inserted[0].id };
+  }
+
+  if (!ticket.serverId) throw new Error("Este chamado ainda não foi sincronizado pelo administrador.");
+  await db(
+    "linkinnova_tickets",
+    `?id=eq.${encodeURIComponent(ticket.serverId)}&assigned_technician_id=eq.${encodeURIComponent(session.user.id)}`,
+    {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ payload, updated_at: updatedAt }),
+    },
+  );
+  return ticket;
+}
+
+export async function deleteLinkTickets() {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
+  if (!(await isMaster(session))) throw new Error("Somente o administrador Master pode limpar a fila.");
+  await db("linkinnova_tickets", "?id=not.is.null", { method: "DELETE", headers: { Prefer: "return=minimal" } });
 }
 
 /**
