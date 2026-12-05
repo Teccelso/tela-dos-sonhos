@@ -1,4 +1,4 @@
-import { Pencil, Search, Trash2 } from "lucide-react";
+import { Eye, Pencil, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PriorityBadge, StatusBadge } from "./badges";
 import { useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
+import { TicketPreviewDialog } from "./ticket-preview-dialog";
 
 export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; limit?: number }) {
   const tickets = useStore((s) => s.tickets);
@@ -15,6 +16,7 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("todos");
   const [prio, setPrio] = useState("todas");
+  const [preview, setPreview] = useState<Ticket | null>(null);
 
   const rows = useMemo(() => {
     const s = q.toLowerCase();
@@ -47,7 +49,7 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
           <TableRow>
             <TableHead>OS</TableHead><TableHead>Cliente</TableHead><TableHead className="hidden md:table-cell">Problema</TableHead>
             <TableHead>Prioridade</TableHead><TableHead>Status</TableHead><TableHead className="hidden lg:table-cell">Técnico</TableHead>
-            <TableHead className="hidden lg:table-cell">Cobrança</TableHead>{onEdit && <TableHead className="text-right">Ações</TableHead>}
+            <TableHead className="hidden lg:table-cell">Cobrança</TableHead><TableHead className="text-right">Prévia{onEdit ? " / Ações" : ""}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -60,17 +62,16 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
               <TableCell><StatusBadge s={t.status} /></TableCell>
               <TableCell className="hidden lg:table-cell">{techName(t.technicianId)}</TableCell>
               <TableCell className="hidden lg:table-cell">{t.billingMode === "diaria" ? "Diária" : "Por Hora"}</TableCell>
-              {onEdit && (
-                <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" aria-label={`Editar ${t.id}`} onClick={() => onEdit(t)}><Pencil className="size-4" /></Button>
-                  <Button variant="ghost" size="icon" aria-label={`Excluir ${t.id}`} onClick={() => { if (confirm(`Excluir ${t.id}?`)) del(t.id); }}><Trash2 className="size-4" /></Button>
-                </TableCell>
-              )}
+              <TableCell className="text-right whitespace-nowrap">
+                <Button variant="ghost" size="icon" aria-label={`Visualizar ${t.id}`} onClick={() => setPreview(t)}><Eye className="size-4" /></Button>
+                {onEdit && <><Button variant="ghost" size="icon" aria-label={`Editar ${t.id}`} onClick={() => onEdit(t)}><Pencil className="size-4" /></Button><Button variant="ghost" size="icon" aria-label={`Excluir ${t.id}`} onClick={() => { if (confirm(`Excluir ${t.id}?`)) del(t.id); }}><Trash2 className="size-4" /></Button></>}
+              </TableCell>
             </TableRow>
           ))}
           {rows.length === 0 && <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">Nenhum chamado encontrado.</TableCell></TableRow>}
         </TableBody>
       </Table>
+      <TicketPreviewDialog ticket={preview} onClose={() => setPreview(null)} />
     </div>
   );
 }
