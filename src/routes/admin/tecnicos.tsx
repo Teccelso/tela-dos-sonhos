@@ -18,6 +18,7 @@ function Tecnicos() {
   const technicians = useStore((s) => s.technicians);
   const tickets = useStore((s) => s.tickets);
   const upsert = useStore((s) => s.upsertTechnician);
+  const replaceTechnicians = useStore((s) => s.replaceTechnicians);
   const remove = useStore((s) => s.deleteTechnician);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -31,11 +32,11 @@ function Tecnicos() {
   const [confirmPassword, setConfirmPassword] = useState("");
   useEffect(() => {
     let active = true;
-    void fetchTechnicians().then((remote) => { if (active) remote.forEach(upsert); }).catch((error) => {
+    void fetchTechnicians().then((remote) => { if (active) replaceTechnicians(remote); }).catch((error) => {
       if (active) toast.error("Não foi possível carregar os técnicos cadastrados: " + (error instanceof Error ? error.message : "verifique a conexão."));
     });
     return () => { active = false; };
-  }, [upsert]);
+  }, [replaceTechnicians]);
   const filtered = useMemo(() => technicians.filter((t) => (t.name + " " + (t.email ?? "") + " " + t.phone + " " + t.id).toLowerCase().includes(query.toLowerCase())), [technicians, query]);
 
   const startNew = () => { setEditing(null); setName(""); setEmail(""); setPhone(""); setPassword(""); setConfirmPassword(""); setOpen(true); };
@@ -76,8 +77,7 @@ function Tecnicos() {
     }
   };
   const deleteTech = async (t: Technician) => {
-    if (tickets.some((ticket) => ticket.technicianId === t.id)) { toast.error("Este técnico possui chamados vinculados. Reatribua os chamados antes de excluir."); return; }
-    if (!window.confirm("Excluir o técnico " + t.name + "? O acesso será bloqueado e ele não voltará à lista após atualizar a página.")) return;
+    if (!window.confirm("Excluir o técnico " + t.name + "? O acesso será bloqueado e ele sairá da lista. Os chamados antigos serão preservados no histórico.")) return;
     try {
       await deleteTechnicianAccount(t.id);
       remove(t.id);
