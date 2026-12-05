@@ -64,7 +64,7 @@ export async function db<T>(table: string, query: string, init: RequestInit = {}
 export function hasSupabaseConfig() { return Boolean(SUPABASE_URL && SUPABASE_KEY); }
 
 export async function sendPasswordReset(email: string, redirectTo: string) {
-  return request<void>("/auth/v1/recover", { method: "POST", body: JSON.stringify({ email, redirect_to: redirectTo }) });
+  return request<void>(`/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, { method: "POST", body: JSON.stringify({ email }) });
 }
 export async function updatePassword(password: string) {
   const session = await getSession();
