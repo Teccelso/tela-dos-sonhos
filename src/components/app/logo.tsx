@@ -1,12 +1,8 @@
 export function Logo({ compact = false, large = false }: { compact?: boolean; large?: boolean }) {
   if (compact) {
     return (
-      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white">
-        <img
-          src="/link-innova-logo.webp"
-          alt="Link Innova"
-          className="h-full w-full scale-[1.9] object-contain"
-        />
+      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white p-1">
+        <img src="/favicon.svg" alt="Link Innova" className="h-full w-full object-contain" />
       </span>
     );
   }
