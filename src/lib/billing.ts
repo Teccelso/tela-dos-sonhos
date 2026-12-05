@@ -23,11 +23,11 @@ export function laborCost(mode: Ticket["billingMode"], qty: number, p: Pricing):
   return regular * p.hourRate + extra * p.hourRate * (1 + p.overtimePct / 100);
 }
 
-export function totals(t: Ticket, p: Pricing, now = new Date()) {
+export function priceItemTotal(item: { qty: number; unit: number; additionalHourRate?: number; includedHours?: number }): number {\n  if (item.additionalHourRate == null) return item.qty * item.unit;\n  return item.unit + Math.max(0, item.qty - (item.includedHours ?? 1)) * item.additionalHourRate;\n}\n\nexport function totals(t: Ticket, p: Pricing, now = new Date()) {
   const qty = t.billingMode === "diaria" ? t.days : effectiveHours(t, now);
   const labor = laborCost(t.billingMode, qty, p);
   const materials = t.materials.reduce((s, m) => s + m.qty * m.unit, 0);
-  const services = (t.priceItems ?? []).reduce((s, item) => s + item.qty * item.unit, 0);
+  const services = (t.priceItems ?? []).reduce((s, item) => s + priceItemTotal(item), 0);
   const tolls = t.tolls.reduce((s, e) => s + e.value, 0);
   const parkings = t.parkings.reduce((s, e) => s + e.value, 0);
   return { qty, labor, materials, services, tolls, parkings, total: labor + materials + services + tolls + parkings };
