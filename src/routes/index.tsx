@@ -34,7 +34,7 @@ function Login() {
       <div className="w-full max-w-4xl">
         <header className="mb-10 flex flex-col items-center gap-4 text-center">
           <div className="w-full max-w-2xl rounded-3xl border border-border/70 bg-white px-6 py-7 shadow-sm sm:px-10 sm:py-9">
-            <Logo />
+            <Logo large />
           </div>
           <p className="max-w-xl text-sm text-muted-foreground sm:text-base">Acesse seu ambiente de trabalho e gerencie chamados e ordens de serviço com a Link Innova.</p>
         </header>
