@@ -8,6 +8,7 @@ import { TicketTable } from "@/components/app/ticket-table";
 import { pageHead } from "@/components/app/meta";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
+import { deleteAgendaItems } from "@/lib/supabase";
 import type { Ticket } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/chamados")({ head: pageHead("Chamados", "Gerencie todos os chamados e ordens de serviço."), component: Chamados });
@@ -25,8 +26,10 @@ function Chamados() {
     }
     const confirmed = window.confirm(`Isso excluirá permanentemente os ${tickets.length} chamados e ordens de serviço deste navegador. Técnicos, materiais e tabelas de preços serão preservados. Deseja continuar?`);
     if (!confirmed) return;
+    const refs = tickets.map((ticket) => ticket.id);
     clearTickets();
     toast.success("Fila de chamados limpa. Os cadastros e tabelas foram preservados.");
+    void deleteAgendaItems(refs).catch((error) => toast.error("Fila limpa aqui, mas não foi removida do painel dos técnicos: " + (error instanceof Error ? error.message : "verifique a conexão.")));
   };
 
   return (

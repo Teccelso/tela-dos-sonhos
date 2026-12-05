@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PriorityBadge, StatusBadge } from "./badges";
+import { toast } from "sonner";
 import { useStore } from "@/lib/store";
+import { deleteAgendaItems } from "@/lib/supabase";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
 import { TicketPreviewDialog } from "./ticket-preview-dialog";
 
@@ -64,7 +66,7 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
               <TableCell className="hidden lg:table-cell">{t.billingMode === "diaria" ? "Diária" : "Por Hora"}</TableCell>
               <TableCell className="text-right whitespace-nowrap">
                 <Button variant="ghost" size="icon" aria-label={`Visualizar ${t.id}`} onClick={() => setPreview(t)}><Eye className="size-4" /></Button>
-                {onEdit && <><Button variant="ghost" size="icon" aria-label={`Editar ${t.id}`} onClick={() => onEdit(t)}><Pencil className="size-4" /></Button><Button variant="ghost" size="icon" aria-label={`Excluir ${t.id}`} onClick={() => { if (confirm(`Excluir ${t.id}?`)) del(t.id); }}><Trash2 className="size-4" /></Button></>}
+                {onEdit && <><Button variant="ghost" size="icon" aria-label={`Editar ${t.id}`} onClick={() => onEdit(t)}><Pencil className="size-4" /></Button><Button variant="ghost" size="icon" aria-label={`Excluir ${t.id}`} onClick={() => { if (!confirm(`Excluir ${t.id}?`)) return; del(t.id); void deleteAgendaItems([t.id]).catch((error) => toast.error("Chamado excluído aqui, mas não foi removido do painel do técnico: " + (error instanceof Error ? error.message : "verifique a conexão."))); }}><Trash2 className="size-4" /></Button></>}
               </TableCell>
             </TableRow>
           ))}

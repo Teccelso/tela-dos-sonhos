@@ -163,6 +163,16 @@ export async function fetchAssignedTechnicianTickets(technicianEmail: string, te
   }));
 }
 
+/**
+ * Remove da agenda (ticket_agenda_items) os chamados excluídos pelo administrador,
+ * para que o painel do técnico deixe de exibi-los na próxima atualização.
+ */
+export async function deleteAgendaItems(ticketRefs: string[]) {
+  if (!ticketRefs.length) return;
+  const refs = ticketRefs.map((ref) => `"${ref.replace(/"/g, "")}"`).map(encodeURIComponent).join(",");
+  await db("ticket_agenda_items", `?ticket_ref=in.(${refs})`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+}
+
 export async function signOut() {
   const session = readSession();
   if (session) { try { await request("/auth/v1/logout", { method: "POST" }, session.access_token); } catch { /* local logout must still complete */ } }

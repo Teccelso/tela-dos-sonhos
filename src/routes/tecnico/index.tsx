@@ -38,6 +38,12 @@ function TechnicianHome() {
       if (initial) setLoadingTickets(true);
       return fetchAssignedTechnicianTickets(session.technicianEmail ?? technician?.email ?? "", session.technicianId).then((items) => {
         if (!active) return;
+        // Chamado excluído pelo administrador some da agenda: remove da fila do técnico
+        // (só os que ainda não foram iniciados, para não perder atendimento em andamento).
+        const remoteIds = new Set(items.map((item) => item.id));
+        useStore.getState().tickets
+          .filter((ticket) => ticket.technicianId === session.technicianId && ticket.status === "aberto" && !remoteIds.has(ticket.id))
+          .forEach((ticket) => useStore.getState().deleteTicket(ticket.id));
         items.forEach((item) => {
           // Preserva o andamento já registrado (status, horários, assinaturas) e só atualiza os dados vindos da agenda.
           const current = useStore.getState().tickets.find((ticket) => ticket.id === item.id);
@@ -49,8 +55,12 @@ function TechnicianHome() {
     };
     void load(true);
     // Novos chamados atribuídos aparecem sem precisar recarregar a página.
-    const timer = window.setInterval(() => void load(false), 60_000);
-    return () => { active = false; window.clearInterval(timer); };
+    const timer = window.setInterval(() => void load(false), 15_000);
+    // Atualiza na hora quando o técnico volta para a aba ou reabre o app.
+    const onVisible = () => { if (document.visibilityState === "visible") void load(false); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => { active = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
   }, [session, upsertTicket]);
   const assigned = useMemo(() => tickets
     .filter((ticket) => ticket.technicianId === session?.technicianId)
