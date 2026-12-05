@@ -23,7 +23,7 @@ function Relatorios() {
 
   const companyOptions = useMemo(() => {
     const options = new Map<string, string>();
-    companies.forEach((company) => options.set(company.id, company.name));
+    companies.filter((company) => !company.parentId).forEach((company) => options.set(company.id, company.name));
     tickets.forEach((ticket) => {
       const key = ticket.companyId || ticket.companyName || ticket.client;
       const name = ticket.companyName || ticket.client;
