@@ -54,14 +54,22 @@ function Login() {
     try {
       await signIn(email.trim(), password);
       const verified = await getSession();
-      if (!verified || !(await isMaster(verified))) {
-        toast.error("Este usuário não possui acesso ao painel administrativo.");
+      if (!verified) throw new Error("Não foi possível validar a sessão. Entre novamente.");
+      if (await isMaster(verified)) {
+        login({ role: "adm" });
+        toast.success("Acesso autorizado.");
+        await navigate({ to: "/admin" });
         return;
       }
-      login({ role: "adm" });
-      toast.success("Acesso autorizado.");
-      await navigate({ to: "/admin" });
+      const technician = await getTechnicianAccess(verified);
+      if (!technician) throw new Error("Esta conta não está cadastrada como técnico. Verifique o e-mail ou fale com o administrador.");
+      upsertTechnician({ id: technician.id, name: technician.name, email: technician.email, phone: technician.phone });
+      login({ role: "tecnico", technicianId: technician.id, technicianName: technician.name, technicianEmail: technician.email });
+      toast.success("Acesso do técnico autorizado.");
+      await navigate({ to: "/tecnico" });
     } catch (error) {
+      await signOut();
+      login(null);
       toast.error(error instanceof Error ? error.message : "Não foi possível entrar.");
     } finally { setLoading(false); }
   }
