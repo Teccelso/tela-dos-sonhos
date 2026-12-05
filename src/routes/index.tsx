@@ -33,9 +33,10 @@ function Login() {
       <div className="absolute right-4 top-4"><ThemeToggle /></div>
       <div className="w-full max-w-4xl">
         <header className="mb-10 flex flex-col items-center gap-4 text-center">
-          <Logo />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Sistema de Gestão</h1>
-          <p className="max-w-xl text-sm text-muted-foreground sm:text-base">Acesse seu ambiente de trabalho e gerencie chamados e ordens de serviço.</p>
+          <div className="w-full max-w-2xl rounded-3xl border border-border/70 bg-white px-6 py-7 shadow-sm sm:px-10 sm:py-9">
+            <Logo />
+          </div>
+          <p className="max-w-xl text-sm text-muted-foreground sm:text-base">Acesse seu ambiente de trabalho e gerencie chamados e ordens de serviço com a Link Innova.</p>
         </header>
         <section className="grid gap-5 sm:grid-cols-2">
           <div className="flex flex-col rounded-2xl border bg-card p-7 shadow-sm">
