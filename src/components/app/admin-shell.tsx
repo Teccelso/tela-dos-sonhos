@@ -20,6 +20,7 @@ const items = [
 function Nav() {
   const { state } = useSidebar();
   const path = useRouterState({ select: (r) => r.location.pathname });
+  const hash = useRouterState({ select: (r) => r.location.hash });
   const login = useStore((s) => s.login);
   const navigate = useNavigate();
   const collapsed = state === "collapsed";
@@ -28,7 +29,7 @@ function Nav() {
       <SidebarHeader className="px-3 py-4"><Logo compact={collapsed} /></SidebarHeader>
       <SidebarContent>
         <SidebarGroup><SidebarGroupContent><SidebarMenu>
-          {items.map((i) => <SidebarMenuItem key={i.url}><SidebarMenuButton asChild isActive={i.hash ? path === i.url : path === i.url || (i.url !== "/admin" && path.startsWith(i.url))} tooltip={i.title}><Link to={i.url} hash={i.hash}><i.icon className="size-4" /><span>{i.title}</span></Link></SidebarMenuButton></SidebarMenuItem>)}
+          {items.map((i) => <SidebarMenuItem key={i.url}><SidebarMenuButton asChild isActive={i.hash ? path === i.url && hash.replace(/^#/, "") === i.hash : path === i.url || (i.url !== "/admin" && path.startsWith(i.url))} tooltip={i.title}><Link to={i.url} hash={i.hash}><i.icon className="size-4" /><span>{i.title}</span></Link></SidebarMenuButton></SidebarMenuItem>)}
         </SidebarMenu></SidebarGroupContent></SidebarGroup>
       </SidebarContent>
       <SidebarFooter><SidebarMenu><SidebarMenuItem><SidebarMenuButton tooltip="Sair" onClick={() => { login(null); void navigate({ to: "/" }); }}><LogOut className="size-4" /><span>Sair</span></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarFooter>
