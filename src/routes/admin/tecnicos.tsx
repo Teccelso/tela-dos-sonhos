@@ -43,7 +43,7 @@ function Tecnicos() {
     });
     return () => { active = false; };
   }, [replaceTechnicians]);
-  const filtered = useMemo(() => technicians.filter((t) => (t.name + " " + (t.email ?? "") + " " + t.phone + " " + t.id).toLowerCase().includes(query.toLowerCase())), [technicians, query]);
+  const filtered = useMemo(() => technicians.filter((t) => (t.name + " " + (t.email ?? "") + " " + t.phone).toLowerCase().includes(query.toLowerCase())), [technicians, query]);
 
   const startNew = () => { setEditing(null); setName(""); setEmail(""); setPhone(""); setPassword(""); setConfirmPassword(""); setOpen(true); };
   const startEdit = (t: Technician) => { setEditing(t); setName(t.name); setEmail(t.email ?? ""); setPhone(t.phone); setPassword(""); setConfirmPassword(""); setOpen(true); };
@@ -128,7 +128,7 @@ function Tecnicos() {
             return <article key={tech.id} className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
               <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3"><div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-sm font-bold text-primary">{tech.name.split(/\s+/).slice(0,2).map((part) => part[0]).join("").toUpperCase()}</div>
-                  <div className="min-w-0"><h3 className="break-words font-semibold">{tech.name}</h3><p className="mt-1 break-all text-sm text-muted-foreground">{tech.email || "E-mail não informado"}</p><p className="mt-1 text-xs text-muted-foreground">{tech.phone || "Telefone não informado"}</p><p className="mt-2 break-all text-[11px] text-muted-foreground">ID: {tech.id}</p></div></div>
+                  <div className="min-w-0"><h3 className="break-words font-semibold">{tech.name}</h3><p className="mt-1 break-all text-sm text-muted-foreground">{tech.email || "E-mail não informado"}</p><p className="mt-1 text-xs text-muted-foreground">{tech.phone || "Telefone não informado"}</p></div></div>
                 <div className="flex shrink-0 gap-2 self-end sm:self-start"><Button size="sm" onClick={() => openSchedule(tech)} disabled={!tech.email}><CalendarPlus className="mr-1.5 size-4"/>Agendar</Button><Button size="icon" variant="outline" aria-label="Editar técnico" onClick={() => startEdit(tech)}><Pencil className="size-4"/></Button><Button size="icon" variant="outline" aria-label="Excluir técnico" onClick={() => deleteTech(tech)}><Trash2 className="size-4 text-destructive"/></Button></div>
               </div>
               <div className="grid grid-cols-3 gap-2 border-y bg-muted/20 p-3 sm:gap-3 sm:px-5">
