@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { mapsUrl } from "@/lib/billing";
-import { fetchAssignedTechnicianTickets, saveLinkTicket } from "@/lib/supabase";
+import { deleteAgendaItems, fetchAssignedTechnicianTickets, saveLinkTicket } from "@/lib/supabase";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
 import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
 
@@ -84,7 +84,7 @@ function TechnicianHome() {
     if (ticket.status === "aberto" || ticket.status === "agendamento") {
       const updated = { ...ticket, status: "deslocamento" as const, startTravelAt: now };
       updateTicket(ticket.id, updated);
-      void saveLinkTicket(updated).catch((error) => toast.error("Status atualizado neste aparelho, mas não sincronizou: " + (error instanceof Error ? error.message : "verifique a conexão.")));
+      void saveLinkTicket(updated).then(() => deleteAgendaItems([updated.id])).catch((error) => toast.error("Status atualizado neste aparelho, mas não sincronizou ou não saiu da agenda: " + (error instanceof Error ? error.message : "verifique a conexão.")));
       toast.success("Deslocamento iniciado. O administrador já pode acompanhar o status.");
     } else if (ticket.status === "deslocamento") {
       const updated = { ...ticket, status: "atendimento" as const, arrivedAt: now, hoursAuto: true };
@@ -145,7 +145,7 @@ function TechnicianHome() {
       <TicketCloseDialog ticket={closingTicket} technicianName={technician.name} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data) => {
         const completedTicket: Ticket = { ...ticket, ...data, status: "finalizado", finishedAt: new Date().toISOString(), hoursAuto: true };
         updateTicket(ticket.id, completedTicket);
-        void saveLinkTicket(completedTicket).catch((error) => toast.error("Chamado finalizado neste aparelho, mas não sincronizou: " + (error instanceof Error ? error.message : "verifique a conexão.")));
+        void saveLinkTicket(completedTicket).then(() => deleteAgendaItems([completedTicket.id])).catch((error) => toast.error("Chamado finalizado neste aparelho, mas não sincronizou ou não saiu da agenda: " + (error instanceof Error ? error.message : "verifique a conexão.")));
         setClosingTicket(null);
         setPreviewTicket(completedTicket);
         toast.success("Atendimento finalizado. Confira a prévia e gere o PDF do chamado.");
