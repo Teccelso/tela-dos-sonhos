@@ -1,62 +1,57 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { HardHat, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { useStore } from "@/lib/store";
+import { getSession, isMaster, signIn } from "@/lib/supabase";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Entrar — Link Innova" },
-      { name: "description", content: "Acesse o sistema de gestão Link Innova." },
-      { property: "og:title", content: "Entrar — Link Innova" },
-      { property: "og:description", content: "Acesse o sistema de gestão Link Innova." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Entrar — TecOS" }, { name: "description", content: "Acesse o TecOS." }] }),
   component: Login,
 });
 
 function Login() {
-  const techs = useStore((s) => s.technicians);
   const login = useStore((s) => s.login);
   const navigate = useNavigate();
-  const [tech, setTech] = useState("t1");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!email.trim() || !password) { toast.error("Informe e-mail e senha."); return; }
+    setLoading(true);
+    try {
+      const session = await signIn(email.trim(), password);
+      const verified = await getSession();
+      if (!verified || !(await isMaster(verified))) {
+        toast.error("Este usuário não possui acesso ao painel Master.");
+        return;
+      }
+      login({ role: "adm" });
+      toast.success("Acesso autorizado.");
+      await navigate({ to: "/admin" });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível entrar.");
+    } finally { setLoading(false); }
+  }
 
   return (
     <main className="relative grid min-h-screen place-items-center overflow-hidden bg-background px-4 py-12">
       <div className="absolute right-4 top-4"><ThemeToggle /></div>
-      <div className="w-full max-w-4xl">
-        <header className="mb-10 flex flex-col items-center gap-4 text-center">
-          <p className="max-w-xl text-sm text-muted-foreground sm:text-base">Acesse seu ambiente de trabalho e gerencie chamados e ordens de serviço com a Link Innova.</p>
-        </header>
-        <section className="grid gap-5 sm:grid-cols-2">
-          <div className="flex flex-col rounded-2xl border bg-card p-7 shadow-sm">
-            <ShieldCheck className="mb-4 size-9 text-primary" />
-            <h2 className="text-lg font-semibold">Administrador</h2>
-            <p className="mb-6 mt-1 flex-1 text-sm text-muted-foreground">Dashboard, chamados, tabela de preços, fechamento e relatórios.</p>
-            <Button className="h-11" onClick={() => { login({ role: "adm" }); void navigate({ to: "/admin" }); }}>Entrar como ADM</Button>
-          </div>
-          <div className="flex flex-col rounded-2xl border bg-card p-7 shadow-sm">
-            <HardHat className="mb-4 size-9 text-primary" />
-            <h2 className="text-lg font-semibold">Técnico de Campo</h2>
-            <p className="mb-4 mt-1 text-sm text-muted-foreground">Acesse os chamados atribuídos e registre seus atendimentos.</p>
-            <div className="mb-4 flex-1 space-y-1.5">
-              <Label>Técnico</Label>
-              <Select value={tech} onValueChange={setTech}>
-                <SelectTrigger aria-label="Técnico"><SelectValue /></SelectTrigger>
-                <SelectContent>{techs.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <Button className="h-11" variant="secondary" onClick={() => { login({ role: "tecnico", technicianId: tech }); void navigate({ to: "/tecnico" }); }}>Entrar como Técnico</Button>
-          </div>
-        </section>
-        <p className="mt-8 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Link Innova. Todos os direitos reservados.</p>
-      </div>
+      <form onSubmit={handleLogin} className="w-full max-w-md rounded-2xl border bg-card p-7 shadow-sm">
+        <div className="mb-6 flex items-center gap-3"><ShieldCheck className="size-9 text-primary" /><div><h1 className="text-2xl font-bold">TecOS</h1><p className="text-sm text-muted-foreground">Painel administrativo</p></div></div>
+        <div className="space-y-4">
+          <div className="space-y-1.5"><Label htmlFor="email">E-mail</Label><Input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" required /></div>
+          <div className="space-y-1.5"><Label htmlFor="password">Senha</Label><Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
+          <Button type="submit" className="h-11 w-full" disabled={loading}>{loading ? "Validando acesso..." : "Entrar no TecOS"}</Button>
+        </div>
+        <p className="mt-5 text-center text-xs text-muted-foreground">Acesso protegido por autenticação e permissões do Supabase.</p>
+      </form>
     </main>
   );
 }
