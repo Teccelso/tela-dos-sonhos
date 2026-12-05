@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { db, getSession, isMaster } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
+import { AdminShell } from "@/components/app/admin-shell";
 
 export const Route = createFileRoute("/ajuda")({ component: HelpPage });
 type Contacts = { id: boolean; phone: string; email: string; whatsapp: string };
@@ -42,7 +43,7 @@ function HelpPage() {
   const phone = contacts.phone.replace(/\D/g, "");
   const whatsapp = contacts.whatsapp.replace(/\D/g, "");
   if (!session) return <div className="p-8 text-center">Faça login para acessar a ajuda.</div>;
-  return <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6"><div><p className="text-sm text-muted-foreground">Central de atendimento</p><h1 className="text-2xl font-bold">Ajuda e suporte</h1><p className="text-sm text-muted-foreground">Os contatos configurados aqui ficam disponíveis para administradores e técnicos.</p></div>
+  const content = <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6"><div><p className="text-sm text-muted-foreground">Central de atendimento</p><h1 className="text-2xl font-bold">Ajuda e suporte</h1><p className="text-sm text-muted-foreground">Os contatos configurados aqui ficam disponíveis para administradores e técnicos.</p></div>
     <Card><CardHeader><CardTitle className="flex items-center gap-2"><Headset className="size-5"/>Fale com o suporte</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-3">
       <a className="flex items-center gap-3 rounded-xl border p-4 hover:bg-muted/50" href={phone ? "tel:" + phone : undefined}><Phone className="size-5 text-primary"/><span><span className="block text-xs text-muted-foreground">Telefone</span><strong>{contacts.phone || "Não configurado"}</strong></span></a>
       <a className="flex items-center gap-3 rounded-xl border p-4 hover:bg-muted/50" href={contacts.email ? "mailto:" + contacts.email : undefined}><Mail className="size-5 text-primary"/><span><span className="block text-xs text-muted-foreground">E-mail</span><strong className="break-all">{contacts.email || "Não configurado"}</strong></span></a>
@@ -52,4 +53,5 @@ function HelpPage() {
     {!canEdit && <p className="text-xs text-muted-foreground">Os contatos são gerenciados pelo administrador.</p>}
     <div className="flex justify-end"><Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 size-4"/>Atualizar contatos</Button></div>
   </main>;
+  return session?.role === "adm" ? <AdminShell title="Ajuda e suporte">{content}</AdminShell> : content;
 }
