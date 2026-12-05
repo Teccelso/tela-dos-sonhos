@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { CheckCircle2, ClipboardList, DollarSign, Timer } from "lucide-react";
 import { AdminShell } from "@/components/app/admin-shell";
+import { CompaniesPage } from "@/components/app/companies-page";
 import { TicketTable } from "@/components/app/ticket-table";
 import { pageHead } from "@/components/app/meta";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,8 @@ import { useStore } from "@/lib/store";
 export const Route = createFileRoute("/admin/")({ head: pageHead("Dashboard", "Visão geral de chamados e cobranças."), component: Dashboard });
 
 function Dashboard() {
+  const hash = useRouterState({ select: (r) => r.location.hash });
+  if (hash === "#empresas") return <CompaniesPage />;
   const tickets = useStore((s) => s.tickets);
   const pricing = useStore((s) => s.pricing);
   const now = new Date();
