@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
-import { mapsUrl } from "@/lib/billing";\nimport { fetchAssignedTechnicianTickets } from "@/lib/supabase";
+import { mapsUrl } from "@/lib/billing";
+import { fetchAssignedTechnicianTickets } from "@/lib/supabase";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
 import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
 
@@ -21,12 +22,26 @@ function TechnicianHome() {
   const session = useStore((s) => s.session);
   const technicians = useStore((s) => s.technicians);
   const tickets = useStore((s) => s.tickets);
-  const updateTicket = useStore((s) => s.updateTicket);\n  const upsertTicket = useStore((s) => s.upsertTicket);
+  const updateTicket = useStore((s) => s.updateTicket);
+  const upsertTicket = useStore((s) => s.upsertTicket);
   const login = useStore((s) => s.login);
-  const [filter, setFilter] = useState<Filter>("todos");\n  const [loadingTickets, setLoadingTickets] = useState(true);
+  const [filter, setFilter] = useState<Filter>("todos");
+  const [loadingTickets, setLoadingTickets] = useState(true);
   const [closingTicket, setClosingTicket] = useState<Ticket | null>(null);
   const [previewTicket, setPreviewTicket] = useState<Ticket | null>(null);
-  const technician = session?.role === "tecnico" ? (technicians.find((t) => t.id === session.technicianId) ?? { id: session.technicianId, name: session.technicianName ?? "Técnico", email: session.technicianEmail, phone: "" }) : undefined;\n\n  useEffect(() => {\n    if (session?.role !== "tecnico") return;\n    let active = true;\n    setLoadingTickets(true);\n    void fetchAssignedTechnicianTickets(session.technicianId).then((items) => {\n      if (active) items.forEach(upsertTicket);\n    }).catch((error) => {\n      if (active) toast.error(error instanceof Error ? error.message : "Não foi possível carregar sua fila.");\n    }).finally(() => { if (active) setLoadingTickets(false); });\n    return () => { active = false; };\n  }, [session, upsertTicket]);
+  const technician = session?.role === "tecnico" ? (technicians.find((t) => t.id === session.technicianId) ?? { id: session.technicianId, name: session.technicianName ?? "Técnico", email: session.technicianEmail, phone: "" }) : undefined;
+
+  useEffect(() => {
+    if (session?.role !== "tecnico") return;
+    let active = true;
+    setLoadingTickets(true);
+    void fetchAssignedTechnicianTickets(session.technicianId).then((items) => {
+      if (active) items.forEach(upsertTicket);
+    }).catch((error) => {
+      if (active) toast.error(error instanceof Error ? error.message : "Não foi possível carregar sua fila.");
+    }).finally(() => { if (active) setLoadingTickets(false); });
+    return () => { active = false; };
+  }, [session, upsertTicket]);
   const assigned = useMemo(() => tickets
     .filter((ticket) => ticket.technicianId === session?.technicianId)
     .filter((ticket) => filter === "todos"
