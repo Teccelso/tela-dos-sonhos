@@ -69,19 +69,19 @@ function TechnicianHome() {
   const assigned = useMemo(() => tickets
     .filter((ticket) => ticket.technicianId === session?.technicianId)
     .filter((ticket) => filter === "todos"
-      || (filter === "pendentes" && ticket.status === "aberto")
+      || (filter === "pendentes" && (ticket.status === "aberto" || ticket.status === "agendamento"))
       || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento"))
       || (filter === "concluidos" && (ticket.status === "finalizado" || ticket.status === "aprovacao")))
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, session, filter]);
 
   const mine = tickets.filter((ticket) => ticket.technicianId === session?.technicianId);
-  const pending = mine.filter((ticket) => ticket.status === "aberto").length;
+  const pending = mine.filter((ticket) => ticket.status === "aberto" || ticket.status === "agendamento").length;
   const active = mine.filter((ticket) => ticket.status === "deslocamento" || ticket.status === "atendimento").length;
   const done = mine.filter((ticket) => ticket.status === "finalizado" || ticket.status === "aprovacao").length;
 
   const advance = (ticket: Ticket) => {
     const now = new Date().toISOString();
-    if (ticket.status === "aberto") {
+    if (ticket.status === "aberto" || ticket.status === "agendamento") {
       const updated = { ...ticket, status: "deslocamento" as const, startTravelAt: now };
       updateTicket(ticket.id, updated);
       void saveLinkTicket(updated).catch((error) => toast.error("Status atualizado neste aparelho, mas não sincronizou: " + (error instanceof Error ? error.message : "verifique a conexão.")));
@@ -96,8 +96,8 @@ function TechnicianHome() {
     }
   };
 
-  const actionLabel = (status: Ticket["status"]) => status === "aberto" ? "Iniciar deslocamento" : status === "deslocamento" ? "Cheguei ao local" : status === "atendimento" ? "Finalizar chamado" : "";
-  const actionIcon = (status: Ticket["status"]) => status === "aberto" ? Navigation : status === "deslocamento" ? Play : CheckCircle2;
+  const actionLabel = (status: Ticket["status"]) => status === "aberto" || status === "agendamento" ? "Iniciar deslocamento" : status === "deslocamento" ? "Cheguei ao local" : status === "atendimento" ? "Finalizar chamado" : "";
+  const actionIcon = (status: Ticket["status"]) => status === "aberto" || status === "agendamento" ? Navigation : status === "deslocamento" ? Play : CheckCircle2;
 
   if (!technician) return <div className="mx-auto max-w-xl rounded-2xl border bg-card p-8 text-center"><h1 className="text-xl font-semibold">Técnico não encontrado</h1><p className="mt-2 text-sm text-muted-foreground">Peça ao administrador para verificar seu cadastro.</p><Button className="mt-5" variant="outline" onClick={() => { login(null); window.location.href = "/"; }}>Voltar ao login</Button></div>;
 
@@ -118,7 +118,7 @@ function TechnicianHome() {
         </div>
         {loadingTickets ? <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Carregando seus chamados...</CardContent></Card> : assigned.length === 0 ? <Card><CardContent className="grid place-items-center py-12 text-center"><CheckCircle2 className="size-10 text-muted-foreground" /><p className="mt-3 font-medium">Nenhum chamado nesta lista</p><p className="mt-1 text-sm text-muted-foreground">Quando um chamado for atribuído a você, ele aparecerá aqui.</p></CardContent></Card> : <div className="grid gap-4 xl:grid-cols-2">{assigned.map((ticket) => {
           const ActionIcon = actionIcon(ticket.status);
-          const canAdvance = ticket.status === "aberto" || ticket.status === "deslocamento" || ticket.status === "atendimento";
+          const canAdvance = ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento";
           return <Card key={ticket.id} className="overflow-hidden">
             <CardHeader className="space-y-3 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold text-primary">{ticket.id}</span><div className="flex flex-wrap gap-2"><Badge variant={ticket.priority === "critica" || ticket.priority === "alta" ? "destructive" : "secondary"}>{PRIORITY_LABEL[ticket.priority]}</Badge><Badge variant="outline">{STATUS_LABEL[ticket.status]}</Badge></div></div>
