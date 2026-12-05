@@ -116,7 +116,7 @@ export function CompaniesPage() {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {!nested && companies.some((item) => item.parentId === company.id) && <Button size="icon" variant="outline" className="size-9 rounded-lg" aria-label={collapsed[company.id] ? "Mostrar subempresas" : "Ocultar subempresas"} aria-expanded={!collapsed[company.id]} title={collapsed[company.id] ? "Mostrar subempresas" : "Ocultar subempresas"} onClick={() => setCollapsed((current) => ({ ...current, [company.id]: !current[company.id] }))}><ChevronDown className={`size-4 transition-transform duration-200 ${collapsed[company.id] ? "-rotate-90" : "rotate-0"}`} /></Button>}
+          {!nested && companies.some((item) => item.parentId === company.id) && <Button size="icon" variant="outline" className="size-9 rounded-lg" aria-label={collapsed[company.id] !== false ? "Mostrar subempresas" : "Ocultar subempresas"} aria-expanded={collapsed[company.id] === false} title={collapsed[company.id] !== false ? "Mostrar subempresas" : "Ocultar subempresas"} onClick={() => setCollapsed((current) => ({ ...current, [company.id]: !(current[company.id] ?? true) }))}><ChevronDown className={`size-4 transition-transform duration-200 ${collapsed[company.id] !== false ? "-rotate-90" : "rotate-0"}`} /></Button>}
           {!nested && <Button size="sm" variant="outline" className="rounded-lg" onClick={() => startNew(company.id)}><GitBranch className="mr-1.5 size-4" /> Adicionar subempresa</Button>}
           <Button size="icon" variant="ghost" className="rounded-lg" aria-label="Editar empresa" onClick={() => startEdit(company)}><Pencil className="size-4" /></Button>
           <Button size="icon" variant="ghost" className="rounded-lg hover:bg-destructive/10" aria-label="Excluir empresa" onClick={() => remove(company)}><Trash2 className="size-4 text-destructive" /></Button>
@@ -152,7 +152,7 @@ export function CompaniesPage() {
       </div>}
       {loading && <p className="mb-3 text-sm text-muted-foreground">Carregando empresas do Supabase...</p>}
       <div className="space-y-3">
-        {parents.map((parent) => <div key={parent.id} className="space-y-2"><CompanyCard company={parent} />{!collapsed[parent.id] && subsidiaries(parent.id).map((child) => <CompanyCard key={child.id} company={child} nested />)}</div>)}
+        {parents.map((parent) => <div key={parent.id} className="space-y-2"><CompanyCard company={parent} />{collapsed[parent.id] === false && subsidiaries(parent.id).map((child) => <CompanyCard key={child.id} company={child} nested />)}</div>)}
         {filtered.filter((c) => c.parentId && !companies.some((p) => p.id === c.parentId)).map((c) => <CompanyCard key={c.id} company={c} nested />)}
         {filtered.length === 0 && <div className="rounded-xl border border-dashed p-10 text-center"><Building2 className="mx-auto size-9 text-muted-foreground" /><h3 className="mt-3 font-semibold">Nenhuma empresa encontrada</h3><p className="mt-1 text-sm text-muted-foreground">Cadastre uma empresa principal e depois adicione suas unidades ou filiais.</p></div>}
       </div>
