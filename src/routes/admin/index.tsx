@@ -1,5 +1,7 @@
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import { BellRing, CalendarClock, CheckCircle2, ClipboardList, DollarSign, Timer } from "lucide-react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AdminShell } from "@/components/app/admin-shell";
 import { CompaniesPage } from "@/components/app/companies-page";
 import { TicketTable } from "@/components/app/ticket-table";
@@ -15,7 +17,24 @@ function Dashboard() {
   if (hash.replace(/^#/, "") === "empresas") return <CompaniesPage />;
   const tickets = useStore((s) => s.tickets);
   const pricing = useStore((s) => s.pricing);
+  const [chartType, setChartType] = useState<"bar" | "line" | "area" | "pie">("bar");
+  const [chartMetric, setChartMetric] = useState<"tickets" | "revenue">("tickets");
   const now = new Date();
+  const chartData = useMemo(() => Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+    const monthTickets = tickets.filter((ticket) => {
+      const created = ticket.createdAt ? new Date(ticket.createdAt) : null;
+      return created && !Number.isNaN(created.getTime()) && created.getMonth() === date.getMonth() && created.getFullYear() === date.getFullYear();
+    });
+    return { month: date.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""), tickets: monthTickets.length, revenue: monthTickets.reduce((sum, ticket) => sum + totals(ticket, pricing).total, 0) };
+  }), [tickets, pricing, now.getMonth(), now.getFullYear()]);
+  const statusData = useMemo(() => [
+    { name: "Abertos", value: tickets.filter((ticket) => ticket.status === "aberto").length },
+    { name: "Agendados", value: tickets.filter((ticket) => ticket.status === "agendamento").length },
+    { name: "Em andamento", value: tickets.filter((ticket) => ["deslocamento", "atendimento", "aprovacao"].includes(ticket.status)).length },
+    { name: "Finalizados", value: tickets.filter((ticket) => ticket.status === "finalizado").length },
+  ].filter((item) => item.value > 0), [tickets]);
+  const chartColors = ["hsl(var(--primary))", "#16a34a", "#f59e0b", "#64748b"];
   const scheduledTickets = tickets.filter((ticket) => ticket.status === "agendamento").sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
   const upcomingTickets = scheduledTickets.filter((ticket) => new Date(ticket.scheduledAt).getTime() >= now.getTime());
   const overdueTickets = scheduledTickets.filter((ticket) => new Date(ticket.scheduledAt).getTime() < now.getTime());
@@ -40,6 +59,27 @@ function Dashboard() {
           </div>
         ))}
       </div>
+      <section className="mt-6 rounded-xl border bg-card p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="font-semibold">Gráficos do dashboard</h2><p className="text-sm text-muted-foreground">Acompanhe a evolução dos chamados e dos valores registrados nos últimos seis meses.</p></div>
+          <div className="flex flex-wrap gap-2">
+            <label className="sr-only" htmlFor="dashboard-chart-metric">Indicador do gráfico</label>
+            <select id="dashboard-chart-metric" className="h-9 rounded-md border border-input bg-background px-3 text-sm" value={chartMetric} onChange={(event) => setChartMetric(event.target.value as "tickets" | "revenue")}><option value="tickets">Quantidade de chamados</option><option value="revenue">Valor dos chamados</option></select>
+            <label className="sr-only" htmlFor="dashboard-chart-type">Tipo de gráfico</label>
+            <select id="dashboard-chart-type" className="h-9 rounded-md border border-input bg-background px-3 text-sm" value={chartType} onChange={(event) => setChartType(event.target.value as typeof chartType)}><option value="bar">Colunas</option><option value="line">Linhas</option><option value="area">Área</option><option value="pie">Pizza</option></select>
+          </div>
+        </div>
+        <div className="h-[300px] w-full">
+          {chartType === "pie" ? (
+            statusData.length > 0 ? <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="48%" outerRadius={100} label={({ name, value }) => name + ": " + value}>{statusData.map((entry, index) => <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />)}</Pie><Tooltip formatter={(value) => [value, "Chamados"]} /><Legend /></PieChart></ResponsiveContainer> : <div className="grid h-full place-items-center text-sm text-muted-foreground">Ainda não há chamados para exibir.</div>
+          ) : <ResponsiveContainer width="100%" height="100%">
+            {chartType === "bar" ? <BarChart data={chartData} margin={{ top: 12, right: 12, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} /><Tooltip formatter={(value) => chartMetric === "revenue" ? brl(Number(value)) : [value, "Chamados"]} /><Bar dataKey={chartMetric} name={chartMetric === "revenue" ? "Valor" : "Chamados"} fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} /></BarChart>
+              : chartType === "line" ? <LineChart data={chartData} margin={{ top: 12, right: 12, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} /><Tooltip formatter={(value) => chartMetric === "revenue" ? brl(Number(value)) : [value, "Chamados"]} /><Line type="monotone" dataKey={chartMetric} name={chartMetric === "revenue" ? "Valor" : "Chamados"} stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4 }} /></LineChart>
+              : <AreaChart data={chartData} margin={{ top: 12, right: 12, left: 4, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" tickLine={false} /><YAxis tickLine={false} axisLine={false} allowDecimals={false} /><Tooltip formatter={(value) => chartMetric === "revenue" ? brl(Number(value)) : [value, "Chamados"]} /><Area type="monotone" dataKey={chartMetric} name={chartMetric === "revenue" ? "Valor" : "Chamados"} stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.18)" strokeWidth={2} /></AreaChart>}
+          </ResponsiveContainer>}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">{chartType === "pie" ? "Distribuição atual dos chamados por status." : "Comparativo mensal dos últimos seis meses, com base na data de criação dos chamados."}</p>
+      </section>
       <section className="mt-6 rounded-xl border bg-card p-4 sm:p-5" aria-label="Notificações de agendamento">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
