@@ -17,6 +17,7 @@ import { Route as AdminChamadosRouteImport } from './routes/admin/chamados'
 import { Route as AdminPrecosRouteImport } from './routes/admin/precos'
 import { Route as AdminRelatoriosRouteImport } from './routes/admin/relatorios'
 import { Route as AdminTecnicosRouteImport } from './routes/admin/tecnicos'
+import { Route as AdminMateriaisRouteImport } from './routes/admin/materiais'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,11 @@ const AdminTecnicosRoute = AdminTecnicosRouteImport.update({
   path: '/tecnicos',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminMateriaisRoute = AdminMateriaisRouteImport.update({
+  id: '/materiais',
+  path: '/materiais',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -67,6 +73,7 @@ export interface FileRoutesByFullPath {
   '/admin/precos': typeof AdminPrecosRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin/tecnicos': typeof AdminTecnicosRoute
+  '/admin/materiais': typeof AdminMateriaisRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -98,6 +105,7 @@ export interface FileRouteTypes {
     | '/admin/precos'
     | '/admin/relatorios'
     | '/admin/tecnicos'
+    | '/admin/materiais'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -107,6 +115,7 @@ export interface FileRouteTypes {
     | '/admin/precos'
     | '/admin/relatorios'
     | '/admin/tecnicos'
+    | '/admin/materiais'
     | '/admin'
   id:
     | '__root__'
@@ -184,6 +193,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTecnicosRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/materiais': {
+      id: '/admin/materiais'
+      path: '/materiais'
+      fullPath: '/admin/materiais'
+      preLoaderRoute: typeof AdminMateriaisRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
   }
 }
 
@@ -192,6 +208,7 @@ interface AdminRouteRouteChildren {
   AdminPrecosRoute: typeof AdminPrecosRoute
   AdminRelatoriosRoute: typeof AdminRelatoriosRoute
   AdminTecnicosRoute: typeof AdminTecnicosRoute
+  AdminMateriaisRoute: typeof AdminMateriaisRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -200,6 +217,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminPrecosRoute: AdminPrecosRoute,
   AdminRelatoriosRoute: AdminRelatoriosRoute,
   AdminTecnicosRoute: AdminTecnicosRoute,
+  AdminMateriaisRoute: AdminMateriaisRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
