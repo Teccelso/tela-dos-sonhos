@@ -30,9 +30,12 @@ export function priceItemTotal(item: { qty: number; unit: number; additionalHour
 
 export function totals(t: Ticket, p: Pricing, now = new Date()) {
   const qty = t.billingMode === "diaria" ? t.days : effectiveHours(t, now);
-  const labor = laborCost(t.billingMode, qty, p);
+  const priceItems = t.priceItems ?? [];
+  // Quando o chamado usa preços da tabela, o valor da tabela já é a cobrança do serviço:
+  // não soma a mão de obra (hora mínima / diária) por cima, senão o preço fixo sai maior que o cadastrado.
+  const labor = priceItems.length > 0 ? 0 : laborCost(t.billingMode, qty, p);
   const materials = t.materials.reduce((s, m) => s + m.qty * m.unit, 0);
-  const services = (t.priceItems ?? []).reduce((s, item) => s + priceItemTotal(item), 0);
+  const services = priceItems.reduce((s, item) => s + priceItemTotal(item), 0);
   const tolls = t.tolls.reduce((s, e) => s + e.value, 0);
   const parkings = t.parkings.reduce((s, e) => s + e.value, 0);
   return { qty, labor, materials, services, tolls, parkings, total: labor + materials + services + tolls + parkings };
