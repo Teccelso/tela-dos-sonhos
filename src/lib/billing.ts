@@ -27,9 +27,10 @@ export function totals(t: Ticket, p: Pricing, now = new Date()) {
   const qty = t.billingMode === "diaria" ? t.days : effectiveHours(t, now);
   const labor = laborCost(t.billingMode, qty, p);
   const materials = t.materials.reduce((s, m) => s + m.qty * m.unit, 0);
+  const services = (t.priceItems ?? []).reduce((s, item) => s + item.qty * item.unit, 0);
   const tolls = t.tolls.reduce((s, e) => s + e.value, 0);
   const parkings = t.parkings.reduce((s, e) => s + e.value, 0);
-  return { qty, labor, materials, tolls, parkings, total: labor + materials + tolls + parkings };
+  return { qty, labor, materials, services, tolls, parkings, total: labor + materials + services + tolls + parkings };
 }
 
 export function mapsUrl(t: Pick<Ticket, "address" | "lat" | "lng">) {
