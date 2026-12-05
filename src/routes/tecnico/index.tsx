@@ -115,9 +115,11 @@ function TechnicianHome() {
       </section>
       <TicketPreviewDialog ticket={previewTicket} onClose={() => setPreviewTicket(null)} />
       <TicketCloseDialog ticket={closingTicket} technicianName={technician.name} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data) => {
-        updateTicket(ticket.id, { status: "finalizado", finishedAt: new Date().toISOString(), hoursAuto: true, ...data });
+        const completedTicket: Ticket = { ...ticket, ...data, status: "finalizado", finishedAt: new Date().toISOString(), hoursAuto: true };
+        updateTicket(ticket.id, completedTicket);
         setClosingTicket(null);
-        toast.success("Formulário salvo, despesas registradas e assinaturas capturadas.");
+        setPreviewTicket(completedTicket);
+        toast.success("Atendimento finalizado. Confira a prévia e gere o PDF do chamado.");
       }} />
     </div>
   );
