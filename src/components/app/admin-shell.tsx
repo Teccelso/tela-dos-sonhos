@@ -42,6 +42,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/95 px-3 backdrop-blur sm:px-6">
             <SidebarTrigger />
+            <Logo compact />
             <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight sm:text-lg">{title}</h1>
             {actions}
             <ThemeToggle />
