@@ -20,9 +20,9 @@ const schema = z.object({
   description: z.string().trim().min(1, "Descreva o problema").max(1000),
 });
 
-type Form = { client: string; contact: string; phone: string; address: string; lat: string; lng: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"] };
+type Form = { client: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"] };
 
-const empty = (techId: string): Form => ({ client: "", contact: "", phone: "", address: "", lat: "", lng: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora" });
+const empty = (techId: string): Form => ({ client: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora" });
 
 export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; onOpenChange: (o: boolean) => void; ticket?: Ticket | undefined }) {
   const techs = useStore((s) => s.technicians);
@@ -42,7 +42,7 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
 
   useEffect(() => {
     if (!open) return;
-    setF(ticket ? { ...ticket, lat: ticket.lat?.toString() ?? "", lng: ticket.lng?.toString() ?? "" } : empty(techs[0]?.id ?? ""));
+    setF(ticket ? { ...ticket } : empty(techs[0]?.id ?? ""));
     setTicketMaterials(ticket?.materials ?? []);
     setTicketPriceItems(ticket?.priceItems ?? []);
     setSelectedPriceTableId(priceTables.find((table) => table.name === ticket?.priceTableName)?.id ?? "");
@@ -57,14 +57,9 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
   const save = () => {
     const r = schema.safeParse(f);
     if (!r.success) { toast.error(r.error.issues[0]?.message ?? "Dados inválidos"); return; }
-    const lat = f.lat ? Number(f.lat) : undefined;
-    const lng = f.lng ? Number(f.lng) : undefined;
     const now = new Date().toISOString();
     const base: Ticket = ticket ?? { id: nextTicketId(tickets), days: 1, hours: 0, hoursAuto: false, scheduledAt: now, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
-    const { lat: _a, lng: _b, ...rest } = base;
-    const next: Ticket = { ...rest, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode };
-    if (lat != null && !Number.isNaN(lat)) next.lat = lat;
-    if (lng != null && !Number.isNaN(lng)) next.lng = lng;
+    const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode };
     next.materials = ticketMaterials;
     next.priceItems = ticketPriceItems;
     const selectedPriceTable = priceTables.find((table) => table.id === selectedPriceTableId);
@@ -90,8 +85,6 @@ export function TicketDialog({ open, onOpenChange, ticket }: { open: boolean; on
             </Select>
           </Field>
           <div className="sm:col-span-2"><Field label="Endereço completo"><Input value={f.address} onChange={(e) => set("address", e.target.value)} /></Field></div>
-          <Field label="Latitude (opcional)"><Input inputMode="decimal" value={f.lat} onChange={(e) => set("lat", e.target.value)} /></Field>
-          <Field label="Longitude (opcional)"><Input inputMode="decimal" value={f.lng} onChange={(e) => set("lng", e.target.value)} /></Field>
           <Field label="Prioridade">
             <Select value={f.priority} onValueChange={(v) => set("priority", v as Priority)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
