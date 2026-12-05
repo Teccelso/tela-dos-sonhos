@@ -35,7 +35,7 @@ function TechnicianHome() {
     if (session?.role !== "tecnico") return;
     let active = true;
     setLoadingTickets(true);
-    void fetchAssignedTechnicianTickets(session.technicianId).then((items) => {
+    void fetchAssignedTechnicianTickets(session.technicianEmail ?? technician?.email ?? "", session.technicianId).then((items) => {
       if (active) items.forEach(upsertTicket);
     }).catch((error) => {
       if (active) toast.error(error instanceof Error ? error.message : "Não foi possível carregar sua fila.");
