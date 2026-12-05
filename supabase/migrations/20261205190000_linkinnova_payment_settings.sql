@@ -17,7 +17,7 @@ alter table public.linkinnova_payment_settings enable row level security;
 drop policy if exists "Master admins can read Link Innova payment settings" on public.linkinnova_payment_settings;
 create policy "Master admins can read Link Innova payment settings"
 on public.linkinnova_payment_settings for select to authenticated
-using (exists (select 1 from public.master_admins m where m.user_id = auth.uid()));
+using (user_id = auth.uid() and exists (select 1 from public.master_admins m where m.user_id = auth.uid()));
 
 drop policy if exists "Master admins can insert Link Innova payment settings" on public.linkinnova_payment_settings;
 create policy "Master admins can insert Link Innova payment settings"
