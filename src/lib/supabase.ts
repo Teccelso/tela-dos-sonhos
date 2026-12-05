@@ -72,8 +72,14 @@ export async function getTechnicianAccess(session: AuthSession) {
   return { id: userId, name: profile?.full_name || session.user.email?.split("@")[0] || "Técnico", email: profile?.email || session.user.email || "", phone: profile?.phone || "" };
 }
 export async function isMaster(session: AuthSession) {
-  const rows = await request<{ user_id: string }[]>(`/rest/v1/master_admins?select=user_id&user_id=eq.${encodeURIComponent(session.user.id)}&limit=1`, {}, session.access_token);
-  return rows.some((row) => row.user_id === session.user.id);
+  try {
+    const rows = await request<{ user_id: string }[]>(`/rest/v1/master_admins?select=user_id&user_id=eq.${encodeURIComponent(session.user.id)}&limit=1`, {}, session.access_token);
+    return rows.some((row) => row.user_id === session.user.id);
+  } catch {
+    // Falha ao consultar a lista Master não deve impedir a verificação
+    // independente da conta de técnico; getTechnicianAccess valida o tipo.
+    return false;
+  }
 }
 export async function provisionTechnician(input: {
   fullName: string;
