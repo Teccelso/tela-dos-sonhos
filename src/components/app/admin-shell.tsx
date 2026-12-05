@@ -8,13 +8,13 @@ import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 
 const items = [
-  { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
+  { title: "Dashboard", url: "/admin", hash: undefined, icon: LayoutDashboard },
   { title: "Empresas", url: "/admin", hash: "empresas", icon: Building2 },
-  { title: "Chamados", url: "/admin/chamados", icon: ClipboardList },
-  { title: "Técnicos cadastrados", url: "/admin/tecnicos", icon: Users },
-  { title: "Materiais", url: "/admin/materiais", icon: PackagePlus },
-  { title: "Tabela de Preços", url: "/admin/precos", icon: Tags },
-  { title: "Fechamento", url: "/admin/relatorios", icon: BarChart3 },
+  { title: "Chamados", url: "/admin/chamados", hash: undefined, icon: ClipboardList },
+  { title: "Técnicos cadastrados", url: "/admin/tecnicos", hash: undefined, icon: Users },
+  { title: "Materiais", url: "/admin/materiais", hash: undefined, icon: PackagePlus },
+  { title: "Tabela de Preços", url: "/admin/precos", hash: undefined, icon: Tags },
+  { title: "Fechamento", url: "/admin/relatorios", hash: undefined, icon: BarChart3 },
 ] as const;
 
 function Nav() {
