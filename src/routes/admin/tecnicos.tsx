@@ -1,45 +1,70 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Search, Users } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
 import { pageHead } from "@/components/app/meta";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useStore } from "@/lib/store";
-import { STATUS_LABEL } from "@/lib/types";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useStore, uid } from "@/lib/store";
+import { STATUS_LABEL, type Technician } from "@/lib/types";
 
-export const Route = createFileRoute("/admin/tecnicos")({ head: pageHead("Técnicos cadastrados", "Consulte os técnicos e seus chamados vinculados."), component: Tecnicos });
+export const Route = createFileRoute("/admin/tecnicos")({ head: pageHead("Técnicos", "Cadastre, edite e acompanhe sua equipe técnica."), component: Tecnicos });
 
 function Tecnicos() {
   const technicians = useStore((s) => s.technicians);
   const tickets = useStore((s) => s.tickets);
+  const upsert = useStore((s) => s.upsertTechnician);
+  const remove = useStore((s) => s.deleteTechnician);
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Technician | null>(null);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const filtered = useMemo(() => technicians.filter((t) => (t.name + " " + t.phone + " " + t.id).toLowerCase().includes(query.toLowerCase())), [technicians, query]);
 
+  const startNew = () => { setEditing(null); setName(""); setPhone(""); setOpen(true); };
+  const startEdit = (t: Technician) => { setEditing(t); setName(t.name); setPhone(t.phone); setOpen(true); };
+  const save = () => {
+    if (!name.trim()) { toast.error("Informe o nome do técnico."); return; }
+    upsert({ id: editing?.id ?? "TEC-" + uid().toUpperCase(), name: name.trim(), phone: phone.trim() });
+    toast.success(editing ? "Técnico atualizado." : "Técnico cadastrado.");
+    setOpen(false);
+  };
+  const deleteTech = (t: Technician) => {
+    if (tickets.some((ticket) => ticket.technicianId === t.id)) { toast.error("Este técnico possui chamados vinculados. Reatribua os chamados antes de excluir."); return; }
+    if (window.confirm("Excluir o técnico " + t.name + "?")) { remove(t.id); toast.success("Técnico excluído."); }
+  };
+
   return (
-    <AdminShell title="Técnicos cadastrados">
+    <AdminShell title="Técnicos cadastrados" actions={<Button size="sm" onClick={startNew}><Plus className="size-4" /> Novo técnico</Button>}>
       <div className="mx-auto max-w-6xl space-y-6">
         <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-          <div><div className="flex items-center gap-2"><Users className="size-5 text-primary" /><h2 className="text-lg font-semibold">Equipe técnica</h2></div><p className="mt-1 text-sm text-muted-foreground">Visualize os profissionais cadastrados e acompanhe seus chamados.</p></div>
+          <div><div className="flex items-center gap-2"><Users className="size-5 text-primary" /><h2 className="text-lg font-semibold">Gestão da equipe</h2></div><p className="mt-1 text-sm text-muted-foreground">Cadastre novos profissionais, atualize contatos e acompanhe os chamados atribuídos.</p></div>
           <div className="grid min-w-36 place-items-center rounded-xl bg-primary/10 px-5 py-3"><span className="text-2xl font-bold text-primary">{technicians.length}</span><span className="text-xs text-muted-foreground">Técnicos cadastrados</span></div>
         </section>
         <div className="relative max-w-md"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Buscar por nome, telefone ou ID..." value={query} onChange={(e) => setQuery(e.target.value)} /></div>
         <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-          <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(130px,1fr)_90px_110px_120px] gap-3 bg-muted/50 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid"><span>Técnico</span><span>Telefone</span><span>Chamados</span><span>Em andamento</span><span>Concluídos</span></div>
-          {filtered.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">{technicians.length === 0 ? "Nenhum técnico cadastrado ainda." : "Nenhum técnico encontrado para essa busca."}</p> : filtered.map((tech) => {
+          <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(130px,1fr)_80px_100px_100px_100px] gap-3 bg-muted/50 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid"><span>Técnico</span><span>Telefone</span><span>Chamados</span><span>Em andamento</span><span>Concluídos</span><span>Ações</span></div>
+          {filtered.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">{technicians.length === 0 ? "Nenhum técnico cadastrado. Clique em Novo técnico para começar." : "Nenhum técnico encontrado."}</p> : filtered.map((tech) => {
             const assigned = tickets.filter((ticket) => ticket.technicianId === tech.id);
             const active = assigned.filter((ticket) => ticket.status === "atendimento" || ticket.status === "deslocamento").length;
             const done = assigned.filter((ticket) => ticket.status === "finalizado").length;
-            return <article key={tech.id} className="grid gap-3 border-t px-5 py-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(130px,1fr)_90px_110px_120px] sm:items-center">
+            return <article key={tech.id} className="grid gap-3 border-t px-5 py-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(130px,1fr)_80px_100px_100px_100px] sm:items-center">
               <div className="min-w-0"><p className="font-semibold">{tech.name}</p><p className="text-xs text-muted-foreground">ID: {tech.id}</p></div>
               <p className="text-sm text-muted-foreground">{tech.phone || "Telefone não informado"}</p>
               <div className="flex justify-between text-sm sm:block"><span className="text-muted-foreground sm:hidden">Chamados</span><b>{assigned.length}</b></div>
               <div className="flex justify-between text-sm sm:block"><span className="text-muted-foreground sm:hidden">Em andamento</span><b className="text-amber-600">{active}</b></div>
               <div className="flex justify-between text-sm sm:block"><span className="text-muted-foreground sm:hidden">Concluídos</span><b className="text-emerald-600">{done}</b></div>
-              <div className="sm:col-span-5"><details className="text-xs"><summary className="w-fit cursor-pointer text-primary">Ver chamados vinculados ({assigned.length})</summary><div className="mt-2 space-y-1 rounded-lg bg-muted/40 p-3">{assigned.length === 0 ? <p className="text-muted-foreground">Nenhum chamado vinculado.</p> : assigned.map((ticket) => <div key={ticket.id} className="flex flex-wrap justify-between gap-2"><span className="font-medium">{ticket.id} · {ticket.client}</span><span className="text-muted-foreground">{STATUS_LABEL[ticket.status]}</span></div>)}</div></details></div>
+              <div className="flex gap-2"><Button size="icon" variant="outline" aria-label="Editar técnico" onClick={() => startEdit(tech)}><Pencil className="size-4" /></Button><Button size="icon" variant="outline" aria-label="Excluir técnico" onClick={() => deleteTech(tech)}><Trash2 className="size-4 text-destructive" /></Button></div>
+              <div className="sm:col-span-6"><details className="text-xs"><summary className="w-fit cursor-pointer text-primary">Ver chamados vinculados ({assigned.length})</summary><div className="mt-2 space-y-1 rounded-lg bg-muted/40 p-3">{assigned.length === 0 ? <p className="text-muted-foreground">Nenhum chamado vinculado.</p> : assigned.map((ticket) => <div key={ticket.id} className="flex flex-wrap justify-between gap-2"><span className="font-medium">{ticket.id} · {ticket.client}</span><span className="text-muted-foreground">{STATUS_LABEL[ticket.status]}</span></div>)}</div></details></div>
             </article>;
           })}
         </section>
       </div>
+      <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>{editing ? "Editar técnico" : "Cadastrar técnico"}</DialogTitle></DialogHeader><div className="space-y-4"><div className="space-y-1.5"><Label>Nome completo</Label><Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do técnico" /></div><div className="space-y-1.5"><Label>Telefone</Label><Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(00) 00000-0000" /></div></div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button><Button onClick={save}>Salvar técnico</Button></DialogFooter></DialogContent></Dialog>
     </AdminShell>
   );
 }
