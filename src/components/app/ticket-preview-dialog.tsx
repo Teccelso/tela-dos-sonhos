@@ -113,7 +113,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
       <div class="section"><h2>Atendimento</h2><div class="grid">
         ${cell("Técnico responsável", technician)}${cell("Modalidade", ticket.billingMode === "diaria" ? "Diária" : "Por hora")}${cell("Agendado para", date(ticket.scheduledAt))}
         ${cell("Saída / deslocamento", date(ticket.startTravelAt))}${cell("Início do atendimento", date(ticket.arrivedAt))}${cell("Fim do atendimento", date(ticket.finishedAt))}
-        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${cell("Situação do pagamento", ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}
+        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${cell("Situação do pagamento", ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}\n        ${cell("Vencimento do pagamento", ticket.paymentDueDate ? new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Não definido")}
       </div></div>
 
       <div class="section"><h2>Solicitação do cliente</h2><div class="text">${escapeHtml(ticket.description || "—")}</div></div>
@@ -179,7 +179,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
               </div>
             </div>
           </section>}
-          <p className="text-xs text-muted-foreground">Criado em {date(ticket.createdAt)} · Cobrança: {ticket.paymentStatus}</p>
+          <section className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 ${ticket.paymentStatus === "pago" ? "border-green-500/40 bg-green-500/10" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "border-red-500/40 bg-red-500/10" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "border-amber-500/40 bg-amber-500/10" : "bg-muted/30"}`}><div><h3 className="font-semibold">Pagamento</h3><p className="text-xs text-muted-foreground">{ticket.paymentDueDate ? "Vencimento: " + new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Data de pagamento não definida"}</p></div><Badge className={ticket.paymentStatus === "pago" ? "border-green-600 bg-green-600 text-white" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "border-red-600 bg-red-600 text-white" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "border-amber-500 bg-amber-500 text-white" : ""}>{ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "Vencido" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "Próximo do vencimento" : "Pendente"}</Badge></section>\n          <p className="text-xs text-muted-foreground">Criado em {date(ticket.createdAt)}</p>
           <div className="flex justify-end"><Button onClick={generatePdf}><Download className="mr-2 size-4" /> Gerar PDF do chamado</Button></div>
         </div>
       </DialogContent>
