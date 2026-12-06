@@ -147,7 +147,8 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
     const base: Ticket = ticket
       ? { ...ticket, ...(serverId ? { serverId } : {}) }
       : { id: nextTicketId(latestTickets), days: 1, hours: 0, hoursAuto: false, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
-    const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, paymentStatus: f.paymentStatus, ...(f.paymentDueDate ? { paymentDueDate: f.paymentDueDate } : {}) };\n    if (!f.paymentDueDate) delete next.paymentDueDate;
+    const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, paymentStatus: f.paymentStatus, ...(f.paymentDueDate ? { paymentDueDate: f.paymentDueDate } : {}) };
+    if (!f.paymentDueDate) delete next.paymentDueDate;
     next.scheduledAt = new Date(f.scheduledAt).toISOString();
     const selectedCompany = companies.find((company) => company.id === f.companyId && !company.parentId);
     const selectedSubCompany = companies.find((company) => company.id === f.subCompanyId && company.parentId === f.companyId);
@@ -263,7 +264,9 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
               <SelectContent>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          <Field label="Data prevista para pagamento"><Input type="date" value={f.paymentDueDate} onChange={(e) => set("paymentDueDate", e.target.value)} /><p className="text-xs text-muted-foreground">Defina o vencimento para acompanhar os alertas de pagamento.</p></Field>\n          <Field label="Situação do pagamento"><Select value={f.paymentStatus} onValueChange={(value) => set("paymentStatus", value as Ticket["paymentStatus"])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pendente">Pendente</SelectItem><SelectItem value="faturado">Faturado</SelectItem><SelectItem value="pago">Pago</SelectItem></SelectContent></Select></Field>\n          <Field label="Modalidade de cobrança">
+          <Field label="Data prevista para pagamento"><Input type="date" value={f.paymentDueDate} onChange={(e) => set("paymentDueDate", e.target.value)} /><p className="text-xs text-muted-foreground">Defina o vencimento para acompanhar os alertas de pagamento.</p></Field>
+          <Field label="Situação do pagamento"><Select value={f.paymentStatus} onValueChange={(value) => set("paymentStatus", value as Ticket["paymentStatus"])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pendente">Pendente</SelectItem><SelectItem value="faturado">Faturado</SelectItem><SelectItem value="pago">Pago</SelectItem></SelectContent></Select></Field>
+          <Field label="Modalidade de cobrança">
             <Select value={f.billingMode} onValueChange={(v) => set("billingMode", v as Ticket["billingMode"])}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="hora">Por Hora</SelectItem><SelectItem value="diaria">Diária</SelectItem></SelectContent>
