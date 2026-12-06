@@ -13,10 +13,11 @@ import { useStore } from "@/lib/store";
 import { mapsUrl } from "@/lib/billing";
 import { deleteAgendaItems, fetchAssignedTechnicianTickets, saveLinkTicket } from "@/lib/supabase";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
+import { inTechnicianQueue, type QueueFilter } from "@/lib/technician-queue";
 import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
 
 export const Route = createFileRoute("/tecnico/")({ component: TechnicianHome });
-type Filter = "todos" | "agendamentos" | "pendentes" | "andamento" | "concluidos";
+type Filter = QueueFilter;
 const toLocalDateTime = (value?: string) => {
   if (!value) return "";
   const date = new Date(value);
@@ -75,11 +76,7 @@ function TechnicianHome() {
   }, [session, upsertTicket]);
   const assigned = useMemo(() => (loadingTickets ? [] : tickets)
     .filter((ticket) => ticket.technicianId === technicianId)
-    .filter((ticket) => filter === "todos"
-      || (filter === "agendamentos" && ticket.status === "agendamento")
-      || (filter === "pendentes" && ticket.status === "aberto")
-      || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento"))
-      || (filter === "concluidos" && (ticket.status === "finalizado" || ticket.status === "aprovacao")))
+    .filter((ticket) => inTechnicianQueue(ticket, filter))
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, technicianId, filter, loadingTickets]);
 
   const mine = loadingTickets ? [] : tickets.filter((ticket) => ticket.technicianId === technicianId);
@@ -155,7 +152,7 @@ function TechnicianHome() {
         void saveLinkTicket(completedTicket).then(() => deleteAgendaItems([completedTicket.id])).catch((error) => toast.error("Chamado finalizado neste aparelho, mas não sincronizou ou não saiu da agenda: " + (error instanceof Error ? error.message : "verifique a conexão.")));
         setClosingTicket(null);
         setPreviewTicket(completedTicket);
-        toast.success("Atendimento finalizado. Confira a prévia e gere o PDF do chamado.");
+        toast.success("Atendimento finalizado. O chamado saiu da sua fila e está em Concluídos. Confira a prévia e gere o PDF.");
       }} />
     </div>
   );
