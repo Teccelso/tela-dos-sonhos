@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Eye, EyeOff } from "lucide-react";
 import { AdminShell } from "@/components/app/admin-shell";
 import { PaymentBadge } from "@/components/app/badges";
 import { pageHead } from "@/components/app/meta";
@@ -24,6 +24,8 @@ function Relatorios() {
   const [ticketFilter, setTicketFilter] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [hideValues, setHideValues] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [selectedPaymentDay, setSelectedPaymentDay] = useState(() => new Date().toISOString().slice(0, 10));
   const displayMoney = (value: number) => hideValues ? "••••••" : brl(value);
   const reportPrintRef = useRef<HTMLDivElement>(null);
   const previewPrintRef = useRef<HTMLDivElement>(null);
@@ -106,6 +108,35 @@ function Relatorios() {
     return [...grouped.entries()].map(([id, value]) => ({ id, ...value })).sort((a, b) => b.total - a.total);
   }, [filteredTickets, pricing, companyById]);
 
+  const paymentTickets = useMemo(() => tickets.filter((ticket) => Boolean(ticket.paymentDueDate)), [tickets]);
+  const paymentEvents = useMemo(() => {
+    const grouped = new Map<string, typeof paymentTickets>();
+    paymentTickets.forEach((ticket) => {
+      const day = ticket.paymentDueDate!.slice(0, 10);
+      grouped.set(day, [...(grouped.get(day) ?? []), ticket]);
+    });
+    return grouped;
+  }, [paymentTickets]);
+  const calendarCells = useMemo(() => {
+    const first = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+    const mondayOffset = (first.getDay() + 6) % 7;
+    const start = new Date(first.getFullYear(), first.getMonth(), 1 - mondayOffset);
+    return Array.from({ length: 42 }, (_, index) => {
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+      const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+      return { date, key, inMonth: date.getMonth() === calendarMonth.getMonth() };
+    });
+  }, [calendarMonth]);
+  const paymentAlert = (ticket: (typeof paymentTickets)[number]) => {
+    if (ticket.paymentStatus === "pago") return "pago";
+    const due = new Date(ticket.paymentDueDate!.slice(0, 10) + "T23:59:59");
+    if (due.getTime() < Date.now()) return "vencido";
+    if (due.getTime() - Date.now() <= 7 * 86400000) return "proximo";
+    return "pendente";
+  };
+  const selectedDayPayments = paymentEvents.get(selectedPaymentDay) ?? [];
+  const monthLabel = calendarMonth.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
   const clearFilters = () => {
     setStartDate("");
     setEndDate("");
@@ -131,6 +162,58 @@ function Relatorios() {
             <span className="text-xs text-muted-foreground">{filteredTickets.length} de {tickets.length} chamado(s) encontrado(s)</span>
             <Button size="sm" variant="ghost" onClick={clearFilters}>Limpar filtros</Button>
           </div>
+        </section>
+
+        <section className="rounded-xl border bg-card p-4 shadow-sm">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2"><CalendarDays className="size-5 text-primary" /><h2 className="font-semibold">Calendário de pagamentos</h2></div>
+              <p className="mt-1 text-sm text-muted-foreground">Agenda exclusiva de vencimentos dos pagamentos dos chamados. Os agendamentos de serviço não aparecem aqui.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button size="icon" variant="outline" aria-label="Mês anterior" onClick={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft className="size-4" /></Button>
+              <span className="min-w-36 text-center text-sm font-semibold capitalize">{monthLabel}</span>
+              <Button size="icon" variant="outline" aria-label="Próximo mês" onClick={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight className="size-4" /></Button>
+              <Button size="sm" variant="ghost" onClick={() => { const today = new Date(); setCalendarMonth(new Date(today.getFullYear(), today.getMonth(), 1)); setSelectedPaymentDay([today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-")); }}>Hoje</Button>
+            </div>
+          </div>
+          <div className="mb-3 flex flex-wrap gap-3 text-xs">
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-red-500" />Vencido</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-amber-500" />Vence em até 7 dias</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-emerald-500" />Pago</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-slate-400" />Pendente</span>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground">
+            {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((day) => <div key={day} className="py-2">{day}</div>)}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {calendarCells.map(({ date, key, inMonth }) => {
+              const events = paymentEvents.get(key) ?? [];
+              const hasOverdue = events.some((ticket) => paymentAlert(ticket) === "vencido");
+              const hasSoon = events.some((ticket) => paymentAlert(ticket) === "proximo");
+              const hasPaid = events.length > 0 && events.every((ticket) => paymentAlert(ticket) === "pago");
+              const dotColor = hasOverdue ? "bg-red-500" : hasSoon ? "bg-amber-500" : hasPaid ? "bg-emerald-500" : events.length ? "bg-slate-400" : "";
+              return <button key={key} type="button" onClick={() => setSelectedPaymentDay(key)} className={`min-h-[66px] rounded-lg border p-1.5 text-left transition-colors hover:bg-muted/70 ${selectedPaymentDay === key ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-transparent"} ${inMonth ? "text-foreground" : "text-muted-foreground/45"}`}>
+                <span className="flex items-center justify-between text-xs"><span>{date.getDate()}</span>{events.length > 0 && <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">{events.length}</span>}</span>
+                {dotColor && <span className={`mt-2 block size-2 rounded-full ${dotColor}`} />}
+                {events.length > 0 && <span className="mt-1 hidden truncate text-[10px] sm:block">{events.length} pagamento(s)</span>}
+              </button>;
+            })}
+          </div>
+          <div className="mt-4 rounded-lg border bg-muted/20 p-3">
+            <h3 className="mb-2 text-sm font-semibold">Pagamentos em {new Date(selectedPaymentDay + "T12:00:00").toLocaleDateString("pt-BR")}</h3>
+            {selectedDayPayments.length === 0 ? <p className="py-3 text-sm text-muted-foreground">Nenhum pagamento agendado para este dia.</p> : <div className="space-y-2">
+              {selectedDayPayments.map((ticket) => {
+                const alert = paymentAlert(ticket);
+                const color = alert === "pago" ? "border-emerald-500/40 bg-emerald-500/5" : alert === "vencido" ? "border-red-500/40 bg-red-500/5" : alert === "proximo" ? "border-amber-500/40 bg-amber-500/5" : "border-border bg-background";
+                return <div key={ticket.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 ${color}`}>
+                  <div><p className="text-sm font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-xs text-muted-foreground">{ticket.paymentStatus === "pago" ? "Pagamento realizado" : alert === "vencido" ? "Pagamento vencido" : alert === "proximo" ? "Vencimento próximo" : "Pagamento pendente"}</p></div>
+                  <div className="flex items-center gap-2"><span className="text-sm font-semibold">{displayMoney(totals(ticket, pricing).total)}</span><select aria-label={`Situação do pagamento ${ticket.id}`} className="h-8 rounded-md border bg-background px-2 text-xs" value={ticket.paymentStatus ?? "pendente"} onChange={(event) => update(ticket.id, { paymentStatus: event.target.value as PaymentStatus })}><option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option></select></div>
+                </div>;
+              })}
+            </div>}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">{paymentTickets.length} pagamento(s) com vencimento cadastrado. O alerta é calculado automaticamente: amarelo até 7 dias antes e vermelho após vencer; ao marcar como pago, fica verde.</p>
         </section>
 
         <section className="grid gap-3 sm:grid-cols-3">
