@@ -303,6 +303,48 @@ function Relatorios() {
               <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-sm"><thead><tr className="border-b text-left text-muted-foreground"><th className="py-2 pr-2">Empresa</th><th className="px-2 py-2 text-right">Chamados</th><th className="px-2 py-2 text-right">Total</th><th className="px-2 py-2 text-right">Recebido</th><th className="py-2 pl-2 text-right">Em aberto</th></tr></thead><tbody>{companyFinancials.map((company) => <tr key={company.id} className="border-b"><td className="py-2 pr-2 font-medium">{company.name}</td><td className="px-2 py-2 text-right">{company.tickets}</td><td className="px-2 py-2 text-right font-semibold">{displayMoney(company.total)}</td><td className="px-2 py-2 text-right text-emerald-600">{displayMoney(company.paid)}</td><td className="py-2 pl-2 text-right text-amber-600">{displayMoney(company.pending)}</td></tr>)}</tbody></table></div>
               {companyFinancials.length === 0 && <p className="py-5 text-center text-sm text-muted-foreground">Nenhum dado para exibir com os filtros atuais.</p>}
             </div>
+            <div className="border-t pt-4">
+              <h3 className="mb-3 font-semibold">Detalhamento financeiro por chamado</h3>
+              <div className="space-y-4">
+                {filteredTickets.map((ticket) => {
+                  const value = totals(ticket, pricing);
+                  const hasDetails = ticket.materials.length > 0 || (ticket.priceItems?.length ?? 0) > 0 || ticket.tolls.length > 0 || ticket.parkings.length > 0;
+                  return <section key={ticket.id} className="break-inside-avoid rounded-lg border p-3">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                      <div><p className="font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-xs text-muted-foreground">Pagamento: {ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente"}{ticket.paymentDueDate ? ` · Vencimento: ${new Date(ticket.paymentDueDate + "T12:00:00").toLocaleDateString("pt-BR")}` : ""}</p></div>
+                      <p className="font-bold">{displayMoney(value.total)}</p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Serviços e mão de obra</p>
+                        <div className="space-y-1 text-sm">
+                          {value.labor > 0 && <div className="flex justify-between gap-2"><span>Mão de obra ({ticket.billingMode === "diaria" ? `${value.qty} diária(s)` : `${value.qty} hora(s)`})</span><b>{displayMoney(value.labor)}</b></div>}
+                          {(ticket.priceItems ?? []).map((item) => <div key={item.id} className="flex justify-between gap-2"><span>{item.name} · {item.qty} un.</span><b>{displayMoney(item.qty * item.unit + (item.additionalHourRate == null ? 0 : Math.max(0, item.qty - (item.includedHours ?? 1)) * item.additionalHourRate))}</b></div>)}
+                          {value.labor === 0 && (ticket.priceItems?.length ?? 0) === 0 && <p className="text-xs text-muted-foreground">Sem mão de obra ou serviço lançado.</p>}
+                        </div>
+                      </div>
+                      <div>
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Materiais</p>
+                        {ticket.materials.length > 0 ? <div className="space-y-1 text-sm">{ticket.materials.map((item) => <div key={item.id} className="flex justify-between gap-2"><span>{item.name} · {item.qty} × {displayMoney(item.unit)}</span><b>{displayMoney(item.qty * item.unit)}</b></div>)}</div> : <p className="text-xs text-muted-foreground">Nenhum material lançado.</p>}
+                      </div>
+                      <div>
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pedágios</p>
+                        {ticket.tolls.length > 0 ? <div className="space-y-1 text-sm">{ticket.tolls.map((item) => <div key={item.id} className="flex justify-between gap-2"><span>{item.desc || "Pedágio"}</span><b>{displayMoney(item.value)}</b></div>)}</div> : <p className="text-xs text-muted-foreground">Nenhum pedágio lançado.</p>}
+                      </div>
+                      <div>
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Estacionamento</p>
+                        {ticket.parkings.length > 0 ? <div className="space-y-1 text-sm">{ticket.parkings.map((item) => <div key={item.id} className="flex justify-between gap-2"><span>{item.desc || "Estacionamento"}</span><b>{displayMoney(item.value)}</b></div>)}</div> : <p className="text-xs text-muted-foreground">Nenhum estacionamento lançado.</p>}
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap justify-end gap-x-4 gap-y-1 border-t pt-2 text-xs">
+                      <span>Materiais: <b>{displayMoney(value.materials)}</b></span><span>Pedágios: <b>{displayMoney(value.tolls)}</b></span><span>Estacionamento: <b>{displayMoney(value.parkings)}</b></span><span className="text-sm font-bold">Total: {displayMoney(value.total)}</span>
+                    </div>
+                    {!hasDetails && <p className="mt-2 text-xs text-muted-foreground">Este chamado não possui materiais, pedágios ou estacionamentos discriminados.</p>}
+                  </section>;
+                })}
+                {filteredTickets.length === 0 && <p className="py-5 text-center text-sm text-muted-foreground">Nenhum chamado para detalhar.</p>}
+              </div>
+            </div>
             <div className="border-t pt-3 text-xs text-muted-foreground">Relatório gerado em {new Date().toLocaleString("pt-BR")} • Subempresas consolidadas na empresa principal.</div>
           </div>
           <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setPreviewOpen(false)}>Fechar prévia</Button><Button onClick={() => printReport(previewPrintRef.current)}>Imprimir / Salvar PDF</Button></div>
