@@ -15,6 +15,8 @@ import { TechnicianShell } from "@/components/app/technician-shell";
 
 export const Route = createFileRoute("/procedimentos")({ component: ProceduresPage });
 type Procedure = { id: string; title: string; category: string; content: string; company_id?: string | null; company_name?: string | null; created_at: string; updated_at: string };
+const isMissingCompanyColumn = (e: unknown) => e instanceof Error && /company_(id|name)/i.test(e.message) && /(schema cache|does not exist|column)/i.test(e.message);
+const stripCompany = (payload: Record<string, unknown>) => { const copy = { ...payload }; delete copy.company_id; delete copy.company_name; return copy; };
 function ProceduresPage() {
   const session = useStore((s) => s.session);
   const companies = useStore((s) => s.companies);
@@ -27,15 +29,34 @@ function ProceduresPage() {
   const [content, setContent] = useState("");
   const [companyId, setCompanyId] = useState("");
   const [loading, setLoading] = useState(true);
-  const load = async () => { setLoading(true); try { setItems(await db<Procedure[]>("shared_procedures", "?select=id,title,category,content,company_id,company_name,created_at,updated_at&order=updated_at.desc") || []); } catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao carregar procedimentos."); } finally { setLoading(false); } };
+  const load = async () => {
+    setLoading(true);
+    try {
+      let rows: Procedure[] | null;
+      try { rows = await db<Procedure[]>("shared_procedures", "?select=id,title,category,content,company_id,company_name,created_at,updated_at&order=updated_at.desc"); }
+      catch (e) { if (!isMissingCompanyColumn(e)) throw e; rows = await db<Procedure[]>("shared_procedures", "?select=id,title,category,content,created_at,updated_at&order=updated_at.desc"); }
+      setItems(rows || []);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao carregar procedimentos."); } finally { setLoading(false); }
+  };
   useEffect(() => { void load(); }, []);
   const reset = () => { setEditing(null); setTitle(""); setCategory("Geral"); setContent(""); setCompanyId(""); };
   const save = async () => {
     if (title.trim().length < 2 || !content.trim()) { toast.error("Informe o título e o conteúdo do procedimento."); return; }
+    // Envia com o vínculo de empresa; se o banco ainda não tem as colunas company_id/company_name,
+    // repete sem elas para o procedimento ser salvo mesmo assim (ficará como geral).
+    const send = async (query: string, method: "POST" | "PATCH", payload: Record<string, unknown>) => {
+      const run = (body: Record<string, unknown>) => db("shared_procedures", query, { method, headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
+      try { await run(payload); return false; }
+      catch (e) { if (!isMissingCompanyColumn(e)) throw e; await run(stripCompany(payload)); return true; }
+    };
     try {
-      if (editing) await db("shared_procedures", "?id=eq." + editing.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ title: title.trim(), category: category.trim() || "Geral", content: content.trim(), company_id: companyId || null, company_name: mainCompanies.find((company) => company.id === companyId)?.name ?? null, updated_at: new Date().toISOString() }) });
-      else { const auth = await (await import("@/lib/supabase")).getSession(); await db("shared_procedures", "", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ title: title.trim(), category: category.trim() || "Geral", content: content.trim(), company_id: companyId || null, company_name: companies.find((company) => company.id === companyId)?.name ?? null, created_by: auth?.user.id }) }); }
-      toast.success(editing ? "Procedimento atualizado." : "Procedimento criado."); reset(); await load();
+      const base = { title: title.trim(), category: category.trim() || "Geral", content: content.trim(), company_id: companyId || null, company_name: mainCompanies.find((company) => company.id === companyId)?.name ?? null };
+      let withoutCompany: boolean;
+      if (editing) withoutCompany = await send("?id=eq." + editing.id, "PATCH", { ...base, updated_at: new Date().toISOString() });
+      else { const auth = await (await import("@/lib/supabase")).getSession(); withoutCompany = await send("", "POST", { ...base, created_by: auth?.user.id }); }
+      toast.success(editing ? "Procedimento atualizado." : "Procedimento criado.");
+      if (withoutCompany && companyId) toast.warning("O vínculo com a empresa ainda não está disponível no banco; o procedimento foi salvo como geral.");
+      reset(); await load();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); }
   };
   const remove = async (item: Procedure) => { if (!window.confirm("Excluir o procedimento " + item.title + "?")) return; try { await db("shared_procedures", "?id=eq." + item.id, { method: "DELETE" }); toast.success("Procedimento excluído."); await load(); } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível excluir."); } };
