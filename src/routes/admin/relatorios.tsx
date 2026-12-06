@@ -166,63 +166,78 @@ function Relatorios() {
         </section>
 
         <section className="rounded-xl border bg-card p-4 shadow-sm">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2"><CalendarDays className="size-5 text-primary" /><h2 className="font-semibold">Calendário de pagamentos</h2></div>
-              <p className="mt-1 text-sm text-muted-foreground">Agenda exclusiva de vencimentos dos pagamentos dos chamados. Os agendamentos de serviço não aparecem aqui.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Vencimentos dos chamados, com alertas por cor.</p>
             </div>
-            <div className="flex items-center gap-2">
-              <Button size="icon" variant="outline" aria-label="Mês anterior" onClick={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft className="size-4" /></Button>
-              <span className="min-w-36 text-center text-sm font-semibold capitalize">{monthLabel}</span>
-              <Button size="icon" variant="outline" aria-label="Próximo mês" onClick={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight className="size-4" /></Button>
-              <Button size="sm" variant="ghost" onClick={() => { const today = new Date(); setCalendarMonth(new Date(today.getFullYear(), today.getMonth(), 1)); setSelectedPaymentDay([today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-")); }}>Hoje</Button>
+            <div className="flex items-center gap-1">
+              <Button size="icon" variant="outline" className="size-8" aria-label="Mês anterior" onClick={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft className="size-4" /></Button>
+              <span className="min-w-32 text-center text-sm font-semibold capitalize">{monthLabel}</span>
+              <Button size="icon" variant="outline" className="size-8" aria-label="Próximo mês" onClick={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight className="size-4" /></Button>
+              <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => { const today = new Date(); setCalendarMonth(new Date(today.getFullYear(), today.getMonth(), 1)); setSelectedPaymentDay([today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-")); }}>Hoje</Button>
             </div>
           </div>
-          <div className="mb-3 flex flex-wrap gap-3 text-xs">
-            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-red-500" />Vencido</span>
-            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-amber-500" />Vence em até 7 dias</span>
-            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-emerald-500" />Pago</span>
-            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-slate-400" />Pendente</span>
+          <div className="grid gap-4 lg:grid-cols-[minmax(250px,300px)_minmax(0,1fr)]">
+            <div className="rounded-lg border bg-muted/10 p-2.5">
+              <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-red-500" />Vencido</span>
+                <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-amber-500" />Próximo</span>
+                <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-500" />Pago</span>
+                <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-slate-400" />Pendente</span>
+              </div>
+              <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-muted-foreground">
+                {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((day) => <div key={day} className="py-1">{day}</div>)}
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {calendarCells.map(({ date, key, inMonth }) => {
+                  const events = paymentEvents.get(key) ?? [];
+                  const hasOverdue = events.some((ticket) => paymentAlert(ticket) === "vencido");
+                  const hasSoon = events.some((ticket) => paymentAlert(ticket) === "proximo");
+                  const hasPaid = events.length > 0 && events.every((ticket) => paymentAlert(ticket) === "pago");
+                  const dotColor = hasOverdue ? "bg-red-500" : hasSoon ? "bg-amber-500" : hasPaid ? "bg-emerald-500" : events.length ? "bg-slate-400" : "";
+                  return <button key={key} type="button" aria-label={`${date.toLocaleDateString("pt-BR")} · ${events.length} pagamento(s)`} onClick={() => setSelectedPaymentDay(key)} className={`relative flex h-9 flex-col items-center justify-center rounded-md border text-xs transition-colors hover:bg-muted ${selectedPaymentDay === key ? "border-primary bg-primary/10 font-bold ring-1 ring-primary" : "border-transparent"} ${inMonth ? "text-foreground" : "text-muted-foreground/35"}`}>
+                    <span>{date.getDate()}</span>
+                    {dotColor && <span className={`absolute bottom-1 size-1 rounded-full ${dotColor}`} />}
+                    {events.length > 1 && <span className="absolute right-0.5 top-0 text-[8px] text-muted-foreground">{events.length}</span>}
+                  </button>;
+                })}
+              </div>
+              <p className="mt-2 text-center text-[10px] text-muted-foreground">{paymentTickets.length} vencimento(s) agendado(s)</p>
+            </div>
+            <div className="min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Detalhamento · {new Date(selectedPaymentDay + "T12:00:00").toLocaleDateString("pt-BR")}</h3>
+                <span className="text-xs text-muted-foreground">{selectedDayPayments.length} pagamento(s)</span>
+              </div>
+              {selectedDayPayments.length === 0 ? <p className="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">Nenhum pagamento agendado para este dia. Selecione outra data no calendário.</p> : <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+                {selectedDayPayments.map((ticket) => {
+                  const alert = paymentAlert(ticket);
+                  const color = alert === "pago" ? "border-emerald-500/40 bg-emerald-500/5" : alert === "vencido" ? "border-red-500/40 bg-red-500/5" : alert === "proximo" ? "border-amber-500/40 bg-amber-500/5" : "border-border bg-background";
+                  return <div key={ticket.id} className={`rounded-lg border p-3 ${color}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div><p className="text-sm font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-[11px] text-muted-foreground">{alert === "pago" ? "Pagamento realizado" : alert === "vencido" ? "Pagamento vencido" : alert === "proximo" ? "Vencimento próximo" : "Pagamento pendente"}</p></div>
+                      <span className="text-sm font-bold">{displayMoney(totals(ticket, pricing).total)}</span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Vencimento<Input aria-label={`Alterar vencimento ${ticket.id}`} type="date" className="h-8 w-36 text-xs" value={ticket.paymentDueDate ?? ""} onChange={(event) => update(ticket.id, { paymentDueDate: event.target.value || undefined })} /></label>
+                      <select aria-label={`Situação do pagamento ${ticket.id}`} className="h-8 rounded-md border bg-background px-2 text-xs" value={ticket.paymentStatus ?? "pendente"} onChange={(event) => update(ticket.id, { paymentStatus: event.target.value as PaymentStatus })}><option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option></select>
+                    </div>
+                  </div>;
+                })}
+              </div>}
+              {unscheduledPayments.length > 0 && <details className="rounded-lg border p-3">
+                <summary className="cursor-pointer text-sm font-semibold">Agendar pagamento sem data <span className="text-xs font-normal text-muted-foreground">({unscheduledPayments.length})</span></summary>
+                <div className="mt-3 max-h-48 space-y-2 overflow-y-auto">
+                  {unscheduledPayments.map((ticket) => <div key={ticket.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+                    <div><p className="text-xs font-medium">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-[11px] text-muted-foreground">{displayMoney(totals(ticket, pricing).total)}</p></div>
+                    <Input aria-label={`Agendar vencimento de pagamento ${ticket.id}`} type="date" className="h-8 w-36 text-xs" onChange={(event) => { if (event.target.value) update(ticket.id, { paymentDueDate: event.target.value }); }} />
+                  </div>)}
+                </div>
+              </details>}
+            </div>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground">
-            {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((day) => <div key={day} className="py-2">{day}</div>)}
-          </div>
-          <div className="grid grid-cols-7 gap-1">
-            {calendarCells.map(({ date, key, inMonth }) => {
-              const events = paymentEvents.get(key) ?? [];
-              const hasOverdue = events.some((ticket) => paymentAlert(ticket) === "vencido");
-              const hasSoon = events.some((ticket) => paymentAlert(ticket) === "proximo");
-              const hasPaid = events.length > 0 && events.every((ticket) => paymentAlert(ticket) === "pago");
-              const dotColor = hasOverdue ? "bg-red-500" : hasSoon ? "bg-amber-500" : hasPaid ? "bg-emerald-500" : events.length ? "bg-slate-400" : "";
-              return <button key={key} type="button" onClick={() => setSelectedPaymentDay(key)} className={`min-h-[66px] rounded-lg border p-1.5 text-left transition-colors hover:bg-muted/70 ${selectedPaymentDay === key ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-transparent"} ${inMonth ? "text-foreground" : "text-muted-foreground/45"}`}>
-                <span className="flex items-center justify-between text-xs"><span>{date.getDate()}</span>{events.length > 0 && <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">{events.length}</span>}</span>
-                {dotColor && <span className={`mt-2 block size-2 rounded-full ${dotColor}`} />}
-                {events.length > 0 && <span className="mt-1 hidden truncate text-[10px] sm:block">{events.length} pagamento(s)</span>}
-              </button>;
-            })}
-          </div>
-          <div className="mt-4 rounded-lg border bg-muted/20 p-3">
-            <h3 className="mb-2 text-sm font-semibold">Pagamentos em {new Date(selectedPaymentDay + "T12:00:00").toLocaleDateString("pt-BR")}</h3>
-            {selectedDayPayments.length === 0 ? <p className="py-3 text-sm text-muted-foreground">Nenhum pagamento agendado para este dia.</p> : <div className="space-y-2">
-              {selectedDayPayments.map((ticket) => {
-                const alert = paymentAlert(ticket);
-                const color = alert === "pago" ? "border-emerald-500/40 bg-emerald-500/5" : alert === "vencido" ? "border-red-500/40 bg-red-500/5" : alert === "proximo" ? "border-amber-500/40 bg-amber-500/5" : "border-border bg-background";
-                return <div key={ticket.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 ${color}`}>
-                  <div><p className="text-sm font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-xs text-muted-foreground">{ticket.paymentStatus === "pago" ? "Pagamento realizado" : alert === "vencido" ? "Pagamento vencido" : alert === "proximo" ? "Vencimento próximo" : "Pagamento pendente"}</p></div>
-                  <div className="flex flex-wrap items-center gap-2"><Input aria-label={`Alterar vencimento ${ticket.id}`} type="date" className="h-8 w-36 text-xs" value={ticket.paymentDueDate ?? ""} onChange={(event) => update(ticket.id, { paymentDueDate: event.target.value || undefined })} /><span className="text-sm font-semibold">{displayMoney(totals(ticket, pricing).total)}</span><select aria-label={`Situação do pagamento ${ticket.id}`} className="h-8 rounded-md border bg-background px-2 text-xs" value={ticket.paymentStatus ?? "pendente"} onChange={(event) => update(ticket.id, { paymentStatus: event.target.value as PaymentStatus })}><option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option></select></div>
-                </div>;
-              })}
-            </div>}
-          </div>
-          {unscheduledPayments.length > 0 && <div className="mt-4 border-t pt-3">
-            <h3 className="mb-2 text-sm font-semibold">Agendar vencimento de pagamento</h3>
-            <p className="mb-3 text-xs text-muted-foreground">Defina a data de vencimento dos chamados que ainda não possuem pagamento agendado.</p>
-            <div className="space-y-2">{unscheduledPayments.map((ticket) => <div key={ticket.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-              <div><p className="text-sm font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-xs text-muted-foreground">{displayMoney(totals(ticket, pricing).total)} · {ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente"}</p></div>
-              <Input aria-label={`Agendar vencimento de pagamento ${ticket.id}`} type="date" className="h-9 w-40" onChange={(event) => { if (event.target.value) update(ticket.id, { paymentDueDate: event.target.value }); }} />
-            </div>)}</div>
-          </div>}
-          <p className="mt-3 text-xs text-muted-foreground">{paymentTickets.length} pagamento(s) com vencimento cadastrado. O alerta é calculado automaticamente: amarelo até 7 dias antes e vermelho após vencer; ao marcar como pago, fica verde.</p>
+          <p className="mt-3 text-[11px] text-muted-foreground">Amarelo: vence em até 7 dias · Vermelho: vencido · Verde: pago. A agenda exibe somente vencimentos de pagamento, nunca agendamentos de serviço.</p>
         </section>
 
         <section className="grid gap-3 sm:grid-cols-3">
