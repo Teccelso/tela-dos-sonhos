@@ -8,7 +8,7 @@ export function ProfilePhoto({ userId, name }: { userId: string; name: string })
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const initials = name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "U";
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "U";
 
   useEffect(() => {
     let active = true;
