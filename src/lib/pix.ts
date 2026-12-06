@@ -1,3 +1,4 @@
+import { brandUpperName } from "./brand";
 import type { PaymentSettings } from "./types";
 
 function bytes(value: string) {
@@ -8,7 +9,7 @@ function tlv(id: string, value: string) {
 }
 function clean(value: string, max: number) {
   const normalized = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9 ]/g, " ").trim().toUpperCase();
-  return Array.from(normalized).slice(0, max).join("") || "LINK INNOVA";
+  return Array.from(normalized).slice(0, max).join("") || brandUpperName();
 }
 function crc16(value: string) {
   let crc = 0xffff;
@@ -29,7 +30,7 @@ export function buildPixPayload(settings: PaymentSettings, amount?: number, refe
   const txid = (reference || "***").replace(/[^a-zA-Z0-9]/g, "").slice(0, 25) || "***";
   const additional = tlv("62", tlv("05", txid));
   const payload = "000201" + "010211" + account + "52040000" + "5303986" + value + "5802BR" +
-    tlv("59", clean(settings.beneficiary_name || "LINK INNOVA", 25)) +
+    tlv("59", clean(settings.beneficiary_name || brandUpperName(), 25)) +
     tlv("60", clean(settings.beneficiary_city || "SAO PAULO", 15)) + additional + "6304";
   return payload + crc16(payload);
 }

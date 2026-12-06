@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { brl, totals } from "@/lib/billing";
 import { useStore } from "@/lib/store";
+import { getBrand, htmlEscape } from "@/lib/brand";
 import type { PaymentStatus } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/relatorios")({ head: pageHead("Fechamento", "Consulte chamados por período, empresa e número da OS."), component: Relatorios });
@@ -32,7 +33,7 @@ function Relatorios() {
     if (!element) return;
     const printWindow = window.open("", "_blank", "width=1100,height=800");
     if (!printWindow) return;
-    printWindow.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>Relatório financeiro - Link Innova</title><style>
+    printWindow.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>Relatório financeiro - ${htmlEscape(getBrand().name)}</title><style>
       @page { size: A4 landscape; margin: 12mm; }
       * { box-sizing: border-box; } body { margin: 0; padding: 24px; color: #171717; font: 12px Arial, sans-serif; }
       h1,h2,h3,p { margin-top: 0; } h1 { font-size: 22px; margin-bottom: 6px; } h2 { font-size: 16px; margin: 18px 0 8px; }
@@ -198,7 +199,7 @@ function Relatorios() {
           </DialogHeader>
           <div ref={previewPrintRef} className="space-y-5 rounded-lg border bg-background p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
-              <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Link Innova • TecOS</p><h2 className="mt-1 text-xl font-bold">Relatório financeiro por empresa</h2><p className="mt-1 text-sm text-muted-foreground">Período: {startDate ? new Date(startDate + "T12:00:00").toLocaleDateString("pt-BR") : "Início não informado"} até {endDate ? new Date(endDate + "T12:00:00").toLocaleDateString("pt-BR") : "Data atual"}</p></div>
+              <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{getBrand().name} • {getBrand().systemName}</p><h2 className="mt-1 text-xl font-bold">Relatório financeiro por empresa</h2><p className="mt-1 text-sm text-muted-foreground">Período: {startDate ? new Date(startDate + "T12:00:00").toLocaleDateString("pt-BR") : "Início não informado"} até {endDate ? new Date(endDate + "T12:00:00").toLocaleDateString("pt-BR") : "Data atual"}</p></div>
               <div className="text-sm text-muted-foreground">{filteredTickets.length} chamado(s)</div>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">

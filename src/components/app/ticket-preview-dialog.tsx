@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type PaymentSettings, type Ticket } from "@/lib/types";
 import { fetchPaymentSettings } from "@/lib/supabase";
 import { buildPixPayload, pixQrImageUrl } from "@/lib/pix";
+import { getBrand } from "@/lib/brand";
 
 export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null; onClose: () => void }) {
   const pricing = useStore((s) => s.pricing);
@@ -34,7 +35,8 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
     }
     type Item = { name: string; qty: number; unit: number; additionalHourRate?: number; includedHours?: number };
     const dur = (hours: number) => { const m = Math.round(hours * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}min`; };
-    const logoUrl = `${window.location.origin}/link-innova-logo.svg`;
+    const brand = getBrand();
+    const logoUrl = new URL(brand.logoUrl, window.location.origin).href;
     const cell = (label: string, value: string, wide = false) => `<div class="cell${wide ? " wide" : ""}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value || "—")}</strong></div>`;
     const priceItems = (ticket.priceItems ?? []) as Item[];
     const itemRows = (items: Item[]) => items.map((item) => {
@@ -99,7 +101,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
         .footer{margin-top:22px;padding-top:8px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;font-size:10px;color:#64748b}
       </style></head><body>
       <div class="header">
-        <img src="${logoUrl}" alt="Link Innova">
+        <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brand.name)}">
         <div class="doc"><div class="kind">Ordem de serviço</div><div class="os">${escapeHtml(ticket.id)}</div><div class="gen">Emitido em ${escapeHtml(new Date().toLocaleString("pt-BR"))}</div></div>
       </div>
       <div class="title"><h1>Relatório de atendimento técnico</h1><span class="pill">${escapeHtml(STATUS_LABEL[ticket.status])}</span></div>
@@ -134,7 +136,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
         ${signature("Cliente / responsável", ticket.signedBy, ticket.signatureDataUrl, ticket.signerDocument)}
       </div></div>
 
-      <div class="footer"><span>Link Innova · Documento gerado pelo TecOS</span><span>OS ${escapeHtml(ticket.id)}${ticket.finishedAt ? " · Finalizado em " + escapeHtml(date(ticket.finishedAt)) : ""}</span></div>
+      <div class="footer"><span>${escapeHtml(brand.name)} · Documento gerado pelo ${escapeHtml(brand.systemName)}</span><span>OS ${escapeHtml(ticket.id)}${ticket.finishedAt ? " · Finalizado em " + escapeHtml(date(ticket.finishedAt)) : ""}</span></div>
       <script>window.addEventListener("load",function(){setTimeout(function(){window.print();},250);});</script></body></html>`;
     printWindow.document.open();
     printWindow.document.write(html);
