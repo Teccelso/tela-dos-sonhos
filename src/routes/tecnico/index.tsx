@@ -154,8 +154,9 @@ function TechnicianHome() {
         updateTicket(ticket.id, completedTicket);
         void saveLinkTicket(completedTicket).then(() => deleteAgendaItems([completedTicket.id])).catch((error) => toast.error("Chamado finalizado neste aparelho, mas não sincronizou ou não saiu da agenda: " + (error instanceof Error ? error.message : "verifique a conexão.")));
         setClosingTicket(null);
-        setPreviewTicket(completedTicket);
-        toast.success("Atendimento finalizado. Confira a prévia e gere o PDF do chamado.");
+        setPreviewTicket(null);
+        setFilter("concluidos");
+        toast.success("Chamado finalizado e movido para a fila de concluídos.");
       }} />
     </div>
   );
