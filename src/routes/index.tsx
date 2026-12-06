@@ -69,37 +69,38 @@ function LandingPage() {
           </div>
 
           <div id="como-funciona" className="relative mx-auto w-full max-w-xl">
-            <div className="absolute -inset-5 rounded-[2rem] bg-gradient-to-br from-cyan-400/20 to-blue-600/10 blur-2xl" />
-            <div className="relative rounded-[1.7rem] border border-slate-200 bg-white p-4 shadow-2xl shadow-black/40 backdrop-blur">
-              <div className="flex items-center justify-between border-b border-slate-200 px-3 pb-4">
-                <div className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-rose-400" /><span className="size-2.5 rounded-full bg-amber-300" /><span className="size-2.5 rounded-full bg-emerald-400" /></div>
-                <span className="text-xs font-semibold tracking-widest text-slate-500">DESKINNOVA · PAINEL</span>
-                <span className="size-7 rounded-lg bg-blue-50" />
-              </div>
-              <div className="p-3 pt-5">
-                <div className="mb-5 flex items-end justify-between"><div><p className="text-sm text-slate-500">Visão geral</p><h2 className="mt-1 text-2xl font-bold">Dashboard</h2></div><span className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600">Este mês</span></div>
-                <div className="grid grid-cols-3 gap-3">
-                  {[{ label: "Abertos", value: "24", color: "text-sky-300", bar: "bg-sky-400" }, { label: "Em andamento", value: "12", color: "text-amber-300", bar: "bg-amber-400" }, { label: "Concluídos", value: "86", color: "text-emerald-300", bar: "bg-emerald-400" }].map((item) => <div key={item.label} className="rounded-xl border border-slate-200 bg-slate-50 p-3"><p className="text-[10px] text-slate-500 sm:text-xs">{item.label}</p><p className={`mt-2 text-2xl font-bold ${item.color}`}>{item.value}</p><div className="mt-3 h-1 rounded-full bg-slate-200"><div className={`h-1 w-2/3 rounded-full ${item.bar}`} /></div></div>)}
+            <div className="absolute -inset-5 rounded-[2rem] bg-gradient-to-br from-cyan-400/25 to-blue-600/10 blur-2xl" />
+            <div className="relative overflow-hidden rounded-[1.7rem] border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-900/15">
+              <div className="relative overflow-hidden rounded-[1.25rem]">
+                <img
+                  src="https://images.pexels.com/photos/6804086/pexels-photo-6804086.jpeg?auto=compress&dpr=1&h=750&w=1260"
+                  alt="Profissional de tecnologia trabalhando em uma estação de suporte em escritório moderno"
+                  className="h-[440px] w-full object-cover object-center sm:h-[520px]"
+                  loading="eager"
+                  fetchPriority="high"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/10" />
+                <div className="absolute left-5 top-5 rounded-full border border-white/40 bg-white/90 px-4 py-2 text-xs font-bold tracking-wide text-blue-800 shadow-lg backdrop-blur">
+                  DESKINNOVA · GESTÃO DE SERVIÇOS
                 </div>
-                <div className="mt-4 grid gap-4 sm:grid-cols-[1.25fr_.75fr]">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <div className="flex items-center justify-between"><p className="text-sm font-semibold">Atendimentos</p><ChartNoAxesCombined size={17} className="text-blue-600" /></div>
-                    <div className="mt-5 flex h-32 items-end gap-2">{[42,66,50,78,58,90,70,100,64,82,55,92].map((height,i)=><div key={i} className="flex-1 rounded-t-sm bg-gradient-to-t from-blue-600 to-cyan-400 opacity-80" style={{height:`${height}%`}} />)}</div>
-                    <div className="mt-2 flex justify-between text-[10px] text-slate-500"><span>Semana 1</span><span>Semana 2</span><span>Semana 3</span><span>Semana 4</span></div>
+                <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/50 bg-white/95 p-4 shadow-xl backdrop-blur sm:bottom-6 sm:left-6 sm:right-6 sm:p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">Sua operação em tempo real</p>
+                      <p className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">Tudo sob controle.</p>
+                      <p className="mt-1 text-sm text-slate-600">Chamados, equipe e agenda em um só lugar.</p>
+                    </div>
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+                      <CheckCircle2 size={23} />
+                    </span>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-sm font-semibold">Equipe técnica</p>
-                    <div className="mt-5 flex items-center justify-center"><div className="grid size-24 place-items-center rounded-full border-[10px] border-emerald-400/80 border-r-amber-300 border-b-sky-400"><div className="text-center"><p className="text-xl font-bold">08</p><p className="text-[9px] text-slate-500">técnicos</p></div></div></div>
-                    <p className="mt-4 text-center text-xs text-slate-500">Acompanhamento da equipe</p>
-                  </div>
-                </div>
-                <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="mb-3 flex items-center justify-between"><p className="text-sm font-semibold">Atividade recente</p><span className="text-xs text-blue-600">Ver chamados</span></div>
-                  {[["#1048","Manutenção preventiva","Em andamento","text-amber-300"],["#1047","Instalação de equipamento","Concluído","text-emerald-300"],["#1046","Suporte técnico","Aberto","text-sky-300"]].map((row)=><div key={row[0]} className="flex items-center gap-3 border-t border-white/[0.06] py-3 first:border-0"><span className="text-xs text-slate-500">{row[0]}</span><span className="flex-1 truncate text-xs text-slate-600">{row[1]}</span><span className={`text-[10px] font-semibold ${row[3]}`}>{row[2]}</span></div>)}
                 </div>
               </div>
             </div>
-            <div className="absolute -bottom-6 -left-5 hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xl sm:flex"><span className="grid size-9 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><CheckCircle2 size={19} /></span><span><strong className="block text-sm">Tudo conectado</strong><small className="text-xs text-slate-500">Sua operação em tempo real</small></span></div>
+            <div className="absolute -bottom-5 -right-3 hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xl sm:flex">
+              <span className="grid size-9 place-items-center rounded-xl bg-blue-50 text-blue-700"><ClipboardList size={19} /></span>
+              <span><strong className="block text-sm text-slate-900">Atendimento organizado</strong><small className="text-xs text-slate-500">Mais agilidade para sua equipe</small></span>
+            </div>
           </div>
         </div>
       </section>
