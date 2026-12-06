@@ -7,7 +7,6 @@ import { Logo } from "@/components/app/logo";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { ProfilePhoto } from "@/components/app/profile-photo";
 import { getSession } from "@/lib/supabase";
-import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { signOut } from "@/lib/supabase";
 
