@@ -82,7 +82,8 @@ function TechnicianHome() {
   const assigned = useMemo(() => (loadingTickets ? [] : tickets)
     .filter((ticket) => ticket.technicianId === technicianId)
     .filter((ticket) => filter === "todos"
-      || (filter === "agendamentos" && ticket.status === "agendamento")
+      ? (ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento")
+      : (filter === "agendamentos" && ticket.status === "agendamento")
       || (filter === "pendentes" && ticket.status === "aberto")
       || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento"))
       || (filter === "concluidos" && (ticket.status === "finalizado" || ticket.status === "aprovacao")))
