@@ -54,20 +54,20 @@ const telemetry: TelemetryPoint[] = [];
 const platformData: Array<{ name: string; value: number; color: string }> = [];
 
 const chartTooltipStyle = {
-  backgroundColor: "#111827",
-  border: "1px solid #334155",
+  backgroundColor: "hsl(var(--popover))",
+  border: "1px solid hsl(var(--border))",
   borderRadius: "8px",
-  color: "#e2e8f0",
+  color: "hsl(var(--popover-foreground))",
 };
 
 function ChartEmpty({ label }: { label: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2">
-      <div className="grid size-10 place-items-center rounded-xl border border-slate-700 bg-slate-800/80 text-slate-400">
+      <div className="grid size-10 place-items-center rounded-xl border border-border bg-muted text-muted-foreground">
         <Activity className="size-5" />
       </div>
-      <p className="text-sm font-medium text-slate-300">Aguardando dados do agente</p>
-      <p className="max-w-xs text-center text-xs text-slate-500">{label}</p>
+      <p className="text-sm font-medium text-muted-foreground">Aguardando dados do agente</p>
+      <p className="max-w-xs text-center text-xs text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -84,20 +84,20 @@ function ChartPanel({
   className?: string;
 }) {
   return (
-    <section className={`min-w-0 rounded-xl border border-slate-700/80 bg-[#182230] p-4 shadow-lg shadow-black/10 sm:p-5 ${className}`}>
+    <section className={`min-w-0 rounded-xl border border-border bg-card p-4 shadow-lg shadow-black/10 sm:p-5 ${className}`}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
-          <p className="mt-1 text-xs text-slate-400">{subtitle}</p>
+          <h3 className="text-sm font-semibold text-card-foreground">{title}</h3>
+          <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
         </div>
-        <Badge className="border-slate-600 bg-slate-800 text-slate-300" variant="outline">Sem telemetria</Badge>
+        <Badge className="border-slate-600 bg-slate-800 text-muted-foreground" variant="outline">Sem telemetria</Badge>
       </div>
-      <div className="relative h-[230px] overflow-hidden rounded-lg border border-slate-700/60 bg-[#141e2b]">
+      <div className="relative h-[230px] overflow-hidden rounded-lg border border-border/70 bg-muted/60">
         <div
           className="absolute inset-0 opacity-40"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(100,116,139,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(100,116,139,.16) 1px, transparent 1px)",
+              "linear-gradient(to right, color-mix(in oklch, var(--border) 55%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklch, var(--border) 55%, transparent) 1px, transparent 1px)",
             backgroundSize: "36px 36px",
           }}
         />
@@ -119,30 +119,30 @@ function Inventario() {
   return (
     <AdminShell title="Inventário de dispositivos">
       <div className="mx-auto max-w-[1600px] space-y-5">
-        <section className="overflow-hidden rounded-2xl border border-slate-700 bg-[#111827] p-5 text-slate-100 shadow-xl sm:p-7">
+        <section className="overflow-hidden rounded-2xl border border-border bg-[#111827] p-5 text-card-foreground shadow-xl sm:p-7">
           <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-xs font-medium text-cyan-300">
+                <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
                   <Activity className="size-3.5" /> Monitoramento de ativos
                 </span>
-                <Badge variant="outline" className="border-amber-400/30 bg-amber-400/10 text-amber-300">
+                <Badge variant="outline" className="border-warning/30 bg-warning/10 text-warning">
                   Agente ainda não conectado
                 </Badge>
               </div>
               <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Visão geral do inventário</h2>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
                 Acompanhe a saúde dos equipamentos, recursos de hardware, disponibilidade e eventos em uma central inspirada no Grafana.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <div className="rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-3">
-                <p className="text-[11px] uppercase tracking-wider text-slate-500">Estado da coleta</p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-amber-300">
-                  <span className="size-2 rounded-full bg-amber-400" /> Aguardando pareamento
+              <div className="rounded-xl border border-border bg-muted px-4 py-3">
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Estado da coleta</p>
+                <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-warning">
+                  <span className="size-2 rounded-full bg-warning" /> Aguardando pareamento
                 </p>
               </div>
-              <div className="grid size-14 place-items-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
+              <div className="grid size-14 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
                 <Server className="size-7" />
               </div>
             </div>
@@ -150,13 +150,13 @@ function Inventario() {
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {metrics.map((metric) => (
-              <article key={metric.label} className="rounded-xl border border-slate-700 bg-[#182230] p-4">
+              <article key={metric.label} className="rounded-xl border border-border bg-card p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs font-medium text-slate-400">{metric.label}</p>
-                  <metric.icon className="size-4 text-cyan-300" />
+                  <p className="text-xs font-medium text-muted-foreground">{metric.label}</p>
+                  <metric.icon className="size-4 text-primary" />
                 </div>
-                <p className="mt-3 text-3xl font-semibold tabular-nums text-slate-100">{metric.value}</p>
-                <p className="mt-1 text-[11px] text-slate-500">{metric.detail}</p>
+                <p className="mt-3 text-3xl font-semibold tabular-nums text-card-foreground">{metric.value}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">{metric.detail}</p>
               </article>
             ))}
           </div>
@@ -177,12 +177,12 @@ function Inventario() {
           <ChartPanel title="Disponibilidade dos dispositivos" subtitle="Online e offline ao longo do tempo">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={telemetry}>
-                <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
-                <XAxis dataKey="time" stroke="#64748b" />
-                <YAxis stroke="#64748b" />
+                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+                <XAxis dataKey="time" stroke="var(--muted-foreground)" />
+                <YAxis stroke="var(--muted-foreground)" />
                 <Tooltip contentStyle={chartTooltipStyle} />
-                <Area type="monotone" dataKey="online" stroke="#22d3ee" fill="#22d3ee" fillOpacity={0.15} />
-                <Area type="monotone" dataKey="offline" stroke="#fb7185" fill="#fb7185" fillOpacity={0.12} />
+                <Area type="monotone" dataKey="online" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.15} />
+                <Area type="monotone" dataKey="offline" stroke="var(--chart-4)" fill="var(--chart-4)" fillOpacity={0.12} />
               </AreaChart>
             </ResponsiveContainer>
           </ChartPanel>
@@ -201,13 +201,13 @@ function Inventario() {
           <ChartPanel title="Uso de recursos" subtitle="Processador, memória RAM e armazenamento">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={telemetry}>
-                <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
-                <XAxis dataKey="time" stroke="#64748b" />
-                <YAxis domain={[0, 100]} unit="%" stroke="#64748b" />
+                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+                <XAxis dataKey="time" stroke="var(--muted-foreground)" />
+                <YAxis domain={[0, 100]} unit="%" stroke="var(--muted-foreground)" />
                 <Tooltip contentStyle={chartTooltipStyle} />
-                <Line type="monotone" dataKey="cpu" name="CPU" stroke="#38bdf8" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="memory" name="Memória" stroke="#a78bfa" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="storage" name="Disco" stroke="#34d399" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="cpu" name="CPU" stroke="var(--chart-1)" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="memory" name="Memória" stroke="var(--chart-5)" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="storage" name="Disco" stroke="var(--chart-2)" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </ChartPanel>
@@ -215,24 +215,24 @@ function Inventario() {
           <ChartPanel title="Sincronizações recebidas" subtitle="Quantidade de atualizações de inventário por período">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={telemetry}>
-                <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
-                <XAxis dataKey="time" stroke="#64748b" />
-                <YAxis allowDecimals={false} stroke="#64748b" />
+                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+                <XAxis dataKey="time" stroke="var(--muted-foreground)" />
+                <YAxis allowDecimals={false} stroke="var(--muted-foreground)" />
                 <Tooltip contentStyle={chartTooltipStyle} />
-                <Bar dataKey="devices" name="Sincronizações" fill="#22d3ee" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="devices" name="Sincronizações" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </ChartPanel>
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-          <section className="rounded-xl border border-slate-700 bg-[#182230] p-4 sm:p-5">
+          <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-slate-100">Inventário por plataforma</h3>
-                <p className="mt-1 text-xs text-slate-400">Resumo dos equipamentos cadastrados</p>
+                <h3 className="text-sm font-semibold text-card-foreground">Inventário por plataforma</h3>
+                <p className="mt-1 text-xs text-muted-foreground">Resumo dos equipamentos cadastrados</p>
               </div>
-              <MonitorSmartphone className="size-5 text-cyan-300" />
+              <MonitorSmartphone className="size-5 text-primary" />
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               {[
@@ -240,30 +240,30 @@ function Inventario() {
                 { name: "Android", detail: "Aplicativo móvel", icon: Smartphone },
                 { name: "iOS", detail: "Aplicativo móvel", icon: MonitorSmartphone },
               ].map((platform) => (
-                <div key={platform.name} className="flex items-center gap-3 rounded-lg border border-slate-700 bg-[#141e2b] p-3">
-                  <platform.icon className="size-5 shrink-0 text-slate-400" />
+                <div key={platform.name} className="flex items-center gap-3 rounded-lg border border-border bg-muted/60 p-3">
+                  <platform.icon className="size-5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-200">{platform.name}</p>
-                    <p className="text-[11px] text-slate-500">{platform.detail}</p>
+                    <p className="text-sm font-medium text-card-foreground">{platform.name}</p>
+                    <p className="text-[11px] text-muted-foreground">{platform.detail}</p>
                   </div>
-                  <span className="ml-auto text-lg font-semibold text-slate-500">—</span>
+                  <span className="ml-auto text-lg font-semibold text-muted-foreground">—</span>
                 </div>
               ))}
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-700 bg-[#182230] p-4 sm:p-5">
+          <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-slate-100">Alertas e eventos</h3>
-                <p className="mt-1 text-xs text-slate-400">Falhas, desconexões e uso elevado</p>
+                <h3 className="text-sm font-semibold text-card-foreground">Alertas e eventos</h3>
+                <p className="mt-1 text-xs text-muted-foreground">Falhas, desconexões e uso elevado</p>
               </div>
-              <AlertTriangle className="size-5 text-amber-300" />
+              <AlertTriangle className="size-5 text-warning" />
             </div>
-            <div className="flex min-h-[90px] flex-col items-center justify-center rounded-lg border border-dashed border-slate-700 bg-[#141e2b] px-4 py-5 text-center">
-              <ShieldCheck className="size-6 text-slate-500" />
-              <p className="mt-2 text-xs font-medium text-slate-300">Nenhum evento recebido</p>
-              <p className="mt-1 text-[11px] text-slate-500">Os alertas aparecerão após a ativação da telemetria.</p>
+            <div className="flex min-h-[90px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/60 px-4 py-5 text-center">
+              <ShieldCheck className="size-6 text-muted-foreground" />
+              <p className="mt-2 text-xs font-medium text-muted-foreground">Nenhum evento recebido</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">Os alertas aparecerão após a ativação da telemetria.</p>
             </div>
           </section>
         </div>
