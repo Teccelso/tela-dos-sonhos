@@ -264,8 +264,6 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
               <SelectContent>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          <Field label="Data prevista para pagamento"><Input type="date" value={f.paymentDueDate} onChange={(e) => set("paymentDueDate", e.target.value)} /><p className="text-xs text-muted-foreground">Defina o vencimento para acompanhar os alertas de pagamento.</p></Field>
-          <Field label="Situação do pagamento"><Select value={f.paymentStatus} onValueChange={(value) => set("paymentStatus", value as Ticket["paymentStatus"])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pendente">Pendente</SelectItem><SelectItem value="faturado">Faturado</SelectItem><SelectItem value="pago">Pago</SelectItem></SelectContent></Select></Field>
           <Field label="Modalidade de cobrança">
             <Select value={f.billingMode} onValueChange={(v) => set("billingMode", v as Ticket["billingMode"])}>
               <SelectTrigger><SelectValue /></SelectTrigger>
