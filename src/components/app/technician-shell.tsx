@@ -5,6 +5,9 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupConte
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/app/logo";
 import { ThemeToggle } from "@/components/app/theme-toggle";
+import { ProfilePhoto } from "@/components/app/profile-photo";
+import { getSession } from "@/lib/supabase";
+import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { signOut } from "@/lib/supabase";
 
@@ -39,6 +42,8 @@ function TechnicianNavigation() {
 
 export function TechnicianShell({ title, children }: { title: string; children: ReactNode }) {
   const session = useStore((state) => state.session);
+  const [authUserId, setAuthUserId] = useState("");
+  useEffect(() => { let active = true; void getSession().then((value) => { if (active) setAuthUserId(value?.user.id ?? ""); }); return () => { active = false; }; }, []);
   const name = session?.role === "tecnico" ? (session.technicianName || session.technicianEmail || "Técnico") : "Técnico";
   const initials = name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "T";
   return <SidebarProvider>
@@ -50,7 +55,7 @@ export function TechnicianShell({ title, children }: { title: string; children: 
           <Logo compact/>
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold sm:text-lg">{title}</h1>
           <ThemeToggle/>
-          <div title={name} className="grid size-9 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold">{initials}</div>
+          {authUserId ? <ProfilePhoto userId={authUserId} name={name} /> : <div title={name} className="grid size-9 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold">{initials}</div>}
         </header>
         <main className="min-w-0 flex-1 p-3 sm:p-5 lg:p-6">{children}</main>
       </div>
