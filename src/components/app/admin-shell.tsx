@@ -43,6 +43,9 @@ const groups = [
   },
 ] as const;
 
+/** O Link só recebe `hash` quando o item realmente tem um: props opcionais não aceitam undefined. */
+const hashProp = (hash: string | undefined): { hash?: string } => (hash ? { hash } : {});
+
 function Nav() {
   const { state } = useSidebar();
   const path = useRouterState({ select: (r) => r.location.pathname });
@@ -88,7 +91,7 @@ function Nav() {
                           tooltip={item.title}
                           className={containsActive && !isItemActive(item) ? "" : undefined}
                         >
-                          <Link to={item.url} hash={item.hash}>
+                          <Link to={item.url} {...hashProp(item.hash)}>
                             <item.icon className="size-4" />
                             <span>{item.title}</span>
                           </Link>
@@ -118,7 +121,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
     void getSession().then((session) => {
       if (!active || !session) return;
       const metadata = (session.user as typeof session.user & { user_metadata?: Record<string, unknown> }).user_metadata ?? {};
-      const name = String(metadata.full_name ?? metadata.name ?? session.user.email?.split("@")[0] ?? "Administrador");
+      const name = String(metadata["full_name"] ?? metadata["name"] ?? session.user.email?.split("@")[0] ?? "Administrador");
       setProfile({ name, email: session.user.email ?? "" });
     }).catch(() => { if (active) setProfile(null); });
     return () => { active = false; };

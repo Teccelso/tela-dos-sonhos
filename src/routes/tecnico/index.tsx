@@ -35,6 +35,7 @@ function TechnicianHome() {
   const [closingTicket, setClosingTicket] = useState<Ticket | null>(null);
   const [previewTicket, setPreviewTicket] = useState<Ticket | null>(null);
   const technician = session?.role === "tecnico" ? (technicians.find((t) => t.id === session.technicianId) ?? { id: session.technicianId, name: session.technicianName ?? "Técnico", email: session.technicianEmail, phone: "" }) : undefined;
+  const technicianId = session?.role === "tecnico" ? session.technicianId : undefined;
 
   useEffect(() => {
     if (session?.role !== "tecnico") return;
@@ -73,15 +74,15 @@ function TechnicianHome() {
     return () => { active = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
   }, [session, upsertTicket]);
   const assigned = useMemo(() => (loadingTickets ? [] : tickets)
-    .filter((ticket) => ticket.technicianId === session?.technicianId)
+    .filter((ticket) => ticket.technicianId === technicianId)
     .filter((ticket) => filter === "todos"
       || (filter === "agendamentos" && ticket.status === "agendamento")
       || (filter === "pendentes" && ticket.status === "aberto")
       || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento"))
       || (filter === "concluidos" && (ticket.status === "finalizado" || ticket.status === "aprovacao")))
-    .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, session, filter, loadingTickets]);
+    .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, technicianId, filter, loadingTickets]);
 
-  const mine = loadingTickets ? [] : tickets.filter((ticket) => ticket.technicianId === session?.technicianId);
+  const mine = loadingTickets ? [] : tickets.filter((ticket) => ticket.technicianId === technicianId);
   const pending = mine.filter((ticket) => ticket.status === "aberto" || ticket.status === "agendamento").length;
   const active = mine.filter((ticket) => ticket.status === "deslocamento" || ticket.status === "atendimento").length;
   const done = mine.filter((ticket) => ticket.status === "finalizado" || ticket.status === "aprovacao").length;
@@ -260,17 +261,18 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
     const clientCanvas = clientCanvasRef.current;
     const technicianCanvas = technicianCanvasRef.current;
     if (!clientCanvas || !technicianCanvas) return;
-    onConfirm(ticket, {
+    const closure = {
       signedBy: signedBy.trim(),
-      signerDocument: documentNumber.trim() || undefined,
       closureNotes: notes.trim(),
       signatureDataUrl: clientCanvas.toDataURL("image/png"),
       technicianSignedBy: technicianSignedBy.trim(),
       technicianSignatureDataUrl: technicianCanvas.toDataURL("image/png"),
-      arrivedAt: arrivedAt ? new Date(arrivedAt).toISOString() : undefined,
       tolls,
       parkings,
-    });
+      ...(documentNumber.trim() ? { signerDocument: documentNumber.trim() } : {}),
+      ...(arrivedAt ? { arrivedAt: new Date(arrivedAt).toISOString() } : {}),
+    };
+    onConfirm(ticket, closure);
   };
 
   return <Dialog open={!!ticket} onOpenChange={(open) => { if (!open) onClose(); }}>

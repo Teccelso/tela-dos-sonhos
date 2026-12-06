@@ -134,7 +134,10 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
     const latestTickets = [...remoteTickets, ...useStore.getState().tickets.filter((item) => !remoteTickets.some((remote) => remote.id === item.id))];
     const now = new Date().toISOString();
     const remoteMatch = ticket ? remoteTickets.find((item) => item.id === ticket.id) : undefined;
-    const base: Ticket = ticket ? { ...ticket, serverId: ticket.serverId ?? remoteMatch?.serverId } : { id: nextTicketId(latestTickets), days: 1, hours: 0, hoursAuto: false, scheduledAt: now, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
+    const serverId = ticket?.serverId ?? remoteMatch?.serverId;
+    const base: Ticket = ticket
+      ? { ...ticket, ...(serverId ? { serverId } : {}) }
+      : { id: nextTicketId(latestTickets), days: 1, hours: 0, hoursAuto: false, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
     const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode };
     next.scheduledAt = new Date(f.scheduledAt).toISOString();
     const selectedCompany = companies.find((company) => company.id === f.companyId && !company.parentId);
