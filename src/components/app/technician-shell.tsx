@@ -19,11 +19,11 @@ function TechnicianNavigation() {
   const path = useRouterState({ select: (router) => router.location.pathname });
   const login = useStore((state) => state.login);
   const navigate = useNavigate();
-  return <Sidebar collapsible="icon">
-    <SidebarHeader className="px-3 py-4"><Logo /></SidebarHeader>
+  return <Sidebar collapsible="icon" className="border-r border-slate-200 bg-white">
+    <SidebarHeader className="border-b border-slate-100 bg-white px-3 py-5"><Logo /></SidebarHeader>
     <SidebarContent>
       <SidebarGroup>
-        <SidebarGroupLabel>Área do técnico</SidebarGroupLabel>
+        <SidebarGroupLabel className="px-3 pt-4 text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">Área do técnico</SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>{links.map((item) => <SidebarMenuItem key={item.url}>
             <SidebarMenuButton asChild isActive={path === item.url || (item.url !== "/tecnico" && path.startsWith(item.url))} tooltip={item.title}>
@@ -42,17 +42,17 @@ export function TechnicianShell({ title, children }: { title: string; children: 
   const name = session?.role === "tecnico" ? (session.technicianName || session.technicianEmail || "Técnico") : "Técnico";
   const initials = name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "T";
   return <SidebarProvider>
-    <div className="flex min-h-screen w-full bg-background">
+    <div className="flex min-h-screen w-full bg-slate-50">
       <TechnicianNavigation/>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/95 px-3 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/95 px-3 shadow-sm backdrop-blur sm:px-6">
           <SidebarTrigger/>
           <Logo compact/>
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold sm:text-lg">{title}</h1>
+          <div className="min-w-0 flex-1"><h1 className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">{title}</h1><p className="hidden text-[11px] font-medium text-slate-500 sm:block">Deskinnova · Gestão de serviços</p></div>
           <ThemeToggle/>
-          <div title={name} className="grid size-9 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold">{initials}</div>
+          <div title={name} className="grid size-9 shrink-0 place-items-center rounded-full border border-blue-100 bg-blue-50 text-xs font-bold text-blue-700 shadow-sm">{initials}</div>
         </header>
-        <main className="min-w-0 flex-1 p-3 sm:p-5 lg:p-6">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 p-3 sm:p-5 lg:p-7">{children}</main>
       </div>
     </div>
   </SidebarProvider>;
