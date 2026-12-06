@@ -78,40 +78,94 @@ drop policy if exists "Company admins read managed devices" on public.managed_de
 create policy "Company admins read managed devices"
 on public.managed_devices for select to authenticated
 using (
+  (
   private.is_master()
-  or private.is_acquirer_company_member(company_id)
+  or (
+    private.is_acquirer_company_member(company_id)
+    and not exists (
+      select 1 from public.user_account_types uat
+      where uat.user_id = (select auth.uid())
+        and uat.account_type = 'tecnico'
+    )
+  )
+)
 );
 
 drop policy if exists "Company admins update managed devices" on public.managed_devices;
 create policy "Company admins update managed devices"
 on public.managed_devices for update to authenticated
 using (
+  (
   private.is_master()
-  or private.is_acquirer_company_member(company_id)
+  or (
+    private.is_acquirer_company_member(company_id)
+    and not exists (
+      select 1 from public.user_account_types uat
+      where uat.user_id = (select auth.uid())
+        and uat.account_type = 'tecnico'
+    )
+  )
+)
 )
 with check (
+  (
   private.is_master()
-  or private.is_acquirer_company_member(company_id)
+  or (
+    private.is_acquirer_company_member(company_id)
+    and not exists (
+      select 1 from public.user_account_types uat
+      where uat.user_id = (select auth.uid())
+        and uat.account_type = 'tecnico'
+    )
+  )
+)
 );
 
 drop policy if exists "Company admins manage device pairing codes" on public.device_pairing_codes;
 create policy "Company admins manage device pairing codes"
 on public.device_pairing_codes for all to authenticated
 using (
+  (
   private.is_master()
-  or private.is_acquirer_company_member(company_id)
+  or (
+    private.is_acquirer_company_member(company_id)
+    and not exists (
+      select 1 from public.user_account_types uat
+      where uat.user_id = (select auth.uid())
+        and uat.account_type = 'tecnico'
+    )
+  )
+)
 )
 with check (
+  (
   private.is_master()
-  or private.is_acquirer_company_member(company_id)
+  or (
+    private.is_acquirer_company_member(company_id)
+    and not exists (
+      select 1 from public.user_account_types uat
+      where uat.user_id = (select auth.uid())
+        and uat.account_type = 'tecnico'
+    )
+  )
+)
 );
 
 drop policy if exists "Company admins read device inventory" on public.device_inventory_snapshots;
 create policy "Company admins read device inventory"
 on public.device_inventory_snapshots for select to authenticated
 using (
+  (
   private.is_master()
-  or private.is_acquirer_company_member(company_id)
+  or (
+    private.is_acquirer_company_member(company_id)
+    and not exists (
+      select 1 from public.user_account_types uat
+      where uat.user_id = (select auth.uid())
+        and uat.account_type = 'tecnico'
+    )
+  )
+)
 );
 
 comment on table public.managed_devices is
