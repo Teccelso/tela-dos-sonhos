@@ -93,7 +93,7 @@ export async function fetchTechnicians(): Promise<Technician[]> {
   const types = await db<Array<{ user_id: string }>>("user_account_types", "?select=user_id&account_type=eq.tecnico");
   if (!types.length) return [];
   const ids = types.map((row) => encodeURIComponent(row.user_id)).join(",");
-  const profiles = await db<Array<{ id: string; full_name: string | null; email: string | null; phone: string | null }>>("profiles", `?select=id,full_name,email,phone&id=in.(${ids})`);
+  const profiles = await db<Array<{ id: string; full_name: string | null; email: string | null; phone: string | null; avatar_url: string | null }>>("profiles", `?select=id,full_name,email,phone,avatar_url&id=in.(${ids})`);
   const hidden = new Set<string>();
   const settings = await db<Array<{ user_id: string; blocked: boolean; removed_at: string | null }>>("user_access_settings", `?select=user_id,blocked,removed_at&user_id=in.(${ids})`);
   settings.forEach((row) => { if (row.blocked || row.removed_at) hidden.add(row.user_id); });
@@ -101,7 +101,7 @@ export async function fetchTechnicians(): Promise<Technician[]> {
     .filter((profile) => !hidden.has(profile.id))
     .map((profile) => {
       const email = (profile.email ?? "").trim().toLowerCase();
-      return { id: profile.id, name: profile.full_name?.trim() || email.split("@")[0] || "Técnico", phone: profile.phone ?? "", ...(email ? { email } : {}) };
+      return { id: profile.id, name: profile.full_name?.trim() || email.split("@")[0] || "Técnico", phone: profile.phone ?? "", ...(email ? { email } : {}), ...(profile.avatar_url ? { avatarUrl: profile.avatar_url } : {}) };
     });
 }
 
