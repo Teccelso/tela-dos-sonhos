@@ -109,6 +109,7 @@ function Relatorios() {
   }, [filteredTickets, pricing, companyById]);
 
   const paymentTickets = useMemo(() => tickets.filter((ticket) => Boolean(ticket.paymentDueDate)), [tickets]);
+  const unscheduledPayments = useMemo(() => tickets.filter((ticket) => !ticket.paymentDueDate && ticket.paymentStatus !== "pago"), [tickets]);
   const paymentEvents = useMemo(() => {
     const grouped = new Map<string, typeof paymentTickets>();
     paymentTickets.forEach((ticket) => {
@@ -208,11 +209,19 @@ function Relatorios() {
                 const color = alert === "pago" ? "border-emerald-500/40 bg-emerald-500/5" : alert === "vencido" ? "border-red-500/40 bg-red-500/5" : alert === "proximo" ? "border-amber-500/40 bg-amber-500/5" : "border-border bg-background";
                 return <div key={ticket.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 ${color}`}>
                   <div><p className="text-sm font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-xs text-muted-foreground">{ticket.paymentStatus === "pago" ? "Pagamento realizado" : alert === "vencido" ? "Pagamento vencido" : alert === "proximo" ? "Vencimento próximo" : "Pagamento pendente"}</p></div>
-                  <div className="flex items-center gap-2"><span className="text-sm font-semibold">{displayMoney(totals(ticket, pricing).total)}</span><select aria-label={`Situação do pagamento ${ticket.id}`} className="h-8 rounded-md border bg-background px-2 text-xs" value={ticket.paymentStatus ?? "pendente"} onChange={(event) => update(ticket.id, { paymentStatus: event.target.value as PaymentStatus })}><option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option></select></div>
+                  <div className="flex flex-wrap items-center gap-2"><Input aria-label={`Alterar vencimento ${ticket.id}`} type="date" className="h-8 w-36 text-xs" value={ticket.paymentDueDate ?? ""} onChange={(event) => update(ticket.id, { paymentDueDate: event.target.value || undefined })} /><span className="text-sm font-semibold">{displayMoney(totals(ticket, pricing).total)}</span><select aria-label={`Situação do pagamento ${ticket.id}`} className="h-8 rounded-md border bg-background px-2 text-xs" value={ticket.paymentStatus ?? "pendente"} onChange={(event) => update(ticket.id, { paymentStatus: event.target.value as PaymentStatus })}><option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option></select></div>
                 </div>;
               })}
             </div>}
           </div>
+          {unscheduledPayments.length > 0 && <div className="mt-4 border-t pt-3">
+            <h3 className="mb-2 text-sm font-semibold">Agendar vencimento de pagamento</h3>
+            <p className="mb-3 text-xs text-muted-foreground">Defina a data de vencimento dos chamados que ainda não possuem pagamento agendado.</p>
+            <div className="space-y-2">{unscheduledPayments.map((ticket) => <div key={ticket.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
+              <div><p className="text-sm font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-xs text-muted-foreground">{displayMoney(totals(ticket, pricing).total)} · {ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente"}</p></div>
+              <Input aria-label={`Agendar vencimento de pagamento ${ticket.id}`} type="date" className="h-9 w-40" onChange={(event) => { if (event.target.value) update(ticket.id, { paymentDueDate: event.target.value }); }} />
+            </div>)}</div>
+          </div>}
           <p className="mt-3 text-xs text-muted-foreground">{paymentTickets.length} pagamento(s) com vencimento cadastrado. O alerta é calculado automaticamente: amarelo até 7 dias antes e vermelho após vencer; ao marcar como pago, fica verde.</p>
         </section>
 
