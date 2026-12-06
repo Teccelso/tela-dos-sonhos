@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarDays, ChartNoAxesCombined, CheckCircle2, ClipboardList, Headset, ShieldCheck, Users, Wrench } from "lucide-react";
+import { ArrowRight, CalendarDays, ChartNoAxesCombined, CheckCircle2, ClipboardList, Headset, MessageCircle, ShieldCheck, Users, Wrench } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -152,6 +152,16 @@ function LandingPage() {
         </div>
       </section>
       <footer className="border-t border-slate-200 px-6 py-8 text-center text-xs text-slate-500">© {new Date().getFullYear()} Deskinnova. Todos os direitos reservados.</footer>
+      <a
+        href="https://wa.me/5511948398466?text=Olá%21%20Gostaria%20de%20conhecer%20o%20sistema%20Deskinnova."
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Fale com um especialista pelo WhatsApp"
+        className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-3 rounded-full bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white shadow-xl shadow-emerald-900/20 transition hover:-translate-y-1 hover:bg-[#1fbd5b] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 sm:bottom-7 sm:right-7"
+      >
+        <MessageCircle size={22} fill="currentColor" strokeWidth={1.8} />
+        <span>Fale com um especialista</span>
+      </a>
     </main>
   );
 }
