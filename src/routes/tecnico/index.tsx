@@ -51,7 +51,13 @@ function TechnicianHome() {
           .filter((ticket) => ticket.technicianId === session.technicianId && !remoteIds.has(ticket.id))
           .forEach((ticket) => useStore.getState().deleteTicket(ticket.id));
         items.forEach((item) => {
-          // Preserva o andamento já registrado (status, horários, assinaturas) e só atualiza os dados vindos da agenda.
+          // Uma resposta de consulta iniciada antes da finalização não pode reabrir
+          // um chamado que já foi concluído neste aparelho.
+          const current = useStore.getState().tickets.find((ticket) => ticket.id === item.id);
+          if (current?.status === "finalizado" && item.status !== "finalizado") {
+            upsertTicket({ ...item, ...current, serverId: item.serverId ?? current.serverId });
+            return;
+          }
           upsertTicket(item);
         });
       }).catch((error) => {
@@ -151,12 +157,25 @@ function TechnicianHome() {
       <TicketPreviewDialog ticket={previewTicket} onClose={() => setPreviewTicket(null)} />
       <TicketCloseDialog ticket={closingTicket} technicianName={technician.name} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data) => {
         const completedTicket: Ticket = { ...ticket, ...data, status: "finalizado", finishedAt: new Date().toISOString(), hoursAuto: true };
-        updateTicket(ticket.id, completedTicket);
-        void saveLinkTicket(completedTicket).then(() => deleteAgendaItems([completedTicket.id])).catch((error) => toast.error("Chamado finalizado neste aparelho, mas não sincronizou ou não saiu da agenda: " + (error instanceof Error ? error.message : "verifique a conexão.")));
-        setClosingTicket(null);
-        setPreviewTicket(null);
-        setFilter("concluidos");
-        toast.success("Chamado finalizado e movido para a fila de concluídos.");
+        // Só fecha o formulário e troca a fila depois que o Supabase confirmar
+        // a gravação. Assim, uma falha de rede não deixa a tela aparentando sucesso.
+        void (async () => {
+          try {
+            const savedTicket = await saveLinkTicket(completedTicket);
+            updateTicket(ticket.id, { ...completedTicket, ...savedTicket, status: "finalizado" });
+            try {
+              await deleteAgendaItems([completedTicket.id]);
+            } catch (error) {
+              toast.error("Chamado concluído, mas não foi possível limpar o agendamento: " + (error instanceof Error ? error.message : "verifique a conexão."));
+            }
+            setClosingTicket(null);
+            setPreviewTicket(null);
+            setFilter("concluidos");
+            toast.success("Chamado finalizado e movido para a fila de concluídos.");
+          } catch (error) {
+            toast.error("Não foi possível finalizar/sincronizar o chamado: " + (error instanceof Error ? error.message : "verifique a conexão."));
+          }
+        })();
       }} />
     </div>
   );
