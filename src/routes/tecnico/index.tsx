@@ -43,11 +43,11 @@ function TechnicianHome() {
       if (initial) setLoadingTickets(true);
       return fetchAssignedTechnicianTickets(session.technicianEmail ?? technician?.email ?? "", session.technicianId).then((items) => {
         if (!active) return;
-        // Chamado excluído pelo administrador some da agenda: remove da fila do técnico
-        // (só os que ainda não foram iniciados, para não perder atendimento em andamento).
+        // O retorno do Supabase já respeita o escopo de empresa via RLS.
+        // Remove também dados antigos do armazenamento local que não estejam mais autorizados.
         const remoteIds = new Set(items.map((item) => item.id));
         useStore.getState().tickets
-          .filter((ticket) => ticket.technicianId === session.technicianId && ticket.status === "aberto" && !remoteIds.has(ticket.id))
+          .filter((ticket) => ticket.technicianId === session.technicianId && !remoteIds.has(ticket.id))
           .forEach((ticket) => useStore.getState().deleteTicket(ticket.id));
         items.forEach((item) => {
           // Preserva o andamento já registrado (status, horários, assinaturas) e só atualiza os dados vindos da agenda.
