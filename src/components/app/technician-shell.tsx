@@ -44,7 +44,7 @@ export function TechnicianShell({ title, children }: { title: string; children: 
   const [authUserId, setAuthUserId] = useState("");
   useEffect(() => { let active = true; void getSession().then((value) => { if (active) setAuthUserId(value?.user.id ?? ""); }); return () => { active = false; }; }, []);
   const name = session?.role === "tecnico" ? (session.technicianName || session.technicianEmail || "Técnico") : "Técnico";
-  const initials = name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "T";
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "T";
   return <SidebarProvider>
     <div className="flex min-h-screen w-full bg-background">
       <TechnicianNavigation/>
