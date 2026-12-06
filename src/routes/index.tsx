@@ -34,7 +34,7 @@ function LandingPage() {
           <a href="#recursos" className="transition hover:text-blue-600">Recursos</a>
           <a href="#como-funciona" className="transition hover:text-blue-600">A plataforma</a>
         </nav>
-        <Link to="/login" className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-600 hover:text-slate-900">
+        <Link to="/login" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-600 hover:text-slate-900">
           Entrar no sistema <ArrowRight size={16} />
         </Link>
       </header>
@@ -73,8 +73,8 @@ function LandingPage() {
             <div className="relative overflow-hidden rounded-[1.7rem] border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-900/15">
               <div className="relative overflow-hidden rounded-[1.25rem]">
                 <img
-                  src="https://images.pexels.com/photos/6804086/pexels-photo-6804086.jpeg?auto=compress&dpr=1&h=750&w=1260"
-                  alt="Profissional de tecnologia trabalhando em uma estação de suporte em escritório moderno"
+                  src="/deskinnova-dashboard.svg"
+                  alt="Prévia ilustrada do painel Deskinnova com chamados, indicadores e desempenho da equipe"
                   className="h-[440px] w-full object-cover object-center sm:h-[520px]"
                   loading="eager"
                   fetchPriority="high"
@@ -121,7 +121,7 @@ function LandingPage() {
       <section className="px-6 py-20 lg:px-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-8 rounded-3xl border border-blue-100 bg-gradient-to-r from-blue-50 to-cyan-50 p-8 sm:p-12 lg:flex-row">
           <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600">Pronto para começar?</p><h2 className="mt-3 text-3xl font-bold">Sua gestão pode ser mais simples.</h2><p className="mt-3 text-slate-500">Acesse a plataforma e acompanhe sua operação.</p></div>
-          <Link to="/login" className="inline-flex shrink-0 items-center gap-3 rounded-xl bg-blue-600 px-7 py-4 font-bold text-white transition hover:bg-blue-700">Entrar no sistema <ArrowRight size={18}/></Link>
+          <Link to="/login" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-3 rounded-xl bg-blue-600 px-7 py-4 font-bold text-white transition hover:bg-blue-700">Entrar no sistema <ArrowRight size={18}/></Link>
         </div>
       </section>
       <footer className="border-t border-slate-200 px-6 py-8 text-center text-xs text-slate-500">© {new Date().getFullYear()} Deskinnova. Todos os direitos reservados.</footer>
