@@ -79,7 +79,7 @@ function TechnicianHome() {
       || (filter === "pendentes" && ticket.status === "aberto")
       || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento"))
       || (filter === "concluidos" && (ticket.status === "finalizado" || ticket.status === "aprovacao")))
-    .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, session, filter]);
+    .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, session, filter, loadingTickets]);
 
   const mine = loadingTickets ? [] : tickets.filter((ticket) => ticket.technicianId === session?.technicianId);
   const pending = mine.filter((ticket) => ticket.status === "aberto" || ticket.status === "agendamento").length;
