@@ -308,3 +308,68 @@ export function restoreRecoverySessionFromUrl() {
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
   return true;
 }
+
+
+export async function fetchProfileAvatar(userId: string): Promise<string | null> {
+  const rows = await db<Array<{ avatar_url: string | null }>>(
+    "profiles",
+    `?select=avatar_url&id=eq.${encodeURIComponent(userId)}&limit=1`,
+  );
+  return rows[0]?.avatar_url ?? null;
+}
+
+export async function uploadProfilePhoto(file: File): Promise<string> {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Use uma imagem JPG, PNG ou WebP.");
+  }
+  if (file.size > 5 * 1024 * 1024) throw new Error("A foto deve ter no máximo 5 MB.");
+  const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = `${session.user.id}/avatar-${Date.now()}.${extension}`;
+  const { url, key } = config();
+  const response = await fetch(`${url}/storage/v1/object/profile-photos/${path}`, {
+    method: "POST",
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": file.type,
+      "x-upsert": "true",
+    },
+    body: file,
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(detail || "Não foi possível enviar sua foto.");
+  }
+  const publicUrl = `${url}/storage/v1/object/public/profile-photos/${path}`;
+  await db("profiles", `?id=eq.${encodeURIComponent(session.user.id)}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ avatar_url: publicUrl }),
+  });
+  return publicUrl;
+}
+
+export async function removeProfilePhoto(): Promise<void> {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
+  const current = await fetchProfileAvatar(session.user.id);
+  if (current) {
+    const marker = "/storage/v1/object/public/profile-photos/";
+    const index = current.indexOf(marker);
+    if (index >= 0) {
+      const path = current.slice(index + marker.length);
+      const { url, key } = config();
+      await fetch(`${url}/storage/v1/object/profile-photos/${path}`, {
+        method: "DELETE",
+        headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
+      });
+    }
+  }
+  await db("profiles", `?id=eq.${encodeURIComponent(session.user.id)}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ avatar_url: null }),
+  });
+}
