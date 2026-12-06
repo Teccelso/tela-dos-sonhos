@@ -28,5 +28,9 @@ jobs:
           npm --version
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Tests
+        run: npm test
       - name: Build
         run: npm run build
