@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" fill="none">
+<defs>
+ <linearGradient id="screen" x1="160" y1="80" x2="1040" y2="720" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#eff6ff"/></linearGradient>
+ <linearGradient id="body" x1="80" y1="740" x2="1120" y2="820" gradientUnits="userSpaceOnUse"><stop stop-color="#64748b"/><stop offset=".22" stop-color="#e2e8f0"/><stop offset=".55" stop-color="#94a3b8"/><stop offset=".82" stop-color="#f8fafc"/><stop offset="1" stop-color="#64748b"/></linearGradient>
+ <filter id="shadow" x="0" y="0" width="1200" height="900" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="24"/></filter>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient>
+</defs>
+<ellipse cx="600" cy="815" rx="470" ry="35" fill="#0f172a" opacity=".18" filter="url(#shadow)"/>
+<rect x="105" y="45" width="990" height="700" rx="34" fill="#0f172a"/>
+<rect x="120" y="60" width="960" height="670" rx="23" fill="url(#screen)"/>
+<path d="M120 83a23 23 0 0 1 23-23h914a23 23 0 0 1 23 23v64H120V83Z" fill="#f8fafc"/>
+<circle cx="145" cy="91" r="6" fill="#fb7185"/><circle cx="166" cy="91" r="6" fill="#fbbf24"/><circle cx="187" cy="91" r="6" fill="#34d399"/>
+<rect x="120" y="147" width="205" height="583" fill="#10264b"/>
+<circle cx="158" cy="190" r="19" fill="#2563eb"/><path d="M148 190h20m-10-10v20" stroke="white" stroke-width="3" stroke-linecap="round"/>
+<text x="190" y="196" fill="white" font-family="Arial,sans-serif" font-size="23" font-weight="700">Deskinnova</text>
+<g font-family="Arial,sans-serif" font-size="17" fill="#dbeafe">
+ <rect x="137" y="238" width="170" height="46" rx="12" fill="#1d4ed8"/><text x="174" y="267" fill="white" font-weight="700">Dashboard</text>
+ <text x="174" y="326">Chamados</text><text x="174" y="385">Clientes</text><text x="174" y="444">Agenda</text><text x="174" y="503">Técnicos</text><text x="174" y="562">Relatórios</text><text x="174" y="621">Configurações</text>
+</g>
+<g fill="none" stroke="#bfdbfe" stroke-width="2.5" stroke-linecap="round"><path d="M151 311h13v13h-13zM151 370h13v13h-13zM151 429h13v13h-13zM151 488h13v13h-13zM151 547h13v13h-13zM151 606h13v13h-13z"/></g>
+<text x="365" y="205" fill="#0f172a" font-family="Arial,sans-serif" font-size="31" font-weight="700">Visão geral</text>
+<text x="365" y="235" fill="#64748b" font-family="Arial,sans-serif" font-size="16">Acompanhe sua operação em tempo real</text>
+<rect x="365" y="265" width="210" height="112" rx="16" fill="#dbeafe"/><rect x="595" y="265" width="210" height="112" rx="16" fill="#dcfce7"/><rect x="825" y="265" width="220" height="112" rx="16" fill="#fef3c7"/>
+<g font-family="Arial,sans-serif"><text x="390" y="303" fill="#1d4ed8" font-size="15" font-weight="700">CHAMADOS ABERTOS</text><text x="390" y="350" fill="#0f172a" font-size="38" font-weight="700">24</text><text x="620" y="303" fill="#15803d" font-size="15" font-weight="700">CONCLUÍDOS</text><text x="620" y="350" fill="#0f172a" font-size="38" font-weight="700">128</text><text x="850" y="303" fill="#b45309" font-size="15" font-weight="700">EM ATENDIMENTO</text><text x="850" y="350" fill="#0f172a" font-size="38" font-weight="700">08</text></g>
+<rect x="365" y="402" width="425" height="280" rx="17" fill="white" stroke="#e2e8f0"/><text x="390" y="440" fill="#0f172a" font-family="Arial,sans-serif" font-size="19" font-weight="700">Desempenho dos atendimentos</text>
+<g stroke="#e2e8f0"><path d="M405 490h350M405 540h350M405 590h350M405 640h350"/></g>
+<g fill="url(#blue)"><rect x="430" y="560" width="34" height="80" rx="6"/><rect x="485" y="520" width="34" height="120" rx="6"/><rect x="540" y="540" width="34" height="100" rx="6"/><rect x="595" y="485" width="34" height="155" rx="6"/><rect x="650" y="505" width="34" height="135" rx="6"/><rect x="705" y="465" width="34" height="175" rx="6"/></g>
+<rect x="810" y="402" width="235" height="280" rx="17" fill="white" stroke="#e2e8f0"/><text x="835" y="440" fill="#0f172a" font-family="Arial,sans-serif" font-size="19" font-weight="700">Últimos chamados</text>
+<g font-family="Arial,sans-serif" font-size="14"><text x="835" y="486" fill="#334155" font-weight="700">#2841 · Rede indisponível</text><rect x="835" y="500" width="78" height="22" rx="11" fill="#fee2e2"/><text x="849" y="516" fill="#b91c1c" font-size="12">Aberto</text><path d="M835 540h185" stroke="#e2e8f0"/><text x="835" y="570" fill="#334155" font-weight="700">#2840 · Impressora</text><rect x="835" y="584" width="110" height="22" rx="11" fill="#fef3c7"/><text x="848" y="600" fill="#92400e" font-size="12">Em andamento</text><path d="M835 624h185" stroke="#e2e8f0"/><text x="835" y="654" fill="#334155" font-weight="700">#2839 · Acesso liberado</text></g>
+<path d="M70 746h1060l-56 55H126l-56-55Z" fill="url(#body)" stroke="#64748b" stroke-width="2"/><path d="M475 746h250l-20 18H495l-20-18Z" fill="#64748b" opacity=".55"/>
+<text x="600" y="784" fill="#475569" font-family="Arial,sans-serif" font-size="13" text-anchor="middle" letter-spacing="3">DESKINNOVA</text>
+</svg>
