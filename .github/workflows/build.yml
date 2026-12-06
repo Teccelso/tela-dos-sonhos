@@ -30,7 +30,7 @@ jobs:
         run: npm install --no-audit --no-fund
       # Existing screens contain legacy formatting issues; lint only the new agent contract files here.
       - name: Lint changed agent files
-        run: npx eslint src/lib/device-agent.ts src/test/device-agent.test.ts --rule=prettier/prettier:off
+        run: npx eslint src/lib/device-agent.ts src/test/device-agent.test.ts src/routes/admin/inventario.tsx --rule=prettier/prettier:off
       - name: Tests
         run: npm test
       - name: Build
