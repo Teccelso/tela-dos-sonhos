@@ -54,7 +54,7 @@ function LandingPage() {
               Gerencie chamados, técnicos, agendamentos e indicadores em uma plataforma feita para simplificar a rotina da sua empresa.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link to="/login" className="inline-flex items-center justify-center gap-3 rounded-xl bg-blue-600 px-7 py-4 font-bold text-slate-900 shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700">
+              <Link to="/login" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-3 rounded-xl bg-blue-600 px-7 py-4 font-bold text-slate-900 shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700">
                 Acessar plataforma <ArrowRight size={18} />
               </Link>
               <a href="#recursos" className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-7 py-4 font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50">
