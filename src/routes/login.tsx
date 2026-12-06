@@ -79,7 +79,7 @@ function Login() {
       <div className="absolute right-4 top-4"><ThemeToggle /></div>
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(14,165,233,0.16),transparent_55%)]" />
       <div className="relative w-full max-w-md">
-        <a href="/" className="mb-8 flex justify-center"><Logo /></a>
+        <a href="/" className="mb-8 flex justify-center text-2xl font-bold tracking-tight">Deskinnova<span className="text-cyan-400">.</span></a>
         <form onSubmit={recoveryMode ? handleNewPassword : handleLogin} className="rounded-3xl border border-white/10 bg-white/[0.06] p-7 shadow-2xl shadow-black/30 backdrop-blur-xl">
           <div className="mb-6 text-center">
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">Acesso seguro</p>
