@@ -54,7 +54,13 @@ function TechnicianHome() {
           upsertTicket(item);
         });
       }).catch((error) => {
-        if (active && initial) toast.error(error instanceof Error ? error.message : "Não foi possível carregar sua fila.");
+        if (active) {
+          // Em caso de falha de autorização ou consulta, não exibe dados antigos do cache local.
+          useStore.getState().tickets
+            .filter((ticket) => ticket.technicianId === session.technicianId)
+            .forEach((ticket) => useStore.getState().deleteTicket(ticket.id));
+          if (initial) toast.error(error instanceof Error ? error.message : "Não foi possível carregar sua fila.");
+        }
       }).finally(() => { if (active && initial) setLoadingTickets(false); });
     };
     void load(true);
@@ -66,7 +72,7 @@ function TechnicianHome() {
     window.addEventListener("focus", onVisible);
     return () => { active = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
   }, [session, upsertTicket]);
-  const assigned = useMemo(() => tickets
+  const assigned = useMemo(() => (loadingTickets ? [] : tickets)
     .filter((ticket) => ticket.technicianId === session?.technicianId)
     .filter((ticket) => filter === "todos"
       || (filter === "agendamentos" && ticket.status === "agendamento")
@@ -75,7 +81,7 @@ function TechnicianHome() {
       || (filter === "concluidos" && (ticket.status === "finalizado" || ticket.status === "aprovacao")))
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, session, filter]);
 
-  const mine = tickets.filter((ticket) => ticket.technicianId === session?.technicianId);
+  const mine = loadingTickets ? [] : tickets.filter((ticket) => ticket.technicianId === session?.technicianId);
   const pending = mine.filter((ticket) => ticket.status === "aberto" || ticket.status === "agendamento").length;
   const active = mine.filter((ticket) => ticket.status === "deslocamento" || ticket.status === "atendimento").length;
   const done = mine.filter((ticket) => ticket.status === "finalizado" || ticket.status === "aprovacao").length;
