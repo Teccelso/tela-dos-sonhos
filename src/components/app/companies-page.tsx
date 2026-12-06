@@ -17,6 +17,8 @@ export function CompaniesPage() {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Company | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [cep, setCep] = useState("");
+  const [searchingCep, setSearchingCep] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -50,12 +52,29 @@ export function CompaniesPage() {
   function startNew(parentId = "") {
     setEditing(null);
     setForm({ ...emptyForm, parentId });
+    setCep("");
     setShowForm(true);
   }
   function startEdit(company: Company) {
     setEditing(company);
     setForm({ name: company.name, document: company.document, contact: company.contact, phone: company.phone, email: company.email, address: company.address, city: company.city, notes: company.notes, parentId: company.parentId ?? "" });
+    setCep("");
     setShowForm(true);
+  }
+  async function searchCep(value = cep) {
+    const digits = value.replace(/\D/g, "").slice(0, 8);
+    if (digits.length !== 8) return;
+    setSearchingCep(true);
+    try {
+      const response = await fetch("https://viacep.com.br/ws/" + digits + "/json/");
+      if (!response.ok) throw new Error("Serviço de CEP indisponível.");
+      const data = await response.json() as { erro?: boolean; logradouro?: string; bairro?: string; localidade?: string; uf?: string };
+      if (data.erro) { toast.error("CEP não encontrado. Confira os números ou preencha o endereço manualmente."); return; }
+      const street = [data.logradouro, data.bairro].filter(Boolean).join(", ");
+      setForm((current) => ({ ...current, address: street || current.address, city: [data.localidade, data.uf].filter(Boolean).join(" - ") || current.city }));
+      toast.success("Endereço preenchido pelo CEP. Você ainda pode editar os campos.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível consultar o CEP."); }
+    finally { setSearchingCep(false); }
   }
   async function save() {
     if (!form.name.trim()) { toast.error("Informe o nome da empresa."); return; }
@@ -144,6 +163,7 @@ export function CompaniesPage() {
           <label className="space-y-1 text-sm">Responsável / contato<Input value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })} placeholder="Nome do responsável" /></label>
           <label className="space-y-1 text-sm">Telefone<Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="(00) 00000-0000" /></label>
           <label className="space-y-1 text-sm">E-mail<Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="contato@empresa.com.br" /></label>
+          <label className="space-y-1 text-sm">CEP<Input value={cep} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 8); setCep(value); if (value.length === 8) void searchCep(value); }} placeholder="00000-000" inputMode="numeric" maxLength={8} />{searchingCep && <span className="text-xs text-muted-foreground">Buscando endereço...</span>}</label>
           <label className="space-y-1 text-sm">Cidade / UF<Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Cidade - UF" /></label>
           <label className="space-y-1 text-sm sm:col-span-2">Endereço<Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Rua, número, bairro" /></label>
           <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-3">Observações<Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Informações adicionais (opcional)" /></label>
