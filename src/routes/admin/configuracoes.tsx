@@ -9,17 +9,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fetchPaymentSettings, savePaymentSettings } from "@/lib/supabase";
 import { buildPixPayload, pixQrImageUrl } from "@/lib/pix";
+import { brandUpperName, getBrand } from "@/lib/brand";
 import type { PaymentSettings } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/configuracoes")({
-  head: pageHead("Configurações de recebimento", "Cadastre os dados bancários e a chave Pix da Link Innova."),
+  head: pageHead("Configurações de recebimento", `Cadastre os dados bancários e a chave Pix da ${getBrand().name}.`),
   component: Configuracoes,
 });
 
 const emptySettings: PaymentSettings = {
   pix_key: "",
   pix_key_type: "aleatoria",
-  beneficiary_name: "LINK INNOVA",
+  beneficiary_name: brandUpperName(),
   beneficiary_city: "SAO PAULO",
   bank_name: "",
   bank_branch: "",
