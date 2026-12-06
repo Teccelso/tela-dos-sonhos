@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as AjudaRouteImport } from './routes/ajuda'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProcedimentosRouteImport } from './routes/procedimentos'
 import { Route as TecnicoRouteRouteImport } from './routes/tecnico/route'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -42,6 +43,11 @@ const AgendaRoute = AgendaRouteImport.update({
 const AjudaRoute = AjudaRouteImport.update({
   id: '/ajuda',
   path: '/ajuda',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProcedimentosRoute = ProcedimentosRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/tecnico': typeof TecnicoRouteRouteWithChildren
   '/agenda': typeof AgendaRoute
   '/ajuda': typeof AjudaRoute
+  '/login': typeof LoginRoute
   '/procedimentos': typeof ProcedimentosRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRoute
   '/ajuda': typeof AjudaRoute
+  '/login': typeof LoginRoute
   '/procedimentos': typeof ProcedimentosRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/tecnico': typeof TecnicoRouteRouteWithChildren
   '/agenda': typeof AgendaRoute
   '/ajuda': typeof AjudaRoute
+  '/login': typeof LoginRoute
   '/procedimentos': typeof ProcedimentosRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/tecnico'
     | '/agenda'
     | '/ajuda'
+    | '/login'
     | '/procedimentos'
     | '/admin/chamados'
     | '/admin/configuracoes'
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agenda'
     | '/ajuda'
+    | '/login'
     | '/procedimentos'
     | '/admin/chamados'
     | '/admin/configuracoes'
@@ -180,6 +191,7 @@ export interface FileRouteTypes {
     | '/tecnico'
     | '/agenda'
     | '/ajuda'
+    | '/login'
     | '/procedimentos'
     | '/admin/chamados'
     | '/admin/configuracoes'
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   TecnicoRouteRoute: typeof TecnicoRouteRouteWithChildren
   AgendaRoute: typeof AgendaRoute
   AjudaRoute: typeof AjudaRoute
+  LoginRoute: typeof LoginRoute
   ProcedimentosRoute: typeof ProcedimentosRoute
 }
 
@@ -228,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/ajuda'
       fullPath: '/ajuda'
       preLoaderRoute: typeof AjudaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/procedimentos': {
@@ -345,6 +365,7 @@ const rootRouteChildren: RootRouteChildren = {
   TecnicoRouteRoute: TecnicoRouteRouteWithChildren,
   AgendaRoute: AgendaRoute,
   AjudaRoute: AjudaRoute,
+  LoginRoute: LoginRoute,
   ProcedimentosRoute: ProcedimentosRoute,
 }
 export const routeTree = rootRouteImport
