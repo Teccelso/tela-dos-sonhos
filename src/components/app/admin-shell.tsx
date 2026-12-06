@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BarChart3, Building2, CalendarDays, ChevronDown, ClipboardList, Headset, LayoutDashboard, LogOut, BookOpen, PackagePlus, Settings, Tags, Users } from "lucide-react";
+import { Activity, BarChart3, Building2, CalendarDays, ChevronDown, ClipboardList, Headset, LayoutDashboard, LogOut, BookOpen, PackagePlus, Settings, Tags, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { Logo } from "./logo";
@@ -23,6 +23,7 @@ const groups = [
       { title: "Chamados", url: "/admin/chamados", hash: undefined, icon: ClipboardList },
       { title: "Agenda", url: "/agenda", hash: undefined, icon: CalendarDays },
       { title: "Técnicos cadastrados", url: "/admin/tecnicos", hash: undefined, icon: Users },
+      { title: "Inventário", url: "/admin/inventario", hash: undefined, icon: Activity },
     ],
   },
   {
