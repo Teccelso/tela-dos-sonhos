@@ -57,9 +57,9 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
   const [cep, setCep] = useState("");
   const [searchingCep, setSearchingCep] = useState(false);
 
-  const searchCep = async () => {
-    const digits = cep.replace(/\D/g, "");
-    if (digits.length !== 8) { toast.error("Digite um CEP válido com 8 números."); return; }
+  const searchCep = async (value = cep) => {
+    const digits = value.replace(/\D/g, "").slice(0, 8);
+    if (digits.length !== 8) return;
     setSearchingCep(true);
     try {
       const response = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
@@ -67,7 +67,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
       const data = await response.json() as { erro?: boolean; logradouro?: string; bairro?: string; localidade?: string; uf?: string; complemento?: string };
       if (data.erro) { toast.error("CEP não encontrado. Confira os números ou preencha o endereço manualmente."); return; }
       const parts = [data.logradouro, data.bairro, [data.localidade, data.uf].filter(Boolean).join("/")].filter(Boolean);
-      setF((current) => ({ ...current, address: [parts.join(", "), current.address].filter(Boolean).join(" - ") }));
+      setF((current) => ({ ...current, address: parts.join(", ") || current.address }));
       toast.success("Endereço localizado! Complete com número e complemento.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível consultar o CEP.");
@@ -250,7 +250,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
               <SelectContent>{techs.map((t) => <SelectItem key={t.id} value={t.id} disabled={!t.email}>{t.name}{t.email ? "" : " (sem e-mail)"}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          <div className="sm:col-span-2 space-y-2"><Field label="CEP"><div className="flex gap-2"><Input value={cep} onChange={(e) => setCep(e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="00000-000" inputMode="numeric" maxLength={8} /><Button type="button" variant="outline" onClick={() => void searchCep()} disabled={searchingCep} className="shrink-0"><Search className="mr-2 size-4" />{searchingCep ? "Buscando..." : "Buscar CEP"}</Button></div></Field><Field label="Endereço completo (rua, número, bairro, cidade e estado)"><Input value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="Complete o número e complemento do endereço" /></Field></div>
+          <div className="sm:col-span-2 space-y-2"><Field label="CEP"><div className="flex gap-2"><Input value={cep} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 8); setCep(value); if (value.length === 8) void searchCep(value); }} placeholder="00000-000" inputMode="numeric" maxLength={8} /><span className="flex items-center px-2 text-xs text-muted-foreground">{searchingCep ? "Buscando..." : "Busca automática"}</span></div></Field><Field label="Endereço completo (rua, número, bairro, cidade e estado)"><Input value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="Complete o número e complemento do endereço" /></Field></div>
           <Field label="Data e horário agendado"><Input type="datetime-local" value={f.scheduledAt} onChange={(e) => set("scheduledAt", e.target.value)} /></Field>
           <Field label="Prioridade">
             <Select value={f.priority} onValueChange={(v) => set("priority", v as Priority)}>
