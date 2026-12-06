@@ -90,7 +90,7 @@ function ChartPanel({
           <h3 className="text-sm font-semibold text-card-foreground">{title}</h3>
           <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
         </div>
-        <Badge className="border-slate-600 bg-slate-800 text-muted-foreground" variant="outline">Sem telemetria</Badge>
+        <Badge className="border-border bg-muted text-muted-foreground" variant="outline">Sem telemetria</Badge>
       </div>
       <div className="relative h-[230px] overflow-hidden rounded-lg border border-border/70 bg-muted/60">
         <div
@@ -119,7 +119,7 @@ function Inventario() {
   return (
     <AdminShell title="Inventário de dispositivos">
       <div className="mx-auto max-w-[1600px] space-y-5">
-        <section className="overflow-hidden rounded-2xl border border-border bg-[#111827] p-5 text-card-foreground shadow-xl sm:p-7">
+        <section className="overflow-hidden rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl sm:p-7">
           <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <div className="mb-3 flex flex-wrap items-center gap-2">
