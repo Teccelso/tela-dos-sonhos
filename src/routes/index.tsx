@@ -118,6 +118,33 @@ function LandingPage() {
         </div>
       </section>
 
+      <section id="painel-tecnico" className="overflow-hidden border-y border-slate-200 bg-white px-6 py-24 lg:px-10">
+        <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[1fr_1.05fr]">
+          <div className="order-2 lg:order-1">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-700">
+              <Wrench size={15} /> Para sua equipe em campo
+            </div>
+            <h2 className="max-w-xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Painel do Técnico: atendimento organizado, do início à conclusão.</h2>
+            <p className="mt-5 max-w-xl text-base leading-7 text-slate-600">
+              Uma área de trabalho direta para o técnico acompanhar sua própria fila, consultar os dados do atendimento e atualizar o andamento dos chamados, sem perder tempo procurando informações.
+            </p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              <div className="flex gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><ClipboardList size={19} /></span><div><h3 className="font-bold text-slate-900">Minha fila e agenda</h3><p className="mt-1 text-sm leading-6 text-slate-500">Visualize chamados atribuídos e atendimentos agendados em um só lugar.</p></div></div>
+              <div className="flex gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-cyan-50 text-cyan-700"><CheckCircle2 size={19} /></span><div><h3 className="font-bold text-slate-900">Atualização do atendimento</h3><p className="mt-1 text-sm leading-6 text-slate-500">Inicie, atualize e conclua chamados de acordo com as permissões liberadas.</p></div></div>
+              <div className="flex gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700"><Users size={19} /></span><div><h3 className="font-bold text-slate-900">Acesso por empresa</h3><p className="mt-1 text-sm leading-6 text-slate-500">Acesso às empresas autorizadas pela administração.</p></div></div>
+              <div className="flex gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck size={19} /></span><div><h3 className="font-bold text-slate-900">Permissões configuráveis</h3><p className="mt-1 text-sm leading-6 text-slate-500">Cada técnico acessa somente as ações habilitadas para seu perfil.</p></div></div>
+            </div>
+            <p className="mt-7 text-xs leading-5 text-slate-400">As opções disponíveis podem variar conforme as permissões e empresas configuradas pela administração.</p>
+          </div>
+          <div className="order-1 lg:order-2">
+            <div className="rounded-[1.75rem] border border-slate-200 bg-slate-50 p-2 shadow-2xl shadow-slate-900/10">
+              <img src="/deskinnova-painel-tecnico.svg" alt="Prévia ilustrada do Painel do Técnico Deskinnova em computador e celular, com fila de chamados e status dos atendimentos" className="h-auto w-full rounded-[1.25rem]" loading="lazy" />
+            </div>
+            <p className="mt-3 text-center text-xs text-slate-400">Prévia ilustrativa do painel do técnico.</p>
+          </div>
+        </div>
+      </section>
+
       <section className="px-6 py-20 lg:px-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-8 rounded-3xl border border-blue-100 bg-gradient-to-r from-blue-50 to-cyan-50 p-8 sm:p-12 lg:flex-row">
           <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600">Pronto para começar?</p><h2 className="mt-3 text-3xl font-bold">Sua gestão pode ser mais simples.</h2><p className="mt-3 text-slate-500">Acesse a plataforma e acompanhe sua operação.</p></div>
