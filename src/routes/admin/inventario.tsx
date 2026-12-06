@@ -2,12 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity,
   AlertTriangle,
-  ArrowDownToLine,
-  ArrowUpRight,
-  Cpu,
   HardDrive,
   Laptop,
-  MemoryStick,
   MonitorSmartphone,
   RefreshCw,
   Server,
@@ -32,6 +28,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import type { ReactNode } from "react";
 import { AdminShell } from "@/components/app/admin-shell";
 import { pageHead } from "@/components/app/meta";
 import { Badge } from "@/components/ui/badge";
@@ -83,7 +80,7 @@ function ChartPanel({
 }: {
   title: string;
   subtitle: string;
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
 }) {
   return (
