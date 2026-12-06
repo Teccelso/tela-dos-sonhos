@@ -1,0 +1,25 @@
+name: Build Deskinnova Windows Agent
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'agent/windows/**'
+      - 'installer/windows/**'
+      - '.github/workflows/build-windows-agent.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Inno Setup installer
+        uses: Minionguyjpro/Inno-Setup-Action@v1.2.5
+        with:
+          path: installer/windows/DeskinnovaAgent.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Deskinnova-Agent-Windows-x64
+          path: installer/windows/output/*.exe
+          if-no-files-found: error
+          retention-days: 30
