@@ -40,6 +40,12 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
   const priceTables = pricing.priceTables ?? [];
   const [ticketMaterials, setTicketMaterials] = useState<Material[]>([]);
   const [ticketPriceItems, setTicketPriceItems] = useState<Material[]>([]);
+  const [ticketTolls, setTicketTolls] = useState<Ticket["tolls"]>([]);
+  const [ticketParkings, setTicketParkings] = useState<Ticket["parkings"]>([]);
+  const [tollDesc, setTollDesc] = useState("");
+  const [tollValue, setTollValue] = useState("");
+  const [parkingDesc, setParkingDesc] = useState("");
+  const [parkingValue, setParkingValue] = useState("");
   const [selectedPriceTableId, setSelectedPriceTableId] = useState("");
   const [selectedPriceId, setSelectedPriceId] = useState("");
   const [priceQty, setPriceQty] = useState("1");
@@ -98,6 +104,9 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
     setF(ticket ? { ...ticket, companyId: ticket.companyId ?? "", subCompanyId: ticket.subCompanyId ?? "", scheduledAt: toLocalDateTime(ticket.scheduledAt) } : { ...empty(defaultTechnicianId()), status: defaultStatus ?? "aberto" });
     setTicketMaterials(ticket?.materials ?? []);
     setTicketPriceItems(ticket?.priceItems ?? []);
+    setTicketTolls(ticket?.tolls ?? []);
+    setTicketParkings(ticket?.parkings ?? []);
+    setTollDesc(""); setTollValue(""); setParkingDesc(""); setParkingValue("");
     setSelectedPriceTableId(priceTables.find((table) => table.name === ticket?.priceTableName)?.id ?? "");
     setSelectedPriceId("");
     setPriceQty("1");
@@ -160,6 +169,8 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
     }
     next.materials = ticketMaterials;
     next.priceItems = ticketPriceItems;
+    next.tolls = ticketTolls;
+    next.parkings = ticketParkings;
     const selectedPriceTable = priceTables.find((table) => table.id === selectedPriceTableId);
     if (selectedPriceTable) next.priceTableName = selectedPriceTable.name;
     else if (ticketPriceItems.length === 0) delete next.priceTableName;
@@ -300,6 +311,18 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
             </div>}
             {ticketMaterials.length > 0 && <div className="divide-y rounded-lg border">{ticketMaterials.map((m) => <div key={m.id} className="flex items-center justify-between gap-3 p-3 text-sm"><div className="min-w-0"><p className="font-medium">{m.name}</p><p className="text-xs text-muted-foreground">{m.qty} × R$ {m.unit.toFixed(2).replace(".", ",")} = R$ {(m.qty * m.unit).toFixed(2).replace(".", ",")}</p></div><Button type="button" size="icon" variant="ghost" aria-label={"Remover " + m.name} onClick={() => setTicketMaterials((current) => current.filter((x) => x.id !== m.id))}><Trash2 className="size-4 text-destructive" /></Button></div>)}</div>}
           </section>
+          <section className="sm:col-span-2 grid gap-4 md:grid-cols-2">
+            <ExpenseEditor title="Pedágios" items={ticketTolls} description={tollDesc} value={tollValue} onDescriptionChange={setTollDesc} onValueChange={setTollValue} onAdd={() => {
+              const amount = Number(tollValue.replace(",", "."));
+              if (!tollDesc.trim() || !Number.isFinite(amount) || amount <= 0) { toast.error("Informe a descrição e um valor válido para o pedágio."); return; }
+              setTicketTolls((current) => [...current, { id: "TOLL-" + Math.random().toString(36).slice(2, 9), desc: tollDesc.trim(), value: amount }]); setTollDesc(""); setTollValue("");
+            }} onRemove={(id) => setTicketTolls((current) => current.filter((item) => item.id !== id))} />
+            <ExpenseEditor title="Estacionamentos" items={ticketParkings} description={parkingDesc} value={parkingValue} onDescriptionChange={setParkingDesc} onValueChange={setParkingValue} onAdd={() => {
+              const amount = Number(parkingValue.replace(",", "."));
+              if (!parkingDesc.trim() || !Number.isFinite(amount) || amount <= 0) { toast.error("Informe a descrição e um valor válido para o estacionamento."); return; }
+              setTicketParkings((current) => [...current, { id: "PARK-" + Math.random().toString(36).slice(2, 9), desc: parkingDesc.trim(), value: amount }]); setParkingDesc(""); setParkingValue("");
+            }} onRemove={(id) => setTicketParkings((current) => current.filter((item) => item.id !== id))} />
+          </section>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
@@ -312,4 +335,18 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
+}
+
+ 
+function ExpenseEditor({ title, items, description, value, onDescriptionChange, onValueChange, onAdd, onRemove }: { title: string; items: Ticket["tolls"]; description: string; value: string; onDescriptionChange: (value: string) => void; onValueChange: (value: string) => void; onAdd: () => void; onRemove: (id: string) => void }) {
+  return <section className="space-y-3 rounded-xl border p-4">
+    <div><h3 className="font-semibold">{title}</h3><p className="text-xs text-muted-foreground">Edite, adicione ou remova despesas deste chamado.</p></div>
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px_auto]">
+      <Input value={description} onChange={(event) => onDescriptionChange(event.target.value)} placeholder="Descrição" aria-label={"Descrição de " + title.toLowerCase()} />
+      <Input type="number" min="0.01" step="0.01" value={value} onChange={(event) => onValueChange(event.target.value)} placeholder="Valor (R$)" aria-label={"Valor de " + title.toLowerCase()} />
+      <Button type="button" variant="outline" onClick={onAdd}><Plus className="size-4" /> Adicionar</Button>
+    </div>
+    {items.length > 0 ? <div className="divide-y rounded-lg border">{items.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 p-3 text-sm"><div className="min-w-0"><p className="font-medium">{item.desc}</p><p className="text-xs text-muted-foreground">{brl(item.value)}</p></div><Button type="button" size="icon" variant="ghost" aria-label={"Remover " + item.desc} onClick={() => onRemove(item.id)}><Trash2 className="size-4 text-destructive" /></Button></div>)}</div> : <p className="text-sm text-muted-foreground">Nenhuma despesa adicionada.</p>}
+    {items.length > 0 && <p className="text-right text-sm font-semibold">Subtotal: {brl(items.reduce((sum, item) => sum + item.value, 0))}</p>}
+  </section>;
 }
