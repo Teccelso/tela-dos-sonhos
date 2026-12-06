@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feature/agenda-procedimentos-ajuda]
+    branches: [main, feature/agenda-procedimentos-ajuda, ci/run-lint-and-tests]
 
 permissions:
   contents: read
@@ -28,8 +28,7 @@ jobs:
           npm --version
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      # The repository-wide lint currently reports pre-existing Prettier issues
-      # in unrelated screens. Keep this PR's lint gate scoped to changed files.
+      # Existing screens contain legacy formatting issues; lint only the new agent contract files here.
       - name: Lint changed agent files
         run: npx eslint src/lib/device-agent.ts src/test/device-agent.test.ts --rule 'prettier/prettier: off'
       - name: Tests
