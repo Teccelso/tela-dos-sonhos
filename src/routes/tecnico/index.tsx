@@ -111,8 +111,8 @@ function TechnicianHome() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div><p className="text-sm text-muted-foreground">Área do técnico</p><h1 className="mt-1 text-2xl font-bold">Olá, {technician.name.split(" ")[0]}!</h1><p className="mt-1 text-sm text-muted-foreground">Aqui estão os chamados atribuídos a você.</p><p className="mt-2 text-xs text-muted-foreground">Você pode atualizar somente o status do chamado. Os demais dados ficam protegidos para edição administrativa.</p></div>
+      <section className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-white via-blue-50 to-cyan-50 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative z-10"><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Sua central de atendimento</p><h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Olá, {technician.name.split(" ")[0]}!</h1><p className="mt-2 text-sm text-slate-600">Aqui estão os chamados atribuídos a você. Acompanhe cada etapa em um só lugar.</p><p className="mt-2 text-xs text-slate-500">As ações disponíveis respeitam as permissões do seu perfil.</p></div>
       </section>
       <section className="grid gap-3 sm:grid-cols-3">
         <Summary icon={Clock3} label="Aguardando início" value={pending} tone="text-amber-600 bg-amber-500/10" />
@@ -126,7 +126,7 @@ function TechnicianHome() {
         {loadingTickets ? <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Carregando seus chamados...</CardContent></Card> : assigned.length === 0 ? <Card><CardContent className="grid place-items-center py-12 text-center"><CheckCircle2 className="size-10 text-muted-foreground" /><p className="mt-3 font-medium">Nenhum chamado nesta lista</p><p className="mt-1 text-sm text-muted-foreground">Quando um chamado for atribuído a você, ele aparecerá aqui.</p></CardContent></Card> : <div className="grid gap-4 xl:grid-cols-2">{assigned.map((ticket) => {
           const ActionIcon = actionIcon(ticket.status);
           const canAdvance = ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento";
-          return <Card key={ticket.id} className="overflow-hidden">
+          return <Card key={ticket.id} className="overflow-hidden rounded-2xl border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
             <CardHeader className="space-y-3 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold text-primary">{ticket.id}</span><div className="flex flex-wrap gap-2"><Badge variant={ticket.priority === "critica" || ticket.priority === "alta" ? "destructive" : "secondary"}>{PRIORITY_LABEL[ticket.priority]}</Badge><Badge variant="outline">{STATUS_LABEL[ticket.status]}</Badge></div></div>
               <CardTitle className="text-lg">{ticket.client}</CardTitle>
