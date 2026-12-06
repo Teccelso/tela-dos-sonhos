@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 import { useStoreHydrated } from "@/hooks/use-store-hydrated";
 import { fetchLinkTickets, getSession, saveLinkTicket, signOut } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
+import { ProfilePhoto } from "@/components/app/profile-photo";
 
 const groups = [
   {
@@ -113,7 +114,7 @@ function Nav() {
 export function AdminShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   const login = useStore((s) => s.login);
   const navigate = useNavigate();
-  const [profile, setProfile] = useState<{ name: string; email: string } | null>(null);
+  const [profile, setProfile] = useState<{ name: string; email: string; userId: string } | null>(null);
   const storeHydrated = useStoreHydrated();
 
   useEffect(() => {
@@ -122,7 +123,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
       if (!active || !session) return;
       const metadata = (session.user as typeof session.user & { user_metadata?: Record<string, unknown> }).user_metadata ?? {};
       const name = String(metadata["full_name"] ?? metadata["name"] ?? session.user.email?.split("@")[0] ?? "Administrador");
-      setProfile({ name, email: session.user.email ?? "" });
+      setProfile({ name, email: session.user.email ?? "", userId: session.user.id });
     }).catch(() => { if (active) setProfile(null); });
     return () => { active = false; };
   }, []);
@@ -176,7 +177,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
               <span className="hidden sm:inline">Sair</span>
             </Button>
             <ThemeToggle />
-            <div className="grid size-10 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold text-foreground shadow-sm" title={profile?.name || "Usuário conectado"}>{initials}</div>
+            {profile?.userId ? <ProfilePhoto userId={profile.userId} name={profile.name} /> : <div className="grid size-10 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold text-foreground shadow-sm" title={profile?.name || "Usuário conectado"}>{initials}</div>}
           </header>
           <main className="flex-1 p-4 sm:p-6 lg:p-7">{children}</main>
         </div>
