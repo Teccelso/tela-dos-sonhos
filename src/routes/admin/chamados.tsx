@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Plus, Trash2 } from "lucide-react";
+import { CalendarDays, List, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
 import { TicketDialog } from "@/components/app/ticket-dialog";
 import { TicketTable } from "@/components/app/ticket-table";
+import { PaymentCalendar } from "@/components/app/payment-calendar";
 import { pageHead } from "@/components/app/meta";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/admin/chamados")({ head: pageHead("Chamad
 function Chamados() {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Ticket | undefined>();
+  const [calendarView, setCalendarView] = useState(false);
   const tickets = useStore((s) => s.tickets);
   const clearTickets = useStore((s) => s.clearTickets);
 
@@ -33,8 +35,8 @@ function Chamados() {
   };
 
   return (
-    <AdminShell title="Chamados" actions={<div className="flex flex-wrap gap-2"><Button size="sm" variant="destructive" onClick={handleClearQueue}><Trash2 className="size-4" /> Limpar fila</Button><Button size="sm" onClick={() => { setEdit(undefined); setOpen(true); }}><Plus className="size-4" /> Novo chamado</Button></div>}>
-      <TicketTable onEdit={(t) => { setEdit(t); setOpen(true); }} />
+    <AdminShell title="Chamados" actions={<div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => setCalendarView((value) => !value)}>{calendarView ? <List className="size-4" /> : <CalendarDays className="size-4" />}{calendarView ? "Ver lista" : "Calendário de pagamentos"}</Button><Button size="sm" variant="destructive" onClick={handleClearQueue}><Trash2 className="size-4" /> Limpar fila</Button><Button size="sm" onClick={() => { setEdit(undefined); setOpen(true); }}><Plus className="size-4" /> Novo chamado</Button></div>}>
+      {calendarView ? <PaymentCalendar tickets={tickets} onSelect={(selected) => { setEdit(selected); setOpen(true); }} /> : <TicketTable onEdit={(t) => { setEdit(t); setOpen(true); }} />}
       <TicketDialog open={open} onOpenChange={setOpen} ticket={edit} />
     </AdminShell>
   );
