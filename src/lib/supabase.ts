@@ -259,6 +259,14 @@ export async function saveLinkTicket(ticket: Ticket): Promise<Ticket> {
   return ticket;
 }
 
+export async function deleteLinkTicket(serverId: string) {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
+  if (!(await isMaster(session))) throw new Error("Somente o administrador Master pode excluir chamados.");
+  if (!serverId) throw new Error("Este chamado ainda não está sincronizado com o Supabase.");
+  await db("linkinnova_tickets", `?id=eq.${encodeURIComponent(serverId)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+}
+
 export async function deleteLinkTickets() {
   const session = await getSession();
   if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
