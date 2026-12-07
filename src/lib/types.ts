@@ -30,7 +30,7 @@ export interface Ticket {
   hours: number; hoursAuto: boolean; scheduledAt: string; createdAt: string;
   startTravelAt?: string; arrivedAt?: string; finishedAt?: string;
   materials: Material[]; priceItems?: Material[]; priceTableName?: string; tolls: Expense[]; parkings: Expense[]; paymentStatus: PaymentStatus;
-  paymentDueDate?: string;
+  paymentDueDate?: string | undefined;
   signedBy?: string; signerDocument?: string; closureNotes?: string; signatureDataUrl?: string;
   technicianSignedBy?: string; technicianSignatureDataUrl?: string;
 }

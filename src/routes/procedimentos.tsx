@@ -16,7 +16,7 @@ import { TechnicianShell } from "@/components/app/technician-shell";
 export const Route = createFileRoute("/procedimentos")({ component: ProceduresPage });
 type Procedure = { id: string; title: string; category: string; content: string; company_id?: string | null; company_name?: string | null; created_at: string; updated_at: string };
 const isMissingCompanyColumn = (e: unknown) => e instanceof Error && /company_(id|name)/i.test(e.message) && /(schema cache|does not exist|column)/i.test(e.message);
-const stripCompany = (payload: Record<string, unknown>) => { const copy = { ...payload }; delete copy.company_id; delete copy.company_name; return copy; };
+const stripCompany = (payload: Record<string, unknown>) => { const copy = { ...payload }; delete copy['company_id']; delete copy['company_name']; return copy; };
 function ProceduresPage() {
   const session = useStore((s) => s.session);
   const companies = useStore((s) => s.companies);

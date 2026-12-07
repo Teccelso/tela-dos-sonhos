@@ -55,7 +55,8 @@ function TechnicianHome() {
           // um chamado que já foi concluído neste aparelho.
           const current = useStore.getState().tickets.find((ticket) => ticket.id === item.id);
           if (current?.status === "finalizado" && item.status !== "finalizado") {
-            upsertTicket({ ...item, ...current, serverId: item.serverId ?? current.serverId });
+            const serverId = item.serverId ?? current.serverId;
+            upsertTicket({ ...item, ...current, ...(serverId ? { serverId } : {}) });
             return;
           }
           upsertTicket(item);
