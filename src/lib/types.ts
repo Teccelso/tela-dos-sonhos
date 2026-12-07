@@ -1,7 +1,7 @@
 export type Status = "aberto" | "agendamento" | "deslocamento" | "atendimento" | "aprovacao" | "finalizado";
 export type Priority = "baixa" | "media" | "alta" | "critica";
 export type BillingMode = "diaria" | "hora";
-export type PaymentStatus = "pendente" | "faturado" | "pago";
+export type PaymentStatus = "pendente" | "faturado" | "pago" | "cancelado";
 
 export interface Material { id: string; name: string; qty: number; unit: number; additionalHourRate?: number; includedHours?: number }
 export interface MaterialCatalogItem { id: string; name: string; code?: string; unit: number; marginPct?: number; stock: number }
@@ -47,4 +47,4 @@ export const STATUS_LABEL: Record<Status, string> = {
 };
 export const PRIORITY_LABEL: Record<Priority, string> = { baixa: "Baixa", media: "Média", alta: "Alta", critica: "Crítica" };
 export const PRIORITY_ORDER: Record<Priority, number> = { critica: 0, alta: 1, media: 2, baixa: 3 };
-export const PAYMENT_LABEL: Record<PaymentStatus, string> = { pendente: "Pendente", faturado: "Faturado", pago: "Pago" };
+export const PAYMENT_LABEL: Record<PaymentStatus, string> = { pendente: "Pendente", faturado: "Faturado", pago: "Pago", cancelado: "Cancelado" };
