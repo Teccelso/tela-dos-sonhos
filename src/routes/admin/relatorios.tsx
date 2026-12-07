@@ -1,14 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Eye, EyeOff } from "lucide-react";
+import { Ban, CalendarDays, ChevronLeft, ChevronRight, Eye, EyeOff, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
 import { PaymentBadge } from "@/components/app/badges";
 import { pageHead } from "@/components/app/meta";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { brl, totals } from "@/lib/billing";
 import { useStore } from "@/lib/store";
+import { deleteAgendaItems, deleteLinkTicket } from "@/lib/supabase";
 import type { PaymentStatus } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/relatorios")({ head: pageHead("Fechamento", "Consulte chamados por período, empresa e número da OS."), component: Relatorios });
@@ -18,6 +21,9 @@ function Relatorios() {
   const pricing = useStore((s) => s.pricing);
   const companies = useStore((s) => s.companies);
   const update = useStore((s) => s.updateTicket);
+  const del = useStore((s) => s.deleteTicket);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [companyFilter, setCompanyFilter] = useState("");
@@ -86,6 +92,7 @@ function Relatorios() {
   }), [tickets, startDate, endDate, companyFilter, ticketFilter, companyById]);
 
   const summary = useMemo(() => filteredTickets.reduce((acc, ticket) => {
+    if (ticket.paymentStatus === "cancelado") return acc;
     const value = totals(ticket, pricing);
     acc.total += value.total;
     acc.paid += ticket.paymentStatus === "pago" ? value.total : 0;
@@ -96,6 +103,7 @@ function Relatorios() {
   const companyFinancials = useMemo(() => {
     const grouped = new Map<string, { name: string; tickets: number; total: number; paid: number; pending: number }>();
     filteredTickets.forEach((ticket) => {
+      if (ticket.paymentStatus === "cancelado") return;
       const key = String(getParentCompanyId(ticket));
       const current = grouped.get(key) || { name: getParentCompanyName(ticket), tickets: 0, total: 0, paid: 0, pending: 0 };
       const amount = totals(ticket, pricing).total;
@@ -109,7 +117,7 @@ function Relatorios() {
   }, [filteredTickets, pricing, companyById]);
 
   const paymentTickets = useMemo(() => tickets.filter((ticket) => Boolean(ticket.paymentDueDate)), [tickets]);
-  const unscheduledPayments = useMemo(() => tickets.filter((ticket) => !ticket.paymentDueDate && ticket.paymentStatus !== "pago"), [tickets]);
+  const unscheduledPayments = useMemo(() => tickets.filter((ticket) => !ticket.paymentDueDate && ticket.paymentStatus !== "pago" && ticket.paymentStatus !== "cancelado"), [tickets]);
   const paymentEvents = useMemo(() => {
     const grouped = new Map<string, typeof paymentTickets>();
     paymentTickets.forEach((ticket) => {
@@ -130,6 +138,7 @@ function Relatorios() {
   }, [calendarMonth]);
   const paymentAlert = (ticket: (typeof paymentTickets)[number]) => {
     if (ticket.paymentStatus === "pago") return "pago";
+    if (ticket.paymentStatus === "cancelado") return "cancelado";
     const due = new Date(ticket.paymentDueDate!.slice(0, 10) + "T23:59:59");
     if (due.getTime() < Date.now()) return "vencido";
     if (due.getTime() - Date.now() <= 7 * 86400000) return "proximo";
@@ -137,6 +146,39 @@ function Relatorios() {
   };
   const selectedDayPayments = paymentEvents.get(selectedPaymentDay) ?? [];
   const monthLabel = calendarMonth.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
+  const selectedRows = filteredTickets.filter((ticket) => selected.includes(ticket.id));
+  const allVisibleSelected = filteredTickets.length > 0 && filteredTickets.every((ticket) => selected.includes(ticket.id));
+
+  const removeTickets = async (items: typeof tickets) => {
+    if (!items.length || deleting) return;
+    if (!confirm(items.length === 1 ? `Excluir definitivamente o chamado ${items[0].id}?` : `Excluir definitivamente os ${items.length} chamados selecionados?`)) return;
+    setDeleting(true);
+    try {
+      for (const ticket of items) {
+        if (!ticket.serverId) throw new Error(`O chamado ${ticket.id} ainda não está sincronizado. Atualize a lista e tente novamente.`);
+        await deleteLinkTicket(ticket.serverId);
+      }
+      await deleteAgendaItems(items.map((ticket) => ticket.id));
+      items.forEach((ticket) => del(ticket.id));
+      setSelected((current) => current.filter((id) => !items.some((ticket) => ticket.id === id)));
+      toast.success(items.length === 1 ? "Chamado excluído do sistema." : `${items.length} chamados excluídos do sistema.`);
+    } catch (error) {
+      toast.error("Não foi possível concluir a exclusão: " + (error instanceof Error ? error.message : "verifique a conexão."), { duration: 10000 });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const cancelInvoices = (items: typeof tickets) => {
+    const targets = items.filter((ticket) => ticket.paymentStatus !== "cancelado");
+    if (!targets.length) { toast.info("Nenhuma fatura para cancelar na seleção."); return; }
+    const paid = targets.filter((ticket) => ticket.paymentStatus === "pago").length;
+    const message = targets.length === 1 ? `Cancelar a fatura do chamado ${targets[0].id}?` : `Cancelar a fatura dos ${targets.length} chamados selecionados?`;
+    if (!confirm(paid ? `${message}\n\nAtenção: ${paid} já está(ão) marcado(s) como PAGO.` : message)) return;
+    targets.forEach((ticket) => update(ticket.id, { paymentStatus: "cancelado" }));
+    toast.success(targets.length === 1 ? "Fatura cancelada." : `${targets.length} faturas canceladas.`);
+  };
 
   const clearFilters = () => {
     setStartDate("");
@@ -213,15 +255,15 @@ function Relatorios() {
               {selectedDayPayments.length === 0 ? <p className="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">Nenhum pagamento agendado para este dia. Selecione outra data no calendário.</p> : <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
                 {selectedDayPayments.map((ticket) => {
                   const alert = paymentAlert(ticket);
-                  const color = alert === "pago" ? "border-emerald-500/40 bg-emerald-500/5" : alert === "vencido" ? "border-red-500/40 bg-red-500/5" : alert === "proximo" ? "border-amber-500/40 bg-amber-500/5" : "border-border bg-background";
+                  const color = alert === "cancelado" ? "border-border bg-muted/30 opacity-70" : alert === "pago" ? "border-emerald-500/40 bg-emerald-500/5" : alert === "vencido" ? "border-red-500/40 bg-red-500/5" : alert === "proximo" ? "border-amber-500/40 bg-amber-500/5" : "border-border bg-background";
                   return <div key={ticket.id} className={`rounded-lg border p-3 ${color}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div><p className="text-sm font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-[11px] text-muted-foreground">{alert === "pago" ? "Pagamento realizado" : alert === "vencido" ? "Pagamento vencido" : alert === "proximo" ? "Vencimento próximo" : "Pagamento pendente"}</p></div>
+                      <div><p className="text-sm font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-[11px] text-muted-foreground">{alert === "cancelado" ? "Fatura cancelada" : alert === "pago" ? "Pagamento realizado" : alert === "vencido" ? "Pagamento vencido" : alert === "proximo" ? "Vencimento próximo" : "Pagamento pendente"}</p></div>
                       <span className="text-sm font-bold">{displayMoney(totals(ticket, pricing).total)}</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Vencimento<Input aria-label={`Alterar vencimento ${ticket.id}`} type="date" className="h-8 w-36 text-xs" value={ticket.paymentDueDate ?? ""} onChange={(event) => update(ticket.id, { paymentDueDate: event.target.value || undefined })} /></label>
-                      <select aria-label={`Situação do pagamento ${ticket.id}`} className="h-8 rounded-md border bg-background px-2 text-xs" value={ticket.paymentStatus ?? "pendente"} onChange={(event) => update(ticket.id, { paymentStatus: event.target.value as PaymentStatus })}><option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option></select>
+                      <select aria-label={`Situação do pagamento ${ticket.id}`} className="h-8 rounded-md border bg-background px-2 text-xs" value={ticket.paymentStatus ?? "pendente"} onChange={(event) => update(ticket.id, { paymentStatus: event.target.value as PaymentStatus })}><option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select>
                     </div>
                   </div>;
                 })}
@@ -265,16 +307,26 @@ function Relatorios() {
 
         <div className="space-y-3">
           <h2 className="font-semibold">Detalhamento dos chamados</h2>
+          <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3">
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={allVisibleSelected} disabled={filteredTickets.length === 0} onCheckedChange={(checked) => setSelected((current) => checked ? Array.from(new Set([...current, ...filteredTickets.map((ticket) => ticket.id)])) : current.filter((id) => !filteredTickets.some((ticket) => ticket.id === id)))} aria-label="Selecionar todos os chamados visíveis" />Selecionar todos ({selectedRows.length} marcado(s))</label>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" disabled={selectedRows.length === 0} onClick={() => cancelInvoices(selectedRows)}><Ban className="mr-2 size-4" />Cancelar fatura ({selectedRows.length})</Button>
+              <Button size="sm" variant="destructive" disabled={selectedRows.length === 0 || deleting} onClick={() => void removeTickets(selectedRows)}><Trash2 className="mr-2 size-4" />{deleting ? "Excluindo..." : `Excluir selecionados (${selectedRows.length})`}</Button>
+            </div>
+          </div>
           {filteredTickets.map((t) => {
             const x = totals(t, pricing);
             return (
               <div key={t.id} className="break-inside-avoid rounded-xl border bg-card p-4 text-sm">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <Checkbox className="no-print" checked={selected.includes(t.id)} onCheckedChange={(checked) => setSelected((current) => checked ? [...current, t.id] : current.filter((id) => id !== t.id))} aria-label={`Selecionar ${t.id}`} />
                   <span className="font-semibold text-primary">{t.id}</span>
                   <span className="flex-1 font-medium">{t.companyName || t.client}</span>
                   <PaymentBadge p={t.paymentStatus} />
+                  <Button size="sm" variant="outline" className="no-print h-8" disabled={t.paymentStatus === "cancelado"} onClick={() => cancelInvoices([t])}><Ban className="mr-1 size-3.5" />Cancelar fatura</Button>
+                  <Button size="icon" variant="ghost" className="no-print size-8" disabled={deleting} aria-label={`Excluir ${t.id}`} onClick={() => void removeTickets([t])}><Trash2 className="size-4" /></Button>
                   <select className="no-print rounded-md border bg-background px-2 py-1" value={t.paymentStatus} onChange={(event) => update(t.id, { paymentStatus: event.target.value as PaymentStatus })}>
-                    <option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option>
+                    <option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option>
                   </select>
                 </div>
                 <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
