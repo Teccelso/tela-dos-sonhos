@@ -31,6 +31,8 @@ const empty = (techId: string): Form => ({ client: "", companyId: "", subCompany
 
 export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { open: boolean; onOpenChange: (o: boolean) => void; ticket?: Ticket | undefined; defaultStatus?: Status }) {
   const techs = useStore((s) => s.technicians);
+  const session = useStore((s) => s.session);
+  const isTechnician = session?.role === "tecnico";
   const upsertTechnician = useStore((s) => s.upsertTechnician);
   const companies = useStore((s) => s.companies);
   const upsertCompany = useStore((s) => s.upsertCompany);
@@ -147,8 +149,8 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
     const base: Ticket = ticket
       ? { ...ticket, ...(serverId ? { serverId } : {}) }
       : { id: nextTicketId(latestTickets), days: 1, hours: 0, hoursAuto: false, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
-    const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, paymentStatus: f.paymentStatus, ...(f.paymentDueDate ? { paymentDueDate: f.paymentDueDate } : {}) };
-    if (!f.paymentDueDate) delete next.paymentDueDate;
+    const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, paymentStatus: isTechnician ? (base.paymentStatus ?? "pendente") : f.paymentStatus, ...(!isTechnician && f.paymentDueDate ? { paymentDueDate: f.paymentDueDate } : {}) };
+    if (!isTechnician && !f.paymentDueDate) delete next.paymentDueDate;
     next.scheduledAt = new Date(f.scheduledAt).toISOString();
     const selectedCompany = companies.find((company) => company.id === f.companyId && !company.parentId);
     const selectedSubCompany = companies.find((company) => company.id === f.subCompanyId && company.parentId === f.companyId);
@@ -264,6 +266,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
               <SelectContent>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
+          {!isTechnician && <>
           <Field label="Situação do pagamento">
             <Select value={f.paymentStatus} onValueChange={(v) => set("paymentStatus", v as Ticket["paymentStatus"])}>
               <SelectTrigger><SelectValue /></SelectTrigger>
@@ -271,6 +274,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
             </Select>
           </Field>
           <Field label="Vencimento do pagamento"><Input type="date" value={f.paymentDueDate} onChange={(e) => set("paymentDueDate", e.target.value)} /></Field>
+          </>}
           <Field label="Modalidade de cobrança">
             <Select value={f.billingMode} onValueChange={(v) => set("billingMode", v as Ticket["billingMode"])}>
               <SelectTrigger><SelectValue /></SelectTrigger>
