@@ -14,6 +14,8 @@ import { TicketPreviewDialog } from "./ticket-preview-dialog";
 
 export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; limit?: number }) {
   const tickets = useStore((s) => s.tickets);
+  const session = useStore((s) => s.session);
+  const isTechnician = session?.role === "tecnico";
   const techs = useStore((s) => s.technicians);
   const del = useStore((s) => s.deleteTicket);
   const [q, setQ] = useState("");
@@ -28,12 +30,12 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
     const s = q.toLowerCase();
     const r = tickets.filter((t) =>
       (status === "todos" || t.status === status) &&
-      (payment === "todos" || (t.paymentStatus ?? "pendente") === payment) &&
+      (isTechnician || payment === "todos" || (t.paymentStatus ?? "pendente") === payment) &&
       (prio === "todas" || t.priority === prio) &&
       (!s || `${t.id} ${t.client} ${t.description} ${t.contact}`.toLowerCase().includes(s))
     );
     return limit ? r.slice(0, limit) : r;
-  }, [tickets, q, status, payment, prio, limit]);
+  }, [tickets, q, status, payment, prio, limit, isTechnician]);
 
   const techName = (id: string) => techs.find((t) => t.id === id)?.name ?? "—";
   const selectedRows = rows.filter((ticket) => selected.includes(ticket.id));
@@ -72,10 +74,10 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
               <SelectTrigger className="w-full sm:w-44" aria-label="Filtrar status do chamado"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="todos">Todos os status</SelectItem>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
             </Select>
-            <Select value={payment} onValueChange={setPayment}>
+            {!isTechnician && (            <Select value={payment} onValueChange={setPayment}>
               <SelectTrigger className="w-full sm:w-40" aria-label="Filtrar situação do pagamento"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="todos">Todos pagamentos</SelectItem>{Object.entries(PAYMENT_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
-            </Select>
+            </Select>)}
             <Select value={prio} onValueChange={setPrio}>
               <SelectTrigger className="w-full sm:w-36" aria-label="Filtrar prioridade"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="todas">Todas prioridades</SelectItem>{Object.entries(PRIORITY_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
@@ -95,7 +97,7 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
             <TableRow>
               {onEdit && <TableHead className="w-10"><Checkbox checked={allVisibleSelected} onCheckedChange={(checked) => setSelected((current) => checked ? Array.from(new Set([...current, ...rows.map((ticket) => ticket.id)])) : current.filter((id) => !rows.some((ticket) => ticket.id === id)))} aria-label="Selecionar todos os chamados visíveis" /></TableHead>}
               <TableHead>OS</TableHead><TableHead>Cliente</TableHead><TableHead className="hidden md:table-cell">Problema</TableHead>
-              <TableHead>Prioridade</TableHead><TableHead>Status</TableHead><TableHead>Pagamento</TableHead><TableHead className="hidden lg:table-cell">Técnico</TableHead>
+              <TableHead>Prioridade</TableHead><TableHead>Status</TableHead>{!isTechnician && <TableHead>Pagamento</TableHead>}<TableHead className="hidden lg:table-cell">Técnico</TableHead>
               <TableHead className="hidden lg:table-cell">Cobrança</TableHead><TableHead className="text-right">Prévia{onEdit ? " / Ações" : ""}</TableHead>
             </TableRow>
           </TableHeader>
@@ -108,12 +110,12 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
                 <TableCell className="hidden max-w-xs truncate text-muted-foreground md:table-cell">{t.description}</TableCell>
                 <TableCell><PriorityBadge p={t.priority} /></TableCell>
                 <TableCell><StatusBadge s={t.status} /></TableCell>
-                <TableCell>
+                {!isTechnician && (                <TableCell>
                   <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-xs font-semibold ${t.paymentStatus === "pago" ? "border-green-600 bg-green-600 text-white" : t.paymentStatus === "cancelado" ? "border-destructive/40 bg-destructive/10 text-destructive" : t.paymentDueDate && new Date(t.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "border-red-500 bg-red-500/10 text-red-600" : t.paymentDueDate && new Date(t.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "border-amber-500 bg-amber-500/10 text-amber-700" : "border-border bg-muted text-muted-foreground"}`}>
                     {t.paymentStatus === "cancelado" ? "Cancelado" : t.paymentStatus === "pago" ? "Pago" : t.paymentDueDate && new Date(t.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "Vencido" : t.paymentDueDate && new Date(t.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "Próximo" : PAYMENT_LABEL[t.paymentStatus ?? "pendente"]}
                   </span>
                   {t.paymentDueDate && <p className="mt-1 text-xs text-muted-foreground">{new Date(t.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR")}</p>}
-                </TableCell>
+                </TableCell>)}
                 <TableCell className="hidden lg:table-cell">{techName(t.technicianId)}</TableCell>
                 <TableCell className="hidden lg:table-cell">{t.billingMode === "diaria" ? "Diária" : "Por Hora"}</TableCell>
                 <TableCell className="whitespace-nowrap text-right">
@@ -122,7 +124,7 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
                 </TableCell>
               </TableRow>
             ))}
-            {rows.length === 0 && <TableRow><TableCell colSpan={onEdit ? 10 : 9} className="py-10 text-center text-muted-foreground">Nenhum chamado encontrado.</TableCell></TableRow>}
+            {rows.length === 0 && <TableRow><TableCell colSpan={(onEdit ? 9 : 8) + (isTechnician ? 0 : 1)} className="py-10 text-center text-muted-foreground">Nenhum chamado encontrado.</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>
