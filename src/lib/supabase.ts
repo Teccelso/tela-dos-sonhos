@@ -238,6 +238,13 @@ export async function fetchAssignedTechnicianTickets(_technicianEmail: string, t
   return rows.map((row) => ({ ...row.payload, serverId: row.id }));
 }
 
+/** Campos do chamado que o técnico pode alterar; espelha a regra do trigger no Supabase
+ *  (supabase/migrations/20261205235617_restrict_linkinnova_technician_ticket_updates.sql). */
+const TECHNICIAN_EDITABLE_KEYS = [
+  "status", "startTravelAt", "arrivedAt", "hoursAuto", "finishedAt", "signedBy", "signerDocument",
+  "closureNotes", "signatureDataUrl", "technicianSignedBy", "technicianSignatureDataUrl", "tolls", "parkings",
+] as const;
+
 export async function saveLinkTicket(ticket: Ticket): Promise<Ticket> {
   const session = await getSession();
   if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
@@ -284,19 +291,32 @@ export async function saveLinkTicket(ticket: Ticket): Promise<Ticket> {
   }
 
   if (!ticket.serverId) throw new Error("Este chamado ainda não foi sincronizado pelo administrador.");
+  // O banco só deixa o técnico alterar o andamento e os dados de conclusão; qualquer outra
+  // diferença (pagamento, vencimento, valores) é recusada com erro 403. A cópia local do técnico
+  // pode estar desatualizada em relação ao que o administrador mudou, então parte-se sempre da
+  // versão atual do servidor e só os campos permitidos são aplicados por cima.
+  const scope = `id=eq.${encodeURIComponent(ticket.serverId)}&assigned_technician_id=eq.${encodeURIComponent(session.user.id)}`;
+  const currentRows = await db<Array<{ payload: Record<string, unknown> }>>("linkinnova_tickets", `?select=payload&${scope}&limit=1`);
+  const serverPayload = currentRows[0]?.payload;
+  if (!serverPayload) throw new Error("Este chamado não está mais disponível para a sua conta. Atualize a lista.");
+  const technicianPayload: Record<string, unknown> = { ...serverPayload };
+  const source = ticket as unknown as Record<string, unknown>;
+  for (const key of TECHNICIAN_EDITABLE_KEYS) {
+    if (source[key] !== undefined) technicianPayload[key] = source[key];
+  }
   const updatedRows = await db<Array<{ id: string }>>(
     "linkinnova_tickets",
-    `?id=eq.${encodeURIComponent(ticket.serverId)}&assigned_technician_id=eq.${encodeURIComponent(session.user.id)}`,
+    `?${scope}`,
     {
       method: "PATCH",
       headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ payload, updated_at: updatedAt }),
+      body: JSON.stringify({ payload: technicianPayload, updated_at: updatedAt }),
     },
   );
   if (!updatedRows[0]?.id) {
     throw new Error("O Supabase não confirmou a atualização. Verifique se seu acesso continua ativo e se a alteração está autorizada.");
   }
-  return ticket;
+  return { ...(technicianPayload as unknown as Ticket), serverId: ticket.serverId };
 }
 
 export async function deleteLinkTicket(serverId: string) {

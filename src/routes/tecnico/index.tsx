@@ -191,7 +191,6 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
     signedBy: string; signerDocument?: string; closureNotes: string; signatureDataUrl: string;
     technicianSignedBy: string; technicianSignatureDataUrl: string; arrivedAt?: string;
     tolls: Ticket["tolls"]; parkings: Ticket["parkings"];
-    paymentDueDate?: string; paymentStatus: Ticket["paymentStatus"];
   }) => void;
 }) {
   const clientCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -201,8 +200,6 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
   const [documentNumber, setDocumentNumber] = useState("");
   const [notes, setNotes] = useState("");
   const [arrivedAt, setArrivedAt] = useState("");
-  const [paymentDueDate, setPaymentDueDate] = useState("");
-  const [paymentStatus, setPaymentStatus] = useState<Ticket["paymentStatus"]>("pendente");
   const [technicianSignedBy, setTechnicianSignedBy] = useState(technicianName);
   const [hasClientSignature, setHasClientSignature] = useState(false);
   const [hasTechnicianSignature, setHasTechnicianSignature] = useState(false);
@@ -219,8 +216,6 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
     setDocumentNumber(ticket.signerDocument ?? "");
     setNotes(ticket.closureNotes ?? "");
     setArrivedAt(toLocalDateTime(ticket.arrivedAt));
-    setPaymentDueDate(ticket.paymentDueDate ?? "");
-    setPaymentStatus(ticket.paymentStatus ?? "pendente");
     setTechnicianSignedBy(ticket.technicianSignedBy ?? technicianName);
     setTolls(ticket.tolls ?? []);
     setParkings(ticket.parkings ?? []);
@@ -296,8 +291,6 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
       technicianSignatureDataUrl: technicianCanvas.toDataURL("image/png"),
       tolls,
       parkings,
-      paymentStatus,
-      ...(paymentDueDate ? { paymentDueDate } : {}),
       ...(documentNumber.trim() ? { signerDocument: documentNumber.trim() } : {}),
       ...(arrivedAt ? { arrivedAt: new Date(arrivedAt).toISOString() } : {}),
     };
@@ -313,14 +306,6 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
           <h3 className="font-semibold">Horários do atendimento</h3>
           <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="ticket-arrived-at">Hora de início</Label><Input id="ticket-arrived-at" type="datetime-local" value={arrivedAt} onChange={(event) => setArrivedAt(event.target.value)} /></div><div className="space-y-1.5"><Label>Hora de finalização</Label><Input readOnly value={new Date().toLocaleString("pt-BR")} /></div></div>
           <p className="text-xs text-muted-foreground">Você pode ajustar a data e o horário real em que o atendimento começou. A alteração será salva junto com a finalização do chamado.</p>
-        </section>
-        <section className="space-y-3 rounded-xl border p-4 sm:col-span-2">
-          <h3 className="font-semibold">Calendário de pagamento do fechamento</h3>
-          <p className="text-sm text-muted-foreground">Defina o vencimento do chamado no momento da conclusão. O alerta ficará vermelho quando vencer, amarelo quando faltar até 7 dias e verde quando estiver pago.</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5"><Label htmlFor="closure-payment-date">Data de pagamento / vencimento</Label><Input id="closure-payment-date" type="date" value={paymentDueDate} onChange={(event) => setPaymentDueDate(event.target.value)} /></div>
-            <div className="space-y-1.5"><Label htmlFor="closure-payment-status">Situação do pagamento</Label><select id="closure-payment-status" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value as Ticket["paymentStatus"])}><option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option></select></div>
-          </div>
         </section>
         <section className="space-y-3 rounded-xl border p-4 sm:col-span-2">
           <h3 className="font-semibold">Relatório do serviço executado</h3>
