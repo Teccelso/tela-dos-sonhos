@@ -61,7 +61,6 @@ function ProceduresPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); }
   };
   const remove = async (item: Procedure) => { if (!window.confirm("Excluir o procedimento " + item.title + "?")) return; try { await db("shared_procedures", "?id=eq." + item.id, { method: "DELETE" }); toast.success("Procedimento excluído."); await load(); } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível excluir."); } };
-  const filtered = items.filter((p) => (p.title + " " + p.category + " " + p.content + " " + companyLabel(p)).toLowerCase().includes(query.toLowerCase()));
   // Resolve qualquer vínculo antigo de subempresa para a empresa principal.
   const getMainCompany = (id?: string | null) => {
     if (!id) return null;
@@ -74,6 +73,7 @@ function ProceduresPage() {
     return company ?? null;
   };
   const companyLabel = (item: Procedure) => getMainCompany(item.company_id)?.name || item.company_name || "Geral";
+  const filtered = items.filter((p) => (p.title + " " + p.category + " " + p.content + " " + companyLabel(p)).toLowerCase().includes(query.toLowerCase()));
   const categories = Array.from(new Set(items.filter((item) => !companyId || getMainCompany(item.company_id)?.id === companyId).map((item) => item.category?.trim() || "Geral"))).sort((a, b) => a.localeCompare(b, "pt-BR"));
   const groupedProcedures = Array.from(new Set(filtered.map((item) => companyLabel(item)))).sort((a, b) => a.localeCompare(b, "pt-BR")).map((company) => ({
     company,
