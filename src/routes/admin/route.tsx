@@ -16,12 +16,18 @@ function AdminLayout() {
     void (async () => {
       try {
         const auth = await getSession();
-        const allowed = Boolean(auth && await isMaster(auth));
+        if (!auth) {
+          if (active) { setAuthorized(false); login(null); }
+          return;
+        }
+        const allowed = await isMaster(auth);
         if (!active) return;
         setAuthorized(allowed);
         if (!allowed) login(null);
       } catch {
-        if (active) { setAuthorized(false); login(null); }
+        // Falhas momentâneas de rede não encerram uma sessão já autenticada.
+        // As operações protegidas continuam sujeitas às políticas do Supabase.
+        if (active) setAuthorized(useStore.getState().session?.role === "adm");
       } finally { if (active) setChecking(false); }
     })();
     return () => { active = false; };
