@@ -11,14 +11,16 @@ import { buildPixPayload, pixQrImageUrl } from "@/lib/pix";
 
 export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null; onClose: () => void }) {
   const pricing = useStore((s) => s.pricing);
+  const session = useStore((s) => s.session);
+  const isTechnician = session?.role === "tecnico";
   const technicians = useStore((s) => s.technicians);
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings | null>(null);
   useEffect(() => {
-    if (!ticket) { setPaymentSettings(null); return; }
+    if (!ticket || isTechnician) { setPaymentSettings(null); return; }
     let active = true;
     void fetchPaymentSettings().then((settings) => { if (active) setPaymentSettings(settings); }).catch(() => { if (active) setPaymentSettings(null); });
     return () => { active = false; };
-  }, [ticket?.id]);
+  }, [ticket?.id, isTechnician]);
   if (!ticket) return null;
   const total = totals(ticket, pricing);
   const pixPayload = paymentSettings ? buildPixPayload(paymentSettings, total.total, ticket.id) : "";
@@ -113,8 +115,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
       <div class="section"><h2>Atendimento</h2><div class="grid">
         ${cell("Técnico responsável", technician)}${cell("Modalidade", ticket.billingMode === "diaria" ? "Diária" : "Por hora")}${cell("Agendado para", date(ticket.scheduledAt))}
         ${cell("Saída / deslocamento", date(ticket.startTravelAt))}${cell("Início do atendimento", date(ticket.arrivedAt))}${cell("Fim do atendimento", date(ticket.finishedAt))}
-        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${cell("Situação do pagamento", ticket.paymentStatus === "cancelado" ? "Cancelado" : ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}
-        ${cell("Vencimento do pagamento", ticket.paymentDueDate ? new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Não definido")}
+        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${!isTechnician ? `${cell("Situação do pagamento", ticket.paymentStatus === "cancelado" ? "Cancelado" : ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}${cell("Vencimento do pagamento", ticket.paymentDueDate ? new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Não definido")}` : ""}
       </div></div>
 
       <div class="section"><h2>Solicitação do cliente</h2><div class="text">${escapeHtml(ticket.description || "—")}</div></div>
@@ -128,7 +129,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
         ${total.tolls > 0 ? sumRow("Pedágios", total.tolls) : ""}${total.parkings > 0 ? sumRow("Estacionamentos", total.parkings) : ""}
         <tr class="total"><td>Total do atendimento</td><td class="num">${brl(total.total)}</td></tr>
       </tbody></table></div>
-      ${paymentSection}
+      ${!isTechnician ? paymentSection : ""}
 
       <div class="section"><h2>Confirmação do atendimento</h2><div class="sigs">
         ${signature("Técnico responsável", ticket.technicianSignedBy ?? technician, ticket.technicianSignatureDataUrl)}
@@ -180,7 +181,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
               </div>
             </div>
           </section>}
-          <section className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 ${ticket.paymentStatus === "pago" ? "border-green-500/40 bg-green-500/10" : ticket.paymentStatus === "cancelado" ? "border-destructive/40 bg-destructive/10" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "border-red-500/40 bg-red-500/10" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "border-amber-500/40 bg-amber-500/10" : "bg-muted/30"}`}><div><h3 className="font-semibold">Pagamento</h3><p className="text-xs text-muted-foreground">{ticket.paymentDueDate ? "Vencimento: " + new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Data de pagamento não definida"}</p></div><Badge className={ticket.paymentStatus === "pago" ? "border-green-600 bg-green-600 text-white" : ticket.paymentStatus === "cancelado" ? "border-destructive bg-destructive text-white" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "border-red-600 bg-red-600 text-white" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "border-amber-500 bg-amber-500 text-white" : ""}>{ticket.paymentStatus === "cancelado" ? "Cancelado" : ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "Vencido" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "Próximo do vencimento" : "Pendente"}</Badge></section>
+          {!isTechnician && (          <section className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 ${ticket.paymentStatus === "pago" ? "border-green-500/40 bg-green-500/10" : ticket.paymentStatus === "cancelado" ? "border-destructive/40 bg-destructive/10" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "border-red-500/40 bg-red-500/10" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "border-amber-500/40 bg-amber-500/10" : "bg-muted/30"}`}><div><h3 className="font-semibold">Pagamento</h3><p className="text-xs text-muted-foreground">{ticket.paymentDueDate ? "Vencimento: " + new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Data de pagamento não definida"}</p></div><Badge className={ticket.paymentStatus === "pago" ? "border-green-600 bg-green-600 text-white" : ticket.paymentStatus === "cancelado" ? "border-destructive bg-destructive text-white" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "border-red-600 bg-red-600 text-white" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "border-amber-500 bg-amber-500 text-white" : ""}>{ticket.paymentStatus === "cancelado" ? "Cancelado" : ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "Vencido" : ticket.paymentDueDate && new Date(ticket.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "Próximo do vencimento" : "Pendente"}</Badge></section>)}
           <p className="text-xs text-muted-foreground">Criado em {date(ticket.createdAt)}</p>
           <div className="flex justify-end"><Button onClick={generatePdf}><Download className="mr-2 size-4" /> Gerar PDF do chamado</Button></div>
         </div>
