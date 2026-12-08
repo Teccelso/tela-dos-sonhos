@@ -152,7 +152,9 @@ function Relatorios() {
 
   const removeTickets = async (items: typeof tickets) => {
     if (!items.length || deleting) return;
-    if (!confirm(items.length === 1 ? `Excluir definitivamente o chamado ${items[0].id}?` : `Excluir definitivamente os ${items.length} chamados selecionados?`)) return;
+    const firstItem = items[0];
+    if (!firstItem) return;
+    if (!confirm(items.length === 1 ? `Excluir definitivamente o chamado ${firstItem.id}?` : `Excluir definitivamente os ${items.length} chamados selecionados?`)) return;
     setDeleting(true);
     try {
       for (const ticket of items) {
@@ -182,6 +184,7 @@ function Relatorios() {
     let firstError = "";
     results.forEach((result, index) => {
       const ticket = items[index];
+      if (!ticket) return;
       if (result.status === "fulfilled") {
         if (result.value.serverId && result.value.serverId !== ticket.serverId) update(ticket.id, { serverId: result.value.serverId });
         return;
@@ -205,9 +208,10 @@ function Relatorios() {
 
   const cancelInvoices = async (items: typeof tickets) => {
     const targets = items.filter((ticket) => ticket.paymentStatus !== "cancelado");
-    if (!targets.length) { toast.info("Nenhuma fatura para cancelar na seleção."); return; }
+    const firstTarget = targets[0];
+    if (!firstTarget) { toast.info("Nenhuma fatura para cancelar na seleção."); return; }
     const paid = targets.filter((ticket) => ticket.paymentStatus === "pago").length;
-    const message = targets.length === 1 ? `Cancelar a fatura do chamado ${targets[0].id}?` : `Cancelar a fatura dos ${targets.length} chamados selecionados?`;
+    const message = targets.length === 1 ? `Cancelar a fatura do chamado ${firstTarget.id}?` : `Cancelar a fatura dos ${targets.length} chamados selecionados?`;
     if (!confirm(paid ? `${message}\n\nAtenção: ${paid} já está(ão) marcado(s) como PAGO.` : message)) return;
     if (await savePaymentChange(targets, { paymentStatus: "cancelado" })) toast.success(targets.length === 1 ? "Fatura cancelada." : `${targets.length} faturas canceladas.`);
   };

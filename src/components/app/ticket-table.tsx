@@ -43,7 +43,9 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
 
   const removeTickets = async (items: Ticket[]) => {
     if (!items.length || deleting) return;
-    if (!confirm(items.length === 1 ? `Excluir definitivamente o chamado ${items[0].id}?` : `Excluir definitivamente os ${items.length} chamados selecionados?`)) return;
+    const firstItem = items[0];
+    if (!firstItem) return;
+    if (!confirm(items.length === 1 ? `Excluir definitivamente o chamado ${firstItem.id}?` : `Excluir definitivamente os ${items.length} chamados selecionados?`)) return;
     setDeleting(true);
     try {
       for (const ticket of items) {

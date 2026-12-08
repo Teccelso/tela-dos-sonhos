@@ -19,6 +19,7 @@ import { Route as TecnicoRouteRouteImport } from './routes/tecnico/route'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminChamadosRouteImport } from './routes/admin/chamados'
 import { Route as AdminConfiguracoesRouteImport } from './routes/admin/configuracoes'
+import { Route as AdminFaturamentoRouteImport } from './routes/admin/faturamento'
 import { Route as AdminInventarioRouteImport } from './routes/admin/inventario'
 import { Route as AdminMateriaisRouteImport } from './routes/admin/materiais'
 import { Route as AdminPrecosRouteImport } from './routes/admin/precos'
@@ -76,6 +77,11 @@ const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({
   path: '/configuracoes',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminFaturamentoRoute = AdminFaturamentoRouteImport.update({
+  id: '/faturamento',
+  path: '/faturamento',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminInventarioRoute = AdminInventarioRouteImport.update({
   id: '/inventario',
   path: '/inventario',
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/procedimentos': typeof ProcedimentosRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/faturamento': typeof AdminFaturamentoRoute
   '/admin/inventario': typeof AdminInventarioRoute
   '/admin/materiais': typeof AdminMateriaisRoute
   '/admin/precos': typeof AdminPrecosRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/procedimentos': typeof ProcedimentosRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/faturamento': typeof AdminFaturamentoRoute
   '/admin/inventario': typeof AdminInventarioRoute
   '/admin/materiais': typeof AdminMateriaisRoute
   '/admin/precos': typeof AdminPrecosRoute
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/procedimentos': typeof ProcedimentosRoute
   '/admin/chamados': typeof AdminChamadosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/faturamento': typeof AdminFaturamentoRoute
   '/admin/inventario': typeof AdminInventarioRoute
   '/admin/materiais': typeof AdminMateriaisRoute
   '/admin/precos': typeof AdminPrecosRoute
@@ -172,6 +181,7 @@ export interface FileRouteTypes {
     | '/procedimentos'
     | '/admin/chamados'
     | '/admin/configuracoes'
+    | '/admin/faturamento'
     | '/admin/inventario'
     | '/admin/materiais'
     | '/admin/precos'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/procedimentos'
     | '/admin/chamados'
     | '/admin/configuracoes'
+    | '/admin/faturamento'
     | '/admin/inventario'
     | '/admin/materiais'
     | '/admin/precos'
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/procedimentos'
     | '/admin/chamados'
     | '/admin/configuracoes'
+    | '/admin/faturamento'
     | '/admin/inventario'
     | '/admin/materiais'
     | '/admin/precos'
@@ -297,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminConfiguracoesRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/faturamento': {
+      id: '/admin/faturamento'
+      path: '/faturamento'
+      fullPath: '/admin/faturamento'
+      preLoaderRoute: typeof AdminFaturamentoRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/inventario': {
       id: '/admin/inventario'
       path: '/inventario'
@@ -345,6 +364,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteRouteChildren {
   AdminChamadosRoute: typeof AdminChamadosRoute
   AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
+  AdminFaturamentoRoute: typeof AdminFaturamentoRoute
   AdminInventarioRoute: typeof AdminInventarioRoute
   AdminMateriaisRoute: typeof AdminMateriaisRoute
   AdminPrecosRoute: typeof AdminPrecosRoute
@@ -356,6 +376,7 @@ interface AdminRouteRouteChildren {
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminChamadosRoute: AdminChamadosRoute,
   AdminConfiguracoesRoute: AdminConfiguracoesRoute,
+  AdminFaturamentoRoute: AdminFaturamentoRoute,
   AdminInventarioRoute: AdminInventarioRoute,
   AdminMateriaisRoute: AdminMateriaisRoute,
   AdminPrecosRoute: AdminPrecosRoute,
