@@ -74,6 +74,7 @@ function Dashboard() {
   return (
     <AdminShell title="Dashboard">
       <section className="mb-5 overflow-hidden rounded-2xl border bg-card p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-primary"><span className="size-2 rounded-full bg-success" /> Central de monitoramento</div><h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Visão geral da operação</h2><p className="mt-1 text-sm text-muted-foreground">Indicadores e desempenho em tempo real dos chamados e da equipe.</p></div><Button size="sm" variant="outline" onClick={() => setHideValues((value) => !value)}>{hideValues ? <Eye className="mr-2 size-4" /> : <EyeOff className="mr-2 size-4" />}{hideValues ? "Mostrar valores" : "Ocultar valores"}</Button></div></section>
+      <div className={hideValues ? "select-none blur-md" : ""} aria-hidden={hideValues}>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((c) => (
           <div key={c.label} className="rounded-xl border bg-card p-4">
@@ -142,6 +143,7 @@ function Dashboard() {
         <Button asChild variant="outline" size="sm"><Link to="/admin/chamados">Ver todos</Link></Button>
       </div>
       <TicketTable limit={6} />
+      </div>
     </AdminShell>
   );
 }
