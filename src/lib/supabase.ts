@@ -331,8 +331,17 @@ export async function signOut() {
 }
 export async function db<T>(table: string, query: string, init: RequestInit = {}) {
   const session = await getSession();
-  if (!session) throw new Error("Sua sessão expirou. Entre novamente.");
-  return request<T>(`/rest/v1/${table}${query}`, init, session.access_token);
+  if (!session) throw new Error("Sua sessão não está disponível. Entre novamente.");
+  try {
+    return await request<T>(`/rest/v1/${table}${query}`, init, session.access_token);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const tokenExpired = /jwt|token.*(expired|invalid)|expired.*token|401/i.test(message);
+    if (!tokenExpired) throw error;
+    const refreshed = await refreshSession(session);
+    if (!refreshed) throw error;
+    return request<T>(`/rest/v1/${table}${query}`, init, refreshed.access_token);
+  }
 }
 export function hasSupabaseConfig() { return Boolean(SUPABASE_URL && SUPABASE_KEY); }
 
