@@ -11,8 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { brl, totals } from "@/lib/billing";
 import { useStore } from "@/lib/store";
-import { deleteAgendaItems, deleteLinkTicket } from "@/lib/supabase";
-import type { PaymentStatus } from "@/lib/types";
+import { deleteAgendaItems, deleteLinkTicket, saveLinkTicket } from "@/lib/supabase";
+import { PAYMENT_LABEL, type PaymentStatus, type Ticket } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/relatorios")({ head: pageHead("Fechamento", "Consulte chamados por período, empresa e número da OS."), component: Relatorios });
 
@@ -170,14 +170,46 @@ function Relatorios() {
     }
   };
 
-  const cancelInvoices = (items: typeof tickets) => {
+  // Aplica a alteração na tela na hora e grava no Supabase. Sem gravar, a sincronização
+  // automática (a cada 15 s) devolvia o chamado ao valor antigo. Se a gravação falhar,
+  // o valor anterior é restaurado e o erro é mostrado.
+  const savePaymentChange = async (items: Ticket[], patch: Partial<Pick<Ticket, "paymentStatus" | "paymentDueDate">>) => {
+    if (!items.length) return true;
+    const previous = new Map(items.map((ticket) => [ticket.id, { paymentStatus: ticket.paymentStatus, paymentDueDate: ticket.paymentDueDate }]));
+    items.forEach((ticket) => update(ticket.id, patch));
+    const results = await Promise.allSettled(items.map((ticket) => saveLinkTicket({ ...ticket, ...patch })));
+    const failed: string[] = [];
+    let firstError = "";
+    results.forEach((result, index) => {
+      const ticket = items[index];
+      if (result.status === "fulfilled") {
+        if (result.value.serverId && result.value.serverId !== ticket.serverId) update(ticket.id, { serverId: result.value.serverId });
+        return;
+      }
+      failed.push(ticket.id);
+      if (!firstError) firstError = result.reason instanceof Error ? result.reason.message : "verifique a conexão.";
+      const old = previous.get(ticket.id);
+      if (old) update(ticket.id, old);
+    });
+    if (failed.length) {
+      toast.error(`Não foi possível salvar ${failed.join(", ")}: ${firstError}`, { duration: 10000 });
+      return false;
+    }
+    return true;
+  };
+
+  const changePaymentStatus = async (ticket: Ticket, status: PaymentStatus) => {
+    if (status === ticket.paymentStatus) return;
+    if (await savePaymentChange([ticket], { paymentStatus: status })) toast.success(`${ticket.id}: situação alterada para ${PAYMENT_LABEL[status]}.`);
+  };
+
+  const cancelInvoices = async (items: typeof tickets) => {
     const targets = items.filter((ticket) => ticket.paymentStatus !== "cancelado");
     if (!targets.length) { toast.info("Nenhuma fatura para cancelar na seleção."); return; }
     const paid = targets.filter((ticket) => ticket.paymentStatus === "pago").length;
     const message = targets.length === 1 ? `Cancelar a fatura do chamado ${targets[0].id}?` : `Cancelar a fatura dos ${targets.length} chamados selecionados?`;
     if (!confirm(paid ? `${message}\n\nAtenção: ${paid} já está(ão) marcado(s) como PAGO.` : message)) return;
-    targets.forEach((ticket) => update(ticket.id, { paymentStatus: "cancelado" }));
-    toast.success(targets.length === 1 ? "Fatura cancelada." : `${targets.length} faturas canceladas.`);
+    if (await savePaymentChange(targets, { paymentStatus: "cancelado" })) toast.success(targets.length === 1 ? "Fatura cancelada." : `${targets.length} faturas canceladas.`);
   };
 
   const clearFilters = () => {
@@ -262,8 +294,8 @@ function Relatorios() {
                       <span className="text-sm font-bold">{displayMoney(totals(ticket, pricing).total)}</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Vencimento<Input aria-label={`Alterar vencimento ${ticket.id}`} type="date" className="h-8 w-36 text-xs" value={ticket.paymentDueDate ?? ""} onChange={(event) => update(ticket.id, { paymentDueDate: event.target.value || undefined })} /></label>
-                      <select aria-label={`Situação do pagamento ${ticket.id}`} className="h-8 rounded-md border bg-background px-2 text-xs" value={ticket.paymentStatus ?? "pendente"} onChange={(event) => update(ticket.id, { paymentStatus: event.target.value as PaymentStatus })}><option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select>
+                      <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Vencimento<Input aria-label={`Alterar vencimento ${ticket.id}`} type="date" className="h-8 w-36 text-xs" value={ticket.paymentDueDate ?? ""} onChange={(event) => void savePaymentChange([ticket], { paymentDueDate: event.target.value || undefined })} /></label>
+                      <select aria-label={`Situação do pagamento ${ticket.id}`} className="h-8 rounded-md border bg-background px-2 text-xs" value={ticket.paymentStatus ?? "pendente"} onChange={(event) => void changePaymentStatus(ticket, event.target.value as PaymentStatus)}><option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select>
                     </div>
                   </div>;
                 })}
@@ -273,7 +305,7 @@ function Relatorios() {
                 <div className="mt-3 max-h-48 space-y-2 overflow-y-auto">
                   {unscheduledPayments.map((ticket) => <div key={ticket.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
                     <div><p className="text-xs font-medium">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-[11px] text-muted-foreground">{displayMoney(totals(ticket, pricing).total)}</p></div>
-                    <Input aria-label={`Agendar vencimento de pagamento ${ticket.id}`} type="date" className="h-8 w-36 text-xs" onChange={(event) => { if (event.target.value) update(ticket.id, { paymentDueDate: event.target.value }); }} />
+                    <Input aria-label={`Agendar vencimento de pagamento ${ticket.id}`} type="date" className="h-8 w-36 text-xs" onChange={(event) => { if (event.target.value) void savePaymentChange([ticket], { paymentDueDate: event.target.value }); }} />
                   </div>)}
                 </div>
               </details>}
@@ -310,7 +342,7 @@ function Relatorios() {
           <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3">
             <label className="flex items-center gap-2 text-sm"><Checkbox checked={allVisibleSelected} disabled={filteredTickets.length === 0} onCheckedChange={(checked) => setSelected((current) => checked ? Array.from(new Set([...current, ...filteredTickets.map((ticket) => ticket.id)])) : current.filter((id) => !filteredTickets.some((ticket) => ticket.id === id)))} aria-label="Selecionar todos os chamados visíveis" />Selecionar todos ({selectedRows.length} marcado(s))</label>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" disabled={selectedRows.length === 0} onClick={() => cancelInvoices(selectedRows)}><Ban className="mr-2 size-4" />Cancelar fatura ({selectedRows.length})</Button>
+              <Button size="sm" variant="outline" disabled={selectedRows.length === 0} onClick={() => void cancelInvoices(selectedRows)}><Ban className="mr-2 size-4" />Cancelar fatura ({selectedRows.length})</Button>
               <Button size="sm" variant="destructive" disabled={selectedRows.length === 0 || deleting} onClick={() => void removeTickets(selectedRows)}><Trash2 className="mr-2 size-4" />{deleting ? "Excluindo..." : `Excluir selecionados (${selectedRows.length})`}</Button>
             </div>
           </div>
@@ -323,9 +355,9 @@ function Relatorios() {
                   <span className="font-semibold text-primary">{t.id}</span>
                   <span className="flex-1 font-medium">{t.companyName || t.client}</span>
                   <PaymentBadge p={t.paymentStatus} />
-                  <Button size="sm" variant="outline" className="no-print h-8" disabled={t.paymentStatus === "cancelado"} onClick={() => cancelInvoices([t])}><Ban className="mr-1 size-3.5" />Cancelar fatura</Button>
+                  <Button size="sm" variant="outline" className="no-print h-8" disabled={t.paymentStatus === "cancelado"} onClick={() => void cancelInvoices([t])}><Ban className="mr-1 size-3.5" />Cancelar fatura</Button>
                   <Button size="icon" variant="ghost" className="no-print size-8" disabled={deleting} aria-label={`Excluir ${t.id}`} onClick={() => void removeTickets([t])}><Trash2 className="size-4" /></Button>
-                  <select className="no-print rounded-md border bg-background px-2 py-1" value={t.paymentStatus} onChange={(event) => update(t.id, { paymentStatus: event.target.value as PaymentStatus })}>
+                  <select aria-label={`Situação do pagamento ${t.id}`} className="no-print rounded-md border bg-background px-2 py-1" value={t.paymentStatus ?? "pendente"} onChange={(event) => void changePaymentStatus(t, event.target.value as PaymentStatus)}>
                     <option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option>
                   </select>
                 </div>
@@ -378,7 +410,7 @@ function Relatorios() {
                   const hasDetails = ticket.materials.length > 0 || (ticket.priceItems?.length ?? 0) > 0 || ticket.tolls.length > 0 || ticket.parkings.length > 0;
                   return <section key={ticket.id} className="break-inside-avoid rounded-lg border p-3">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-                      <div><p className="font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-xs text-muted-foreground">Pagamento: {ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente"}{ticket.paymentDueDate ? ` · Vencimento: ${new Date(ticket.paymentDueDate + "T12:00:00").toLocaleDateString("pt-BR")}` : ""}</p></div>
+                      <div><p className="font-semibold">{ticket.id} · {ticket.companyName || ticket.client}</p><p className="text-xs text-muted-foreground">Pagamento: {PAYMENT_LABEL[ticket.paymentStatus ?? "pendente"]}{ticket.paymentDueDate ? ` · Vencimento: ${new Date(ticket.paymentDueDate + "T12:00:00").toLocaleDateString("pt-BR")}` : ""}</p></div>
                       <p className="font-bold">{displayMoney(value.total)}</p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
