@@ -45,20 +45,60 @@ export async function signIn(email: string, password: string) {
   saveSession(data);
   return data;
 }
+let refreshInFlight: Promise<AuthSession | null> | null = null;
+
+function withExpiry(session: AuthSession): AuthSession {
+  if (session.expires_at) return session;
+  const expiresIn = Number((session as AuthSession & { expires_in?: number }).expires_in || 3600);
+  return { ...session, expires_at: Math.floor(Date.now() / 1000) + expiresIn };
+}
+
+async function refreshSession(session: AuthSession): Promise<AuthSession | null> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const refreshed = await request<AuthSession>("/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        body: JSON.stringify({ refresh_token: session.refresh_token }),
+      });
+      const next = withExpiry({ ...refreshed, user: refreshed.user?.id ? refreshed.user : session.user });
+      saveSession(next);
+      return next;
+    } catch (error) {
+      // Uma falha de rede/indisponibilidade temporária não deve apagar a sessão.
+      // Mantemos o refresh token para tentar novamente na próxima operação.
+      console.warn("Não foi possível renovar a sessão agora; ela será renovada novamente na próxima tentativa.", error);
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
 export async function getSession() {
   let session = readSession();
   if (!session) return null;
-  if (session.expires_at && session.expires_at * 1000 < Date.now() + 30_000) {
-    try {
-      const refreshed = await request<AuthSession>("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: session.refresh_token }) });
-      saveSession(refreshed);
-      session = refreshed;
-    } catch { saveSession(null); return null; }
+
+  session = withExpiry(session);
+  if (session.expires_at && session.expires_at * 1000 < Date.now() + 120_000) {
+    const refreshed = await refreshSession(session);
+    if (refreshed) session = refreshed;
+    // Não removemos a sessão em caso de falha transitória. O próximo acesso
+    // tentará renovar o token novamente, sem exigir novo login.
   }
-  try {
-    const user = await request<{ id: string; email?: string }>("/auth/v1/user", {}, session.access_token);
-    return { ...session, user };
-  } catch { saveSession(null); return null; }
+
+  if (!session.user?.id) {
+    try {
+      const user = await request<{ id: string; email?: string }>("/auth/v1/user", {}, session.access_token);
+      session = { ...session, user };
+      saveSession(session);
+    } catch {
+      // Não limpar credenciais persistidas por falha temporária de validação.
+      return session;
+    }
+  }
+  return session;
 }
 export async function getTechnicianAccess(session: AuthSession) {
   const userId = session.user.id;
