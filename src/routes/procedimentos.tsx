@@ -82,7 +82,7 @@ function ProceduresPage() {
     if (!normalized || normalized === oldName) return;
     try {
       const targets = scopedItems.filter((item) => (item.category?.trim() || "Geral") === oldName);
-      await Promise.all(targets.map((item) => db("shared_procedures", "?id=eq." + item.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ category: normalized, updated_at: new Date().toISOString() }) })));
+      await Promise.all(targets.map((item) => db("shared_procedures", "?id=eq." + item.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ category: normalized, updated_at: new Date().toISOString() }) })));\n      const registered = scopedCategories.find((item) => item.name === oldName);\n      if (registered) await db("shared_procedure_categories", "?id=eq." + registered.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ name: normalized }) });
       toast.success("Categoria atualizada em " + targets.length + " procedimento(s).");
       await load();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível atualizar a categoria."); }
@@ -91,7 +91,7 @@ function ProceduresPage() {
     const targets = scopedItems.filter((item) => (item.category?.trim() || "Geral") === name);
     if (!window.confirm("Mover " + targets.length + " procedimento(s) da categoria “" + name + "” para “Geral”?")) return;
     try {
-      await Promise.all(targets.map((item) => db("shared_procedures", "?id=eq." + item.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ category: "Geral", updated_at: new Date().toISOString() }) })));
+      await Promise.all(targets.map((item) => db("shared_procedures", "?id=eq." + item.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ category: "Geral", updated_at: new Date().toISOString() }) })));\n      const registered = scopedCategories.find((item) => item.name === name);\n      if (registered) await db("shared_procedure_categories", "?id=eq." + registered.id, { method: "DELETE" });
       toast.success("Categoria removida. Os procedimentos foram mantidos em Geral.");
       await load();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível remover a categoria."); }
