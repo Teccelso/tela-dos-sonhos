@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Activity, BarChart3, Building2, CalendarDays, ChevronDown, ClipboardList, Headset, LayoutDashboard, LogOut, BookOpen, PackagePlus, Settings, Tags, Users, Wallet } from "lucide-react";
+import { Activity, BarChart3, Building2, CalendarDays, ChevronDown, ClipboardList, Headset, LayoutDashboard, LogOut, BookOpen, PackagePlus, Settings, Tags, Users, Wallet, FileText } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { Logo } from "./logo";
@@ -38,7 +38,7 @@ const groups = [
   {
     title: "Gestão",
     items: [
-      { title: "Faturamento", url: "/admin/faturamento", hash: undefined, icon: Wallet },
+      { title: "Faturamento", url: "/admin/faturamento", hash: undefined, icon: Wallet },\n      { title: "Notas fiscais", url: "/admin/notas-fiscais", hash: undefined, icon: FileText },
       { title: "Fechamento", url: "/admin/relatorios", hash: undefined, icon: BarChart3 },
       { title: "Configurações", url: "/admin/configuracoes", hash: undefined, icon: Settings },
       { title: "Ajuda e suporte", url: "/ajuda", hash: undefined, icon: Headset },
