@@ -45,15 +45,17 @@ function NotasFiscais() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [certificateExists, setCertificateExists] = useState(false);
+  const [cerExists, setCerExists] = useState(false);
   const [certificateBusy, setCertificateBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [saved, rows, hasCertificate] = await Promise.all([fetchNfseSettings(), fetchNfseDocuments(), fetchNfseCertificateStatus()]);
+      const [saved, rows, certificateStatus] = await Promise.all([fetchNfseSettings(), fetchNfseDocuments(), fetchNfseCertificateStatus()]);
       setSettings({ ...defaults, ...(saved ?? {}) });
       setDocuments(rows);
-      setCertificateExists(hasCertificate);
+      setCertificateExists(certificateStatus.pfx);
+      setCerExists(certificateStatus.cer);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível carregar os dados fiscais.");
     } finally {
@@ -68,8 +70,8 @@ function NotasFiscais() {
 
   const importCertificate = async (file?: File) => {
     if (!file) return;
-    if (!file.name.toLowerCase().endsWith(".pfx") && !file.name.toLowerCase().endsWith(".p12")) {
-      toast.error("Selecione o certificado A1 no formato .PFX ou .P12.");
+    if (!/\.(pfx|p12|cer)$/i.test(file.name)) {
+      toast.error("Selecione um arquivo .PFX, .P12 ou .CER.");
       return;
     }
     setCertificateBusy(true);
@@ -87,10 +89,22 @@ function NotasFiscais() {
   const exportCertificate = async () => {
     setCertificateBusy(true);
     try {
-      await downloadNfseCertificate();
-      toast.success("Download do certificado iniciado.");
+      await downloadNfseCertificate("pfx");
+      toast.success("Download do certificado A1 iniciado.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível exportar o certificado.");
+    } finally {
+      setCertificateBusy(false);
+    }
+  };
+
+  const exportCerCertificate = async () => {
+    setCertificateBusy(true);
+    try {
+      await downloadNfseCertificate("cer");
+      toast.success("Download do certificado .CER iniciado.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível exportar o certificado .CER.");
     } finally {
       setCertificateBusy(false);
     }
@@ -151,19 +165,24 @@ function NotasFiscais() {
         <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary"><ShieldCheck className="size-5" /></span>
-            <div><h2 className="font-semibold">Certificado digital e-CNPJ A1</h2><p className="text-sm text-muted-foreground">Importe o arquivo .PFX/.P12 e exporte uma cópia quando necessário.</p></div>
+            <div><h2 className="font-semibold">Certificado digital e-CNPJ A1</h2><p className="text-sm text-muted-foreground">Importe e exporte o certificado A1 (.PFX/.P12) e o certificado público (.CER).</p></div>
           </div>
           <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm text-muted-foreground">
-            O arquivo fica em um bucket privado do Supabase, acessível somente ao Administrador Master da conta. A senha do certificado não é solicitada nem armazenada nesta tela; ela deverá ser cadastrada separadamente como segredo do servidor. Ao exportar, o arquivo original será baixado para este computador — proteja essa cópia.
+            O arquivo fica em um bucket privado do Supabase, acessível somente ao Administrador Master da conta. A senha do arquivo .PFX/.P12 não é solicitada nem armazenada nesta tela; ela deverá ser cadastrada separadamente como segredo do servidor. O arquivo .CER contém apenas a parte pública e não substitui o .PFX/.P12 para assinatura. Ao exportar, proteja as cópias baixadas.
           </div>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div><p className="font-medium">{certificateExists ? "Certificado A1 armazenado" : "Nenhum certificado importado"}</p><p className="text-sm text-muted-foreground">{certificateExists ? "Arquivo privado encontrado. A integração ainda precisa da senha no servidor e da configuração de assinatura/transmissão." : "Envie o arquivo original fornecido pela autoridade certificadora."}</p></div>
+            <div><p className="font-medium">{certificateExists ? "Certificado A1 armazenado" : "Nenhum certificado importado"}</p><p className="text-sm text-muted-foreground">{certificateExists ? "Arquivo privado encontrado. A integração ainda precisa da senha no servidor e da configuração de assinatura/transmissão." : "Envie o arquivo .PFX/.P12 com chave privada e, se disponível, o .CER público correspondente."}</p></div>
             <div className="flex flex-wrap gap-2">
               <label className="inline-flex cursor-pointer items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
                 <Upload className="mr-2 size-4" />{certificateBusy ? "Aguarde..." : "Importar certificado"}
-                <input type="file" accept=".pfx,.p12,application/x-pkcs12,application/pkcs12" className="sr-only" disabled={certificateBusy} onChange={(event) => { void importCertificate(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+                <input type="file" accept=".pfx,.p12,.cer,application/x-pkcs12,application/pkcs12,application/pkix-cert,application/x-x509-ca-cert" className="sr-only" disabled={certificateBusy} onChange={(event) => { void importCertificate(event.target.files?.[0]); event.currentTarget.value = ""; }} />
               </label>
-              <Button type="button" variant="outline" onClick={() => void exportCertificate()} disabled={!certificateExists || certificateBusy}><Download className="mr-2 size-4" />Exportar certificado</Button>
+              <Button type="button" variant="outline" onClick={() => void exportCertificate()} disabled={!certificateExists || certificateBusy}><Download className="mr-2 size-4" />Exportar A1 (.PFX)</Button>
+              <label className="inline-flex cursor-pointer items-center justify-center rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent">
+                <Upload className="mr-2 size-4" />Importar .CER
+                <input type="file" accept=".cer,application/pkix-cert,application/x-x509-ca-cert" className="sr-only" disabled={certificateBusy} onChange={(event) => { void importCertificate(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+              </label>
+              <Button type="button" variant="outline" onClick={() => void exportCerCertificate()} disabled={!cerExists || certificateBusy}><Download className="mr-2 size-4" />Exportar .CER</Button>
             </div>
           </div>
         </section>
