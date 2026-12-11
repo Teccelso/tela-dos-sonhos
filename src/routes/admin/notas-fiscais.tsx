@@ -56,9 +56,9 @@ function NotasFiscais() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const update = <K extends keyof NfseSettings>(key: K, value: NfseSettings[K]) =>
     setSettings((current) => ({ ...current, [key]: value }));
