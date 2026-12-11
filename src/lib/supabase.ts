@@ -450,3 +450,84 @@ export async function removeProfilePhoto(): Promise<void> {
     body: JSON.stringify({ avatar_url: null }),
   });
 }
+
+
+export type NfseSettings = {
+  legal_name: string;
+  cnpj: string;
+  municipal_registration: string;
+  city: string;
+  state: string;
+  tax_regime: "simples_nacional";
+  national_service_code: string;
+  municipal_service_code: string;
+  service_description: string;
+  iss_rate: number | null;
+  environment: "homologacao" | "producao";
+  provider: "nao_configurado" | "emissor_nacional" | "provedor_api";
+};
+
+export type NfseDocument = {
+  id: string;
+  ticket_code: string;
+  recipient_name: string;
+  recipient_document: string;
+  service_description: string;
+  amount: number;
+  status: "rascunho" | "aguardando_configuracao" | "enviando" | "autorizada" | "rejeitada" | "cancelamento_solicitado" | "cancelada";
+  invoice_number: string | null;
+  verification_code: string | null;
+  pdf_url: string | null;
+  error_message: string | null;
+  created_at: string;
+};
+
+export async function fetchNfseSettings(): Promise<NfseSettings | null> {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão não está disponível. Entre novamente.");
+  if (!(await isMaster(session))) throw new Error("Somente o Administrador Master pode acessar a configuração fiscal.");
+  const rows = await db<NfseSettings[]>(
+    "linkinnova_nfse_settings",
+    "?select=legal_name,cnpj,municipal_registration,city,state,tax_regime,national_service_code,municipal_service_code,service_description,iss_rate,environment,provider&user_id=eq." + encodeURIComponent(session.user.id) + "&limit=1",
+  );
+  return rows[0] ?? null;
+}
+
+export async function saveNfseSettings(settings: NfseSettings): Promise<void> {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão não está disponível. Entre novamente.");
+  if (!(await isMaster(session))) throw new Error("Somente o Administrador Master pode alterar a configuração fiscal.");
+  await db("linkinnova_nfse_settings", "?on_conflict=user_id", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ ...settings, user_id: session.user.id, updated_at: new Date().toISOString() }),
+  });
+}
+
+export async function fetchNfseDocuments(): Promise<NfseDocument[]> {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão não está disponível. Entre novamente.");
+  if (!(await isMaster(session))) throw new Error("Somente o Administrador Master pode consultar as notas fiscais.");
+  return db<NfseDocument[]>(
+    "linkinnova_nfse_documents",
+    "?select=id,ticket_code,recipient_name,recipient_document,service_description,amount,status,invoice_number,verification_code,pdf_url,error_message,created_at&order=created_at.desc&limit=100",
+  );
+}
+
+/** Cria somente um rascunho local no banco. Não transmite nem autoriza NFS-e. */
+export async function createNfseDraft(input: {
+  ticket_code: string;
+  recipient_name: string;
+  recipient_document: string;
+  service_description: string;
+  amount: number;
+}): Promise<void> {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão não está disponível. Entre novamente.");
+  if (!(await isMaster(session))) throw new Error("Somente o Administrador Master pode preparar notas fiscais.");
+  await db("linkinnova_nfse_documents", "", {
+    method: "POST",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ ...input, user_id: session.user.id, status: "aguardando_configuracao" }),
+  });
+}
