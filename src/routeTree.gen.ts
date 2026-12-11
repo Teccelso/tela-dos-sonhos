@@ -22,6 +22,7 @@ import { Route as AdminConfiguracoesRouteImport } from './routes/admin/configura
 import { Route as AdminFaturamentoRouteImport } from './routes/admin/faturamento'
 import { Route as AdminInventarioRouteImport } from './routes/admin/inventario'
 import { Route as AdminMateriaisRouteImport } from './routes/admin/materiais'
+import { Route as AdminNotasFiscaisRouteImport } from './routes/admin/notas-fiscais'
 import { Route as AdminPrecosRouteImport } from './routes/admin/precos'
 import { Route as AdminRelatoriosRouteImport } from './routes/admin/relatorios'
 import { Route as AdminTecnicosRouteImport } from './routes/admin/tecnicos'
@@ -92,6 +93,11 @@ const AdminMateriaisRoute = AdminMateriaisRouteImport.update({
   path: '/materiais',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminNotasFiscaisRoute = AdminNotasFiscaisRouteImport.update({
+  id: '/notas-fiscais',
+  path: '/notas-fiscais',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminPrecosRoute = AdminPrecosRouteImport.update({
   id: '/precos',
   path: '/precos',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/admin/faturamento': typeof AdminFaturamentoRoute
   '/admin/inventario': typeof AdminInventarioRoute
   '/admin/materiais': typeof AdminMateriaisRoute
+  '/admin/notas-fiscais': typeof AdminNotasFiscaisRoute
   '/admin/precos': typeof AdminPrecosRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin/tecnicos': typeof AdminTecnicosRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/admin/faturamento': typeof AdminFaturamentoRoute
   '/admin/inventario': typeof AdminInventarioRoute
   '/admin/materiais': typeof AdminMateriaisRoute
+  '/admin/notas-fiscais': typeof AdminNotasFiscaisRoute
   '/admin/precos': typeof AdminPrecosRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin/tecnicos': typeof AdminTecnicosRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   '/admin/faturamento': typeof AdminFaturamentoRoute
   '/admin/inventario': typeof AdminInventarioRoute
   '/admin/materiais': typeof AdminMateriaisRoute
+  '/admin/notas-fiscais': typeof AdminNotasFiscaisRoute
   '/admin/precos': typeof AdminPrecosRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
   '/admin/tecnicos': typeof AdminTecnicosRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
     | '/admin/faturamento'
     | '/admin/inventario'
     | '/admin/materiais'
+    | '/admin/notas-fiscais'
     | '/admin/precos'
     | '/admin/relatorios'
     | '/admin/tecnicos'
@@ -201,6 +211,7 @@ export interface FileRouteTypes {
     | '/admin/faturamento'
     | '/admin/inventario'
     | '/admin/materiais'
+    | '/admin/notas-fiscais'
     | '/admin/precos'
     | '/admin/relatorios'
     | '/admin/tecnicos'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/admin/faturamento'
     | '/admin/inventario'
     | '/admin/materiais'
+    | '/admin/notas-fiscais'
     | '/admin/precos'
     | '/admin/relatorios'
     | '/admin/tecnicos'
@@ -330,6 +342,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMateriaisRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/notas-fiscais': {
+      id: '/admin/notas-fiscais'
+      path: '/notas-fiscais'
+      fullPath: '/admin/notas-fiscais'
+      preLoaderRoute: typeof AdminNotasFiscaisRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/precos': {
       id: '/admin/precos'
       path: '/precos'
@@ -367,6 +386,7 @@ interface AdminRouteRouteChildren {
   AdminFaturamentoRoute: typeof AdminFaturamentoRoute
   AdminInventarioRoute: typeof AdminInventarioRoute
   AdminMateriaisRoute: typeof AdminMateriaisRoute
+  AdminNotasFiscaisRoute: typeof AdminNotasFiscaisRoute
   AdminPrecosRoute: typeof AdminPrecosRoute
   AdminRelatoriosRoute: typeof AdminRelatoriosRoute
   AdminTecnicosRoute: typeof AdminTecnicosRoute
@@ -379,6 +399,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminFaturamentoRoute: AdminFaturamentoRoute,
   AdminInventarioRoute: AdminInventarioRoute,
   AdminMateriaisRoute: AdminMateriaisRoute,
+  AdminNotasFiscaisRoute: AdminNotasFiscaisRoute,
   AdminPrecosRoute: AdminPrecosRoute,
   AdminRelatoriosRoute: AdminRelatoriosRoute,
   AdminTecnicosRoute: AdminTecnicosRoute,

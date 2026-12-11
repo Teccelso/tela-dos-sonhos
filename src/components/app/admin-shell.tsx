@@ -38,7 +38,8 @@ const groups = [
   {
     title: "Gestão",
     items: [
-      { title: "Faturamento", url: "/admin/faturamento", hash: undefined, icon: Wallet },\n      { title: "Notas fiscais", url: "/admin/notas-fiscais", hash: undefined, icon: FileText },
+      { title: "Faturamento", url: "/admin/faturamento", hash: undefined, icon: Wallet },
+      { title: "Notas fiscais", url: "/admin/notas-fiscais", hash: undefined, icon: FileText },
       { title: "Fechamento", url: "/admin/relatorios", hash: undefined, icon: BarChart3 },
       { title: "Configurações", url: "/admin/configuracoes", hash: undefined, icon: Settings },
       { title: "Ajuda e suporte", url: "/ajuda", hash: undefined, icon: Headset },
