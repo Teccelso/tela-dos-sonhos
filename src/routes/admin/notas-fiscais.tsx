@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, FileText, RefreshCw, Save, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
@@ -45,7 +45,7 @@ function NotasFiscais() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const [saved, rows] = await Promise.all([fetchNfseSettings(), fetchNfseDocuments()]);
