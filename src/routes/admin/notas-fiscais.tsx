@@ -90,7 +90,7 @@ function NotasFiscais() {
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
           <div>
             <h2 className="font-semibold">Integração fiscal ainda não ativada</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Esta etapa prepara e salva os dados da empresa e mantém o histórico de documentos. Nenhuma nota é transmitida, numerada ou considerada emitida. A emissão real só será habilitada após validar o enquadramento municipal, configurar o provedor/API no servidor e testar em homologação.</p>
+            <p className="mt-1 text-sm text-muted-foreground">O certificado e-CNPJ A1 informado é compatível em princípio, mas ainda não foi instalado no backend. Nenhuma nota é transmitida, numerada ou considerada emitida. Antes da emissão real, confirme a Inscrição Municipal, valide o código de serviço e configure o certificado e sua senha em segredo seguro do servidor — nunca no navegador ou no GitHub. Depois, valide assinatura e transmissão em homologação.</p>
           </div>
         </section>
 
