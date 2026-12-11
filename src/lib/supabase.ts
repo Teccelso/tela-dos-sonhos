@@ -505,42 +505,47 @@ export async function saveNfseSettings(settings: NfseSettings): Promise<void> {
 }
 
 const NFSE_CERTIFICATE_BUCKET = "nfse-certificates";
-const NFSE_CERTIFICATE_FILE = "certificado-a1.pfx";
+const NFSE_CERTIFICATE_PFX = "certificado-a1.pfx";
+const NFSE_CERTIFICATE_CER = "certificado-a1.cer";
 
-async function nfseCertificateContext() {
+async function nfseCertificateContext(fileName: string) {
   const session = await getSession();
   if (!session) throw new Error("Sua sessão não está disponível. Entre novamente.");
   if (!(await isMaster(session))) throw new Error("Somente o Administrador Master pode gerenciar o certificado fiscal.");
   const { url, key } = config();
-  return { session, url, key, objectPath: session.user.id + "/" + NFSE_CERTIFICATE_FILE };
+  return { session, url, key, objectPath: session.user.id + "/" + fileName };
 }
 
-export async function fetchNfseCertificateStatus(): Promise<boolean> {
-  const { session, url, key } = await nfseCertificateContext();
+export async function fetchNfseCertificateStatus(): Promise<{ pfx: boolean; cer: boolean }> {
+  const { session, url, key } = await nfseCertificateContext(NFSE_CERTIFICATE_PFX);
   const response = await fetch(url + "/storage/v1/object/list/" + NFSE_CERTIFICATE_BUCKET, {
     method: "POST",
     headers: { apikey: key, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
-    body: JSON.stringify({ prefix: session.user.id, limit: 100, offset: 0, search: NFSE_CERTIFICATE_FILE }),
+    body: JSON.stringify({ prefix: session.user.id, limit: 100, offset: 0 }),
   });
-  if (!response.ok) { const detail = await response.text(); throw new Error(detail || "Não foi possível verificar o certificado armazenado."); }
+  if (!response.ok) { const detail = await response.text(); throw new Error(detail || "Não foi possível verificar os certificados armazenados."); }
   const files = await response.json() as Array<{ name?: string }>;
-  return files.some((file) => file.name === NFSE_CERTIFICATE_FILE);
+  return { pfx: files.some((file) => file.name === NFSE_CERTIFICATE_PFX), cer: files.some((file) => file.name === NFSE_CERTIFICATE_CER) };
 }
 
 export async function uploadNfseCertificate(file: File): Promise<void> {
   if (file.size <= 0 || file.size > 5 * 1024 * 1024) throw new Error("O certificado deve ter até 5 MB.");
-  if (!/\.(pfx|p12)$/i.test(file.name)) throw new Error("Use um arquivo de certificado .PFX ou .P12.");
-  const { session, url, key, objectPath } = await nfseCertificateContext();
+  const isCer = /\.cer$/i.test(file.name);
+  if (!isCer && !/\.(pfx|p12)$/i.test(file.name)) throw new Error("Use um arquivo .PFX, .P12 ou .CER.");
+  const fileName = isCer ? NFSE_CERTIFICATE_CER : NFSE_CERTIFICATE_PFX;
+  const { session, url, key, objectPath } = await nfseCertificateContext(fileName);
+  const contentType = isCer ? "application/pkix-cert" : "application/x-pkcs12";
   const response = await fetch(url + "/storage/v1/object/" + NFSE_CERTIFICATE_BUCKET + "/" + objectPath, {
     method: "POST",
-    headers: { apikey: key, Authorization: "Bearer " + session.access_token, "Content-Type": "application/x-pkcs12", "x-upsert": "true" },
+    headers: { apikey: key, Authorization: "Bearer " + session.access_token, "Content-Type": contentType, "x-upsert": "true" },
     body: file,
   });
   if (!response.ok) { const detail = await response.text(); throw new Error(detail || "O armazenamento recusou o certificado."); }
 }
 
-export async function downloadNfseCertificate(): Promise<void> {
-  const { session, url, key, objectPath } = await nfseCertificateContext();
+export async function downloadNfseCertificate(kind: "pfx" | "cer" = "pfx"): Promise<void> {
+  const fileName = kind === "cer" ? NFSE_CERTIFICATE_CER : NFSE_CERTIFICATE_PFX;
+  const { session, url, key, objectPath } = await nfseCertificateContext(fileName);
   const response = await fetch(url + "/storage/v1/object/" + NFSE_CERTIFICATE_BUCKET + "/" + objectPath, {
     headers: { apikey: key, Authorization: "Bearer " + session.access_token },
   });
@@ -549,7 +554,7 @@ export async function downloadNfseCertificate(): Promise<void> {
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
-  anchor.download = NFSE_CERTIFICATE_FILE;
+  anchor.download = fileName;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
