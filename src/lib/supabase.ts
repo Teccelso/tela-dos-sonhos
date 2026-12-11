@@ -504,6 +504,58 @@ export async function saveNfseSettings(settings: NfseSettings): Promise<void> {
   });
 }
 
+const NFSE_CERTIFICATE_BUCKET = "nfse-certificates";
+const NFSE_CERTIFICATE_FILE = "certificado-a1.pfx";
+
+async function nfseCertificateContext() {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão não está disponível. Entre novamente.");
+  if (!(await isMaster(session))) throw new Error("Somente o Administrador Master pode gerenciar o certificado fiscal.");
+  const { url, key } = config();
+  return { session, url, key, objectPath: session.user.id + "/" + NFSE_CERTIFICATE_FILE };
+}
+
+export async function fetchNfseCertificateStatus(): Promise<boolean> {
+  const { session, url, key } = await nfseCertificateContext();
+  const response = await fetch(url + "/storage/v1/object/list/" + NFSE_CERTIFICATE_BUCKET, {
+    method: "POST",
+    headers: { apikey: key, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+    body: JSON.stringify({ prefix: session.user.id, limit: 100, offset: 0, search: NFSE_CERTIFICATE_FILE }),
+  });
+  if (!response.ok) { const detail = await response.text(); throw new Error(detail || "Não foi possível verificar o certificado armazenado."); }
+  const files = await response.json() as Array<{ name?: string }>;
+  return files.some((file) => file.name === NFSE_CERTIFICATE_FILE);
+}
+
+export async function uploadNfseCertificate(file: File): Promise<void> {
+  if (file.size <= 0 || file.size > 5 * 1024 * 1024) throw new Error("O certificado deve ter até 5 MB.");
+  if (!/\.(pfx|p12)$/i.test(file.name)) throw new Error("Use um arquivo de certificado .PFX ou .P12.");
+  const { session, url, key, objectPath } = await nfseCertificateContext();
+  const response = await fetch(url + "/storage/v1/object/" + NFSE_CERTIFICATE_BUCKET + "/" + objectPath, {
+    method: "POST",
+    headers: { apikey: key, Authorization: "Bearer " + session.access_token, "Content-Type": "application/x-pkcs12", "x-upsert": "true" },
+    body: file,
+  });
+  if (!response.ok) { const detail = await response.text(); throw new Error(detail || "O armazenamento recusou o certificado."); }
+}
+
+export async function downloadNfseCertificate(): Promise<void> {
+  const { session, url, key, objectPath } = await nfseCertificateContext();
+  const response = await fetch(url + "/storage/v1/object/" + NFSE_CERTIFICATE_BUCKET + "/" + objectPath, {
+    headers: { apikey: key, Authorization: "Bearer " + session.access_token },
+  });
+  if (!response.ok) { const detail = await response.text(); throw new Error(detail || "Não foi possível baixar o certificado."); }
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = NFSE_CERTIFICATE_FILE;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
 export async function fetchNfseDocuments(): Promise<NfseDocument[]> {
   const session = await getSession();
   if (!session) throw new Error("Sua sessão não está disponível. Entre novamente.");
