@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, FileText, RefreshCw, Save, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Download, FileText, RefreshCw, Save, ShieldCheck, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/app/admin-shell";
 import { pageHead } from "@/components/app/meta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { fetchNfseDocuments, fetchNfseSettings, saveNfseSettings, type NfseDocument, type NfseSettings } from "@/lib/supabase";
+import { downloadNfseCertificate, fetchNfseCertificateStatus, fetchNfseDocuments, fetchNfseSettings, saveNfseSettings, uploadNfseCertificate, type NfseDocument, type NfseSettings } from "@/lib/supabase";
 
 export const Route = createFileRoute("/admin/notas-fiscais")({
   head: pageHead("Notas fiscais", "Configuração e acompanhamento da emissão de NFS-e."),
@@ -44,13 +44,16 @@ function NotasFiscais() {
   const [documents, setDocuments] = useState<NfseDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [certificateExists, setCertificateExists] = useState(false);
+  const [certificateBusy, setCertificateBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [saved, rows] = await Promise.all([fetchNfseSettings(), fetchNfseDocuments()]);
+      const [saved, rows, hasCertificate] = await Promise.all([fetchNfseSettings(), fetchNfseDocuments(), fetchNfseCertificateStatus()]);
       setSettings({ ...defaults, ...(saved ?? {}) });
       setDocuments(rows);
+      setCertificateExists(hasCertificate);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível carregar os dados fiscais.");
     } finally {
@@ -62,6 +65,36 @@ function NotasFiscais() {
 
   const update = <K extends keyof NfseSettings>(key: K, value: NfseSettings[K]) =>
     setSettings((current) => ({ ...current, [key]: value }));
+
+  const importCertificate = async (file?: File) => {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".pfx") && !file.name.toLowerCase().endsWith(".p12")) {
+      toast.error("Selecione o certificado A1 no formato .PFX ou .P12.");
+      return;
+    }
+    setCertificateBusy(true);
+    try {
+      await uploadNfseCertificate(file);
+      setCertificateExists(true);
+      toast.success("Certificado enviado para o armazenamento privado. A senha será configurada separadamente no servidor.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível importar o certificado.");
+    } finally {
+      setCertificateBusy(false);
+    }
+  };
+
+  const exportCertificate = async () => {
+    setCertificateBusy(true);
+    try {
+      await downloadNfseCertificate();
+      toast.success("Download do certificado iniciado.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível exportar o certificado.");
+    } finally {
+      setCertificateBusy(false);
+    }
+  };
 
   const save = async () => {
     if (!settings.legal_name.trim()) {
@@ -115,6 +148,25 @@ function NotasFiscais() {
           <div className="mt-5 flex justify-end"><Button onClick={() => void save()} disabled={saving || loading}><Save className="mr-2 size-4" />{saving ? "Salvando..." : "Salvar dados fiscais"}</Button></div>
         </section>
 
+        <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+          <div className="mb-3 flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary"><ShieldCheck className="size-5" /></span>
+            <div><h2 className="font-semibold">Certificado digital e-CNPJ A1</h2><p className="text-sm text-muted-foreground">Importe o arquivo .PFX/.P12 e exporte uma cópia quando necessário.</p></div>
+          </div>
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+            O arquivo fica em um bucket privado do Supabase, acessível somente ao Administrador Master da conta. A senha do certificado não é solicitada nem armazenada nesta tela; ela deverá ser cadastrada separadamente como segredo do servidor. Ao exportar, o arquivo original será baixado para este computador — proteja essa cópia.
+          </div>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><p className="font-medium">{certificateExists ? "Certificado A1 armazenado" : "Nenhum certificado importado"}</p><p className="text-sm text-muted-foreground">{certificateExists ? "Arquivo privado encontrado. A integração ainda precisa da senha no servidor e da configuração de assinatura/transmissão." : "Envie o arquivo original fornecido pela autoridade certificadora."}</p></div>
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex cursor-pointer items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+                <Upload className="mr-2 size-4" />{certificateBusy ? "Aguarde..." : "Importar certificado"}
+                <input type="file" accept=".pfx,.p12,application/x-pkcs12,application/pkcs12" className="sr-only" disabled={certificateBusy} onChange={(event) => { void importCertificate(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+              </label>
+              <Button type="button" variant="outline" onClick={() => void exportCertificate()} disabled={!certificateExists || certificateBusy}><Download className="mr-2 size-4" />Exportar certificado</Button>
+            </div>
+          </div>
+        </section>
         <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex items-center gap-3"><FileText className="size-5 text-primary" /><div><h2 className="font-semibold">Histórico de NFS-e</h2><p className="text-sm text-muted-foreground">Documentos preparados e situação de autorização fiscal.</p></div></div>
           {loading ? <p className="py-8 text-center text-sm text-muted-foreground">Carregando histórico...</p> : documents.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma nota preparada. A criação e transmissão serão liberadas após a configuração da integração fiscal.</p> : (
