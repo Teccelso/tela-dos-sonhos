@@ -73,21 +73,21 @@ function Dashboard() {
   ];
   return (
     <AdminShell title="Dashboard">
-      <section className="mb-5 overflow-hidden rounded-2xl border bg-card p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-primary"><span className="size-2 rounded-full bg-success" /> Central de monitoramento</div><h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Visão geral da operação</h2><p className="mt-1 text-sm text-muted-foreground">Indicadores e desempenho em tempo real dos chamados e da equipe.</p></div><Button size="sm" variant="outline" onClick={() => setHideValues((value) => !value)}>{hideValues ? <Eye className="mr-2 size-4" /> : <EyeOff className="mr-2 size-4" />}{hideValues ? "Mostrar informações" : "Ocultar informações"}</Button></div></section>
+      <section className="mb-6 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-br from-card via-card to-primary/[0.07] p-5 shadow-lg shadow-black/5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-primary"><span className="size-2 rounded-full bg-success" /> Central de monitoramento</div><h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Visão geral da operação</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Indicadores e desempenho em tempo real dos chamados e da equipe.</p></div><Button size="sm" variant="outline" onClick={() => setHideValues((value) => !value)}>{hideValues ? <Eye className="mr-2 size-4" /> : <EyeOff className="mr-2 size-4" />}{hideValues ? "Mostrar informações" : "Ocultar informações"}</Button></div></section>
       <div className={hideValues ? "select-none blur-md" : ""} aria-hidden={hideValues}>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         {cards.map((c) => (
-          <div key={c.label} className="rounded-xl border bg-card p-4">
+          <div key={c.label} className="group rounded-2xl border border-border/80 bg-card/90 p-5 shadow-md shadow-black/[0.04] transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg hover:shadow-primary/[0.06]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm text-muted-foreground">{c.label}</span>
-              <span className={`grid size-9 place-items-center rounded-lg ${c.cls}`}><c.icon className="size-4" /></span>
+              <span className={`grid size-11 place-items-center rounded-xl ${c.cls} ring-1 ring-current/10`}><c.icon className="size-4" /></span>
             </div>
-            <div className="mt-2 text-2xl font-bold">{c.value}</div>
+            <div className="mt-3 text-3xl font-bold tracking-tight tabular-nums">{c.value}</div>
           </div>
         ))}
       </div>
       <div className="mt-6 grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
-        <section className="min-w-0 rounded-xl border bg-card p-3 shadow-sm transition-colors sm:p-4">
+        <section className="min-w-0 rounded-2xl border border-border/80 bg-card/90 p-4 shadow-md shadow-black/[0.04] transition-colors sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div><h2 className="text-sm font-semibold sm:text-base">Chamados por período</h2><p className="text-xs text-muted-foreground">Evolução dos últimos seis meses.</p></div>
             <div className="flex flex-wrap gap-2">
@@ -108,7 +108,7 @@ function Dashboard() {
           </div>
           <p className="mt-2 text-[11px] text-muted-foreground">{chartType === "pie" ? "Distribuição atual por status." : "Dados agrupados pela data de criação."}</p>
         </section>
-        <section className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
+        <section className="min-w-0 rounded-2xl border border-border/80 bg-card/90 p-4 shadow-md shadow-black/[0.04] sm:p-5">
           <div className="mb-3"><h2 className="text-sm font-semibold sm:text-base">Desempenho dos técnicos</h2><p className="text-xs text-muted-foreground">Chamados atribuídos, concluídos e em andamento.</p></div>
           <div className="h-[220px] w-full sm:h-[245px]">
             {technicianPerformance.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={technicianPerformance} layout="vertical" margin={{ top: 4, right: 8, left: 4, bottom: 4 }}><CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} /><XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} /><YAxis type="category" dataKey="name" width={82} tick={{ fontSize: 10 }} tickLine={false} axisLine={false} /><Tooltip formatter={(value, name) => [value, name]} /><Legend wrapperStyle={{ fontSize: 10 }} /><Bar dataKey="finished" name="Concluídos" fill="var(--chart-2)" radius={[0, 4, 4, 0]} /><Bar dataKey="active" name="Em andamento" fill="var(--chart-5)" radius={[0, 4, 4, 0]} /><Bar dataKey="total" name="Total atribuídos" fill="var(--chart-1)" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer> : <div className="grid h-full place-items-center text-center text-xs text-muted-foreground">Nenhum chamado atribuído a técnicos ainda.</div>}
@@ -116,7 +116,7 @@ function Dashboard() {
           <p className="mt-2 text-[11px] text-muted-foreground">Ranking dos seis técnicos com maior volume de chamados.</p>
         </section>
       </div>
-      <section className="mt-6 rounded-xl border bg-card p-4 sm:p-5" aria-label="Notificações de agendamento">
+      <section className="mt-6 rounded-2xl border border-border/80 bg-card/90 p-5 shadow-md shadow-black/[0.04] sm:p-6" aria-label="Notificações de agendamento">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="relative grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
