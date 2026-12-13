@@ -83,18 +83,18 @@ function Login() {
   ];
 
   return (
-    <main className="relative min-h-screen bg-slate-50 text-slate-900 dark:bg-[#081426] dark:text-white">
+    <main className="relative isolate min-h-screen overflow-hidden bg-[#071426] text-slate-100">\n      <div className="pointer-events-none absolute inset-0 -z-0 overflow-hidden"><div className="absolute -left-40 top-0 size-[34rem] rounded-full bg-blue-600/20 blur-[130px]" /><div className="absolute -bottom-40 right-0 size-[34rem] rounded-full bg-cyan-500/10 blur-[140px]" /><div className="absolute inset-0 opacity-[0.035] [background-image:linear-gradient(rgba(255,255,255,.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.8)_1px,transparent_1px)] [background-size:48px_48px]" /></div>
       <div className="absolute right-5 top-5 z-20"><ThemeToggle /></div>
-      <div className="grid min-h-screen lg:grid-cols-[1.08fr_.92fr]">
-        <section className="relative hidden min-h-screen overflow-hidden bg-[#062653] lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-12 xl:px-16">
+      <div className="relative z-10 grid min-h-screen lg:grid-cols-[1.08fr_.92fr]">
+        <section className="relative hidden min-h-screen overflow-hidden border-r border-white/10 bg-[#061a35] lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-12 xl:px-16">
           <div className="absolute inset-0">
             <img
               src="https://files.cpscentral.com/2026/04/CPS_customer_service_helping.webp"
               alt="Profissional de atendimento ao cliente trabalhando com headset"
-              className="h-full w-full object-cover object-center opacity-55"
+              className="h-full w-full object-cover object-center opacity-35 saturate-75"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#041b3c] via-[#052b5a]/90 to-[#063b70]/55" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#04152f]/80 via-transparent to-[#04152f]/25" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[#06152b]/95 via-[#082b55]/90 to-[#075985]/65" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#041225]/95 via-transparent to-[#041225]/30" />
           </div>
           <div className="relative z-10">
             <a href="/" className="inline-flex items-center gap-3 text-3xl font-extrabold tracking-tight text-white">
@@ -134,13 +134,13 @@ function Login() {
               <p className="hidden text-xs font-bold uppercase tracking-[0.24em] text-blue-600 dark:text-cyan-300 lg:block">Bem-vindo ao Deskinnova</p>
             </div>
 
-            <div className="rounded-[2rem] border border-slate-200/80 bg-white p-7 shadow-[0_24px_80px_-28px_rgba(15,45,90,0.22)] sm:p-10 dark:border-white/10 dark:bg-slate-900/90 dark:shadow-black/30">
+            <div className="rounded-[2rem] border border-white/10 bg-[#0c1d34]/95 p-7 shadow-[0_30px_100px_-35px_rgba(0,0,0,.8)] backdrop-blur-2xl sm:p-10">
               <div className="mb-8 text-center">
                 <div className="mx-auto mb-5 grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-3xl font-black text-white shadow-lg shadow-blue-600/20">D</div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                <h1 className="text-2xl font-bold tracking-tight text-white">
                   {recoveryMode ? "Criar nova senha" : resetMode ? "Redefinir senha" : "Acesse sua conta"}
                 </h1>
-                <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                <p className="mt-2 text-sm text-slate-400">
                   {recoveryMode ? "Escolha uma nova senha para sua conta" : resetMode ? "Informe seu e-mail para receber o link" : "Entre com seu e-mail e senha para continuar"}
                 </p>
               </div>
@@ -190,12 +190,12 @@ function Login() {
                 </button>
               )}
 
-              <div className="mt-7 flex items-center gap-3 rounded-2xl bg-blue-50 px-4 py-4 dark:bg-blue-950/50">
+              <div className="mt-7 flex items-center gap-3 rounded-2xl border border-cyan-300/10 bg-blue-500/10 px-4 py-4">
                 <ShieldCheck className="shrink-0 text-blue-600 dark:text-cyan-300" size={27} />
-                <div><p className="text-sm font-semibold text-slate-800 dark:text-white">Sua conta está protegida</p><p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Conexão segura e acesso controlado</p></div>
+                <div><p className="text-sm font-semibold text-white">Sua conta está protegida</p><p className="mt-0.5 text-xs text-slate-400">Conexão segura e acesso controlado</p></div>
               </div>
             </div>
-            <p className="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">Deskinnova · Tecnologia a serviço da sua empresa</p>
+            <p className="mt-6 text-center text-xs text-slate-500">Deskinnova · Tecnologia a serviço da sua empresa</p>
           </div>
         </section>
       </div>
