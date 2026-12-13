@@ -10,7 +10,7 @@ import { useStore } from "@/lib/store";
 import { getSession, getTechnicianAccess, isMaster, signIn, signOut, sendPasswordReset, restoreRecoverySessionFromUrl, updatePassword } from "@/lib/supabase";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({ meta: [{ title: "Entrar — Deskinnova" }, { name: "description", content: "Acesse sua conta Deskinnova." }] }),
+  head: () => ({ meta: [{ title: "Entrar — Link Innova" }, { name: "description", content: "Acesse sua conta Link Innova." }] }),
   component: Login,
 });
 
@@ -121,7 +121,7 @@ function Login() {
               ))}
             </div>
           </div>
-          <p className="relative z-10 text-sm text-blue-100/65">Deskinnova · Tecnologia a favor do seu negócio</p>
+          <p className="relative z-10 text-sm text-blue-100/65">Link Innova · Tecnologia a favor do seu negócio</p>
         </section>
 
         <section className="relative flex min-h-screen items-center justify-center px-5 py-24 sm:px-10 lg:px-12">
@@ -131,7 +131,7 @@ function Login() {
                 <span className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-2xl text-white">D</span>
                 <span>Desk<span className="text-blue-600 dark:text-cyan-300">innova</span></span>
               </a>
-              <p className="hidden text-xs font-bold uppercase tracking-[0.24em] text-blue-600 dark:text-cyan-300 lg:block">Bem-vindo ao Deskinnova</p>
+              <p className="hidden text-xs font-bold uppercase tracking-[0.24em] text-blue-600 dark:text-cyan-300 lg:block">Bem-vindo ao Link Innova</p>
             </div>
 
             <div className="rounded-[2rem] border border-white/10 bg-[#0c1d34]/95 p-7 shadow-[0_30px_100px_-35px_rgba(0,0,0,.8)] backdrop-blur-2xl sm:p-10">
@@ -195,7 +195,7 @@ function Login() {
                 <div><p className="text-sm font-semibold text-white">Sua conta está protegida</p><p className="mt-0.5 text-xs text-slate-400">Conexão segura e acesso controlado</p></div>
               </div>
             </div>
-            <p className="mt-6 text-center text-xs text-slate-500">Deskinnova · Tecnologia a serviço da sua empresa</p>
+            <p className="mt-6 text-center text-xs text-slate-500">Link Innova · Tecnologia a serviço da sua empresa</p>
           </div>
         </section>
       </div>
