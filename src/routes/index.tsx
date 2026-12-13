@@ -4,9 +4,9 @@ import { ArrowRight, CalendarDays, ChartNoAxesCombined, CheckCircle2, ClipboardL
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Deskinnova — Gestão inteligente de chamados e serviços" },
+      { title: "Link Innova — Gestão inteligente de chamados e serviços" },
       { name: "description", content: "Organize chamados, equipes técnicas, agendas, prazos e indicadores em uma única plataforma." },
-      { property: "og:title", content: "Deskinnova — Gestão inteligente de serviços" },
+      { property: "og:title", content: "Link Innova — Gestão inteligente de serviços" },
       { property: "og:description", content: "Mais controle para sua operação. Mais agilidade para sua equipe." },
     ],
   }),
@@ -28,7 +28,7 @@ function LandingPage() {
       <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
         <a href="/" className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl border border-cyan-200 bg-cyan-50 text-blue-700"><Headset size={22} /></span>
-          <span className="text-xl font-bold tracking-tight">Deskinnova<span className="text-blue-600">.</span></span>
+          <span className="text-xl font-bold tracking-tight">Link Innova<span className="text-blue-600">.</span></span>
         </a>
         <nav className="hidden items-center gap-8 text-sm text-slate-600 md:flex">
           <a href="#recursos" className="transition hover:text-blue-600">Recursos</a>
@@ -73,8 +73,8 @@ function LandingPage() {
             <div className="relative overflow-hidden rounded-[1.7rem] border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-900/15">
               <div className="relative overflow-hidden rounded-[1.25rem]">
                 <img
-                  src="/deskinnova-dashboard.svg"
-                  alt="Prévia ilustrada do painel Deskinnova com chamados, indicadores e desempenho da equipe"
+                  src="/linkinnova-dashboard.svg"
+                  alt="Prévia ilustrada do painel Link Innova com chamados, indicadores e desempenho da equipe"
                   className="h-[440px] w-full object-cover object-center sm:h-[520px]"
                   loading="eager"
                   fetchPriority="high"
@@ -138,7 +138,7 @@ function LandingPage() {
           </div>
           <div className="order-1 lg:order-2">
             <div className="rounded-[1.75rem] border border-slate-200 bg-slate-50 p-2 shadow-2xl shadow-slate-900/10">
-              <img src="/deskinnova-painel-tecnico.svg" alt="Prévia ilustrada do Painel do Técnico Deskinnova em computador e celular, com fila de chamados e status dos atendimentos" className="h-auto w-full rounded-[1.25rem]" loading="lazy" />
+              <img src="/linkinnova-painel-tecnico.svg" alt="Prévia ilustrada do Painel do Técnico Link Innova em computador e celular, com fila de chamados e status dos atendimentos" className="h-auto w-full rounded-[1.25rem]" loading="lazy" />
             </div>
             <p className="mt-3 text-center text-xs text-slate-400">Prévia ilustrativa do painel do técnico.</p>
           </div>
@@ -151,9 +151,9 @@ function LandingPage() {
           <Link to="/login" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-3 rounded-xl bg-blue-600 px-7 py-4 font-bold text-white transition hover:bg-blue-700">Entrar no sistema <ArrowRight size={18}/></Link>
         </div>
       </section>
-      <footer className="border-t border-slate-200 px-6 py-8 text-center text-xs text-slate-500">© {new Date().getFullYear()} Deskinnova. Todos os direitos reservados.</footer>
+      <footer className="border-t border-slate-200 px-6 py-8 text-center text-xs text-slate-500">© {new Date().getFullYear()} Link Innova. Todos os direitos reservados.</footer>
       <a
-        href="https://wa.me/5511948398466?text=Olá%21%20Gostaria%20de%20conhecer%20o%20sistema%20Deskinnova."
+        href="https://wa.me/5511948398466?text=Olá%21%20Gostaria%20de%20conhecer%20o%20sistema%20Link Innova."
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Fale com um especialista pelo WhatsApp"
