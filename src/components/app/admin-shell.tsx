@@ -66,13 +66,13 @@ function Nav() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="px-3 py-4"><Logo compact={collapsed} /></SidebarHeader>
+      <SidebarHeader className="border-b border-sidebar-border/70 px-4 py-5"><div className="mb-2 flex items-center gap-2 px-1 text-[10px] font-bold uppercase tracking-[0.2em] text-sidebar-foreground/45"><span className="size-1.5 rounded-full bg-sky-400" /> Gestão operacional</div><Logo compact={collapsed} /></SidebarHeader>
       <SidebarContent className="gap-1">
         {groups.map((group) => {
           const expanded = openGroups.includes(group.title);
           const containsActive = group.items.some(isItemActive);
           return (
-            <SidebarGroup key={group.title} className="py-1">
+            <SidebarGroup key={group.title} className="px-3 py-2">
               <SidebarGroupLabel asChild>
                 <button
                   type="button"
@@ -109,7 +109,7 @@ function Nav() {
           );
         })}
       </SidebarContent>
-      <SidebarFooter><SidebarMenu><SidebarMenuItem><SidebarMenuButton tooltip="Sair" onClick={() => { login(null); void signOut().finally(() => navigate({ to: "/" })); }}><LogOut className="size-4" /><span>Sair</span></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border/70 p-3"><SidebarMenu><SidebarMenuItem><SidebarMenuButton tooltip="Sair" onClick={() => { login(null); void signOut().finally(() => navigate({ to: "/" })); }}><LogOut className="size-4" /><span>Sair</span></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarFooter>
     </Sidebar>
   );
 }
@@ -167,13 +167,13 @@ export function AdminShell({ title, actions, children }: { title: string; action
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-background">
+      <div className="flex min-h-screen w-full bg-background text-foreground">
         <div className="no-print"><Nav /></div>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/95 px-3 backdrop-blur sm:px-6">
+          <header className="no-print sticky top-0 z-20 flex h-[4.25rem] items-center gap-3 border-b border-border/80 bg-background/90 px-3 shadow-sm shadow-black/5 backdrop-blur-xl sm:px-6">
             <SidebarTrigger />
             <Logo compact />
-            <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight sm:text-lg">{title}</h1>
+            <div className="min-w-0 flex-1"><p className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:block">Tela dos Sonhos · Gestão</p><h1 className="truncate text-base font-bold tracking-tight sm:text-lg">{title}</h1></div>
             {actions}
             <Button size="sm" variant="outline" onClick={() => { login(null); void navigate({ to: "/" }); }}>
               <LogOut className="mr-2 size-4" />
@@ -182,7 +182,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
             <ThemeToggle />
             {profile?.userId ? <ProfilePhoto userId={profile.userId} name={profile.name} /> : <div className="grid size-10 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold text-foreground shadow-sm" title={profile?.name || "Usuário conectado"}>{initials}</div>}
           </header>
-          <main className="flex-1 p-4 sm:p-6 lg:p-7">{children}</main>
+          <main className="flex-1 p-3 sm:p-5 lg:p-7"><div className="mx-auto w-full max-w-[1600px]">{children}</div></main>
         </div>
       </div>
     </SidebarProvider>
