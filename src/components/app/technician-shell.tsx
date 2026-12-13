@@ -22,9 +22,9 @@ function TechnicianNavigation() {
   const login = useStore((state) => state.login);
   const navigate = useNavigate();
   return <Sidebar collapsible="icon">
-    <SidebarHeader className="px-3 py-4"><Logo /></SidebarHeader>
+    <SidebarHeader className="border-b border-sidebar-border/70 px-4 py-5"><div className="mb-2 flex items-center gap-2 px-1 text-[10px] font-bold uppercase tracking-[0.2em] text-sidebar-foreground/45"><span className="size-1.5 rounded-full bg-sky-400" /> Área de trabalho</div><Logo /></SidebarHeader>
     <SidebarContent>
-      <SidebarGroup>
+      <SidebarGroup className="px-3 py-3">
         <SidebarGroupLabel>Área do técnico</SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>{links.map((item) => <SidebarMenuItem key={item.url}>
@@ -35,7 +35,7 @@ function TechnicianNavigation() {
         </SidebarGroupContent>
       </SidebarGroup>
     </SidebarContent>
-    <SidebarFooter><SidebarMenu><SidebarMenuItem><SidebarMenuButton tooltip="Sair" onClick={() => { login(null); void signOut().finally(() => navigate({ to: "/" })); }}><LogOut className="size-4"/><span>Sair</span></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarFooter>
+    <SidebarFooter className="border-t border-sidebar-border/70 p-3"><SidebarMenu><SidebarMenuItem><SidebarMenuButton tooltip="Sair" onClick={() => { login(null); void signOut().finally(() => navigate({ to: "/" })); }}><LogOut className="size-4"/><span>Sair</span></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarFooter>
   </Sidebar>;
 }
 
@@ -49,14 +49,14 @@ export function TechnicianShell({ title, children }: { title: string; children: 
     <div className="flex min-h-screen w-full bg-background">
       <TechnicianNavigation/>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/95 px-3 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex h-[4.25rem] items-center gap-3 border-b border-border/80 bg-background/90 px-3 shadow-sm shadow-black/5 backdrop-blur-xl sm:px-6">
           <SidebarTrigger/>
           <Logo compact/>
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold sm:text-lg">{title}</h1>
+          <div className="min-w-0 flex-1"><p className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:block">Tela dos Sonhos · Técnico</p><h1 className="truncate text-base font-bold sm:text-lg">{title}</h1></div>
           <ThemeToggle/>
           {authUserId ? <ProfilePhoto userId={authUserId} name={name} /> : <div title={name} className="grid size-9 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold">{initials}</div>}
         </header>
-        <main className="min-w-0 flex-1 p-3 sm:p-5 lg:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-3 sm:p-5 lg:p-7"><div className="mx-auto w-full max-w-[1500px]">{children}</div></main>
       </div>
     </div>
   </SidebarProvider>;
