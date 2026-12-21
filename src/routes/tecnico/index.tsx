@@ -180,23 +180,26 @@ function TechnicianHome() {
         })}</div>}
       </section>
       <TicketPreviewDialog ticket={previewTicket} onClose={() => setPreviewTicket(null)} />
-      <TicketCloseDialog ticket={closingTicket} technicianName={technician.name} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data) => {
-        const completedTicket: Ticket = { ...ticket, ...data, status: "fechado", finishedAt: new Date().toISOString(), hoursAuto: true };
+      <TicketCloseDialog ticket={closingTicket} technicianName={technician.name} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data, status) => {
+        const isResolved = status === "resolvido";
+        const completedTicket: Ticket = { ...ticket, ...data, status, ...(isResolved ? { finishedAt: new Date().toISOString(), hoursAuto: true } : { finishedAt: undefined }) };
         // Só fecha o formulário e troca a fila depois que o Supabase confirmar
         // a gravação. Assim, uma falha de rede não deixa a tela aparentando sucesso.
         void (async () => {
           try {
             const savedTicket = await saveLinkTicket(completedTicket);
             updateTicket(ticket.id, { ...completedTicket, ...savedTicket, status: "fechado" });
-            try {
-              await deleteAgendaItems([completedTicket.id]);
-            } catch (error) {
-              toast.error("Chamado concluído, mas não foi possível limpar o agendamento: " + (error instanceof Error ? error.message : "verifique a conexão."));
+            if (isResolved) {
+              try {
+                await deleteAgendaItems([completedTicket.id]);
+              } catch (error) {
+                toast.error("Chamado resolvido, mas não foi possível limpar o agendamento: " + (error instanceof Error ? error.message : "verifique a conexão."));
+              }
+              setFilter("concluidos");
             }
             setClosingTicket(null);
             setPreviewTicket(null);
-            setFilter("concluidos");
-            toast.success("Chamado fechado com assinaturas e relatório salvos.");
+            toast.success(isResolved ? "Chamado marcado como resolvido." : "Status do chamado atualizado.");
           } catch (error) {
             toast.error("Não foi possível finalizar/sincronizar o chamado: " + (error instanceof Error ? error.message : "verifique a conexão."));
           }
@@ -214,13 +217,14 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
     signedBy: string; closureNotes: string; signatureDataUrl: string;
     technicianSignedBy: string; technicianSignatureDataUrl: string; arrivedAt?: string;
     tolls: Ticket["tolls"]; parkings: Ticket["parkings"];
-  }) => void;
+  }, status: "resolvido" | "aguardando_cliente" | "ausente" | "aguardando_peca") => void;
 }) {
   const clientCanvasRef = useRef<HTMLCanvasElement>(null);
   const technicianCanvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef<"client" | "technician" | null>(null);
   const [signedBy, setSignedBy] = useState("");
   const [notes, setNotes] = useState("");
+  const [resolutionStatus, setResolutionStatus] = useState<"resolvido" | "aguardando_cliente" | "ausente" | "aguardando_peca">("resolvido");
   const [arrivedAt, setArrivedAt] = useState("");
   const [technicianSignedBy, setTechnicianSignedBy] = useState(technicianName);
   const [hasClientSignature, setHasClientSignature] = useState(false);
@@ -236,6 +240,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
     if (!ticket) return;
     setSignedBy(ticket.signedBy ?? ticket.contact ?? "");
     setNotes(ticket.closureNotes ?? "");
+    setResolutionStatus("resolvido");
     setArrivedAt(toLocalDateTime(ticket.arrivedAt));
     setTechnicianSignedBy(ticket.technicianSignedBy ?? technicianName);
     setTolls(ticket.tolls ?? []);
@@ -297,25 +302,27 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
   };
   const submit = () => {
     if (!ticket) return;
-    if (!technicianSignedBy.trim()) { toast.error("Informe o nome do técnico."); return; }
-    if (!signedBy.trim()) { toast.error("Informe o nome do cliente ou responsável."); return; }
-    if (!notes.trim()) { toast.error("Descreva a solução aplicada antes de marcar o chamado como Resolvido."); return; }
-    if (!hasTechnicianSignature) { toast.error("A assinatura do técnico é obrigatória."); return; }
-    if (!hasClientSignature) { toast.error("A assinatura do cliente é obrigatória."); return; }
+    if (resolutionStatus === "resolvido") {
+      if (!technicianSignedBy.trim()) { toast.error("Informe o nome do técnico."); return; }
+      if (!signedBy.trim()) { toast.error("Informe o nome do cliente ou responsável."); return; }
+      if (!notes.trim()) { toast.error("Descreva a solução aplicada antes de marcar o chamado como Resolvido."); return; }
+      if (!hasTechnicianSignature) { toast.error("A assinatura do técnico é obrigatória."); return; }
+      if (!hasClientSignature) { toast.error("A assinatura do cliente é obrigatória."); return; }
+    }
     const clientCanvas = clientCanvasRef.current;
     const technicianCanvas = technicianCanvasRef.current;
     if (!clientCanvas || !technicianCanvas) return;
     const closure = {
       signedBy: signedBy.trim(),
       closureNotes: notes.trim(),
-      signatureDataUrl: clientCanvas.toDataURL("image/png"),
+      signatureDataUrl: hasClientSignature ? clientCanvas.toDataURL("image/png") : "",
       technicianSignedBy: technicianSignedBy.trim(),
-      technicianSignatureDataUrl: technicianCanvas.toDataURL("image/png"),
+      technicianSignatureDataUrl: hasTechnicianSignature ? technicianCanvas.toDataURL("image/png") : "",
       tolls,
       parkings,
       ...(arrivedAt ? { arrivedAt: new Date(arrivedAt).toISOString() } : {}),
     };
-    onConfirm(ticket, closure);
+    onConfirm(ticket, closure, resolutionStatus);
   };
 
   return <Dialog open={!!ticket} onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -362,7 +369,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
           </div>
         </section>
       </div>
-      <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit}><CheckCircle2 className="mr-2 size-4" /> Salvar solução e marcar como Resolvido</Button></DialogFooter>
+      <DialogFooter className="flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="w-full space-y-1.5 sm:max-w-xs"><Label htmlFor="closure-status">Status após salvar</Label><select id="closure-status" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={resolutionStatus} onChange={(event) => setResolutionStatus(event.target.value as typeof resolutionStatus)}><option value="resolvido">Resolvido</option><option value="aguardando_cliente">Pendente cliente</option><option value="ausente">Ausente</option><option value="aguardando_peca">Pendente peças</option></select></div><div className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit}><CheckCircle2 className="mr-2 size-4" /> Salvar e atualizar status</Button></div></DialogFooter>
     </DialogContent>
   </Dialog>;
 }
