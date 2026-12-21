@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { mapsUrl } from "@/lib/billing";
 import { deleteAgendaItems, fetchAssignedTechnicianTickets, saveLinkTicket } from "@/lib/supabase";
-import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
+import { PRIORITY_LABEL, type Ticket } from "@/lib/types";
 import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
 import { StatusBadge } from "@/components/app/badges";
 
@@ -84,7 +84,7 @@ function TechnicianHome() {
   const assigned = useMemo(() => (loadingTickets ? [] : tickets)
     .filter((ticket) => ticket.technicianId === technicianId)
     .filter((ticket) => filter === "todos"
-      ? (ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "resolvido")
+      ? (ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "resolvido" || ticket.status === "ausente")
       : (filter === "agendamentos" && ticket.status === "agendamento")
       || (filter === "pendentes" && ticket.status === "aberto")
       || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca"))
