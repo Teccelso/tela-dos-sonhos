@@ -14,6 +14,7 @@ import { mapsUrl } from "@/lib/billing";
 import { deleteAgendaItems, fetchAssignedTechnicianTickets, saveLinkTicket } from "@/lib/supabase";
 import { PRIORITY_LABEL, STATUS_LABEL, type Ticket } from "@/lib/types";
 import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
+import { StatusBadge } from "@/components/app/badges";
 
 export const Route = createFileRoute("/tecnico/")({ component: TechnicianHome });
 type Filter = "todos" | "agendamentos" | "pendentes" | "andamento" | "concluidos";
@@ -87,13 +88,13 @@ function TechnicianHome() {
       : (filter === "agendamentos" && ticket.status === "agendamento")
       || (filter === "pendentes" && ticket.status === "aberto")
       || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca"))
-      || (filter === "concluidos" && (ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao")))
+      || (filter === "concluidos" && (ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao" || ticket.status === "fechado")))
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, technicianId, filter, loadingTickets]);
 
   const mine = loadingTickets ? [] : tickets.filter((ticket) => ticket.technicianId === technicianId);
   const pending = mine.filter((ticket) => ticket.status === "aberto" || ticket.status === "agendamento").length;
   const active = mine.filter((ticket) => ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca").length;
-  const done = mine.filter((ticket) => ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao").length;
+  const done = mine.filter((ticket) => ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao" || ticket.status === "fechado").length;
 
   const advance = (ticket: Ticket) => {
     const now = new Date().toISOString();
@@ -126,11 +127,11 @@ function TechnicianHome() {
     }
   };
 
-  const setWaitingStatus = (ticket: Ticket, status: "aguardando_cliente" | "aguardando_peca") => {
+  const setQuickStatus = (ticket: Ticket, status: "ausente" | "aguardando_cliente" | "aguardando_peca") => {
     const updated = { ...ticket, status };
     void saveLinkTicket(updated).then((saved) => {
       updateTicket(ticket.id, { ...updated, ...saved });
-      toast.success(status === "aguardando_cliente" ? "Chamado aguardando retorno do cliente." : "Chamado aguardando peça ou material.");
+      toast.success(status === "ausente" ? "Chamado marcado como Ausente." : status === "aguardando_cliente" ? "Chamado aguardando retorno do cliente." : "Chamado aguardando peça ou material.");
     }).catch((error) => toast.error("Não foi possível atualizar o status: " + (error instanceof Error ? error.message : "verifique a conexão.")));
   };
 
@@ -165,7 +166,7 @@ function TechnicianHome() {
           const canAdvance = ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "resolvido";
           return <Card key={ticket.id} className="overflow-hidden">
             <CardHeader className="space-y-3 pb-3">
-              <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold text-primary">{ticket.id}</span><div className="flex flex-wrap gap-2"><Badge variant={ticket.priority === "critica" || ticket.priority === "alta" ? "destructive" : "secondary"}>{PRIORITY_LABEL[ticket.priority]}</Badge><Badge variant="outline">{STATUS_LABEL[ticket.status]}</Badge></div></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold text-primary">{ticket.id}</span><div className="flex flex-wrap gap-2"><Badge variant={ticket.priority === "critica" || ticket.priority === "alta" ? "destructive" : "secondary"}>{PRIORITY_LABEL[ticket.priority]}</Badge><StatusBadge s={ticket.status} /></div></div>
               <CardTitle className="text-lg">{ticket.client}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -178,8 +179,12 @@ function TechnicianHome() {
               {ticket.status === "finalizado" && ticket.signedBy && <div className="rounded-lg border bg-emerald-500/5 p-3 text-sm"><p className="font-medium text-emerald-700 dark:text-emerald-400">Assinado por {ticket.signedBy}</p><p className="text-xs text-muted-foreground">{ticket.finishedAt ? new Date(ticket.finishedAt).toLocaleString("pt-BR") : ""}</p></div>}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button className="flex-1" disabled={!canAdvance} onClick={() => advance(ticket)}>{canAdvance && <ActionIcon className="mr-2 size-4" />}{canAdvance ? actionLabel(ticket.status) : "Etapa concluída"}</Button>
-                {ticket.status === "atendimento" && <Button type="button" size="sm" variant="outline" onClick={() => setWaitingStatus(ticket, "aguardando_cliente")}>Aguardar cliente</Button>}
-                {ticket.status === "atendimento" && <Button type="button" size="sm" variant="outline" onClick={() => setWaitingStatus(ticket, "aguardando_peca")}>Aguardar peça</Button>}
+                {!["fechado", "finalizado", "resolvido", "aprovacao"].includes(ticket.status) && <>
+                  <Button type="button" size="sm" variant="outline" className="border-slate-500 bg-slate-700 text-white hover:bg-slate-800 hover:text-white" onClick={() => setClosingTicket(ticket)}>Fechar</Button>
+                  <Button type="button" size="sm" variant="outline" className="border-rose-500 bg-rose-500/10 text-rose-700 hover:bg-rose-500 hover:text-white dark:text-rose-300" onClick={() => setQuickStatus(ticket, "ausente")}>Ausente</Button>
+                  <Button type="button" size="sm" variant="outline" className="border-orange-500 bg-orange-500/10 text-orange-700 hover:bg-orange-500 hover:text-white dark:text-orange-300" onClick={() => setQuickStatus(ticket, "aguardando_cliente")}>Pendente cliente</Button>
+                  <Button type="button" size="sm" variant="outline" className="border-fuchsia-500 bg-fuchsia-500/10 text-fuchsia-700 hover:bg-fuchsia-500 hover:text-white dark:text-fuchsia-300" onClick={() => setQuickStatus(ticket, "aguardando_peca")}>Aguardando peças</Button>
+                </>}
                 <Button variant="outline" onClick={() => setPreviewTicket(ticket)}><Eye className="mr-2 size-4" /> Prévia</Button>
                 <Button variant="outline" asChild><a href={mapsUrl(ticket)} target="_blank" rel="noreferrer"><MapPin className="mr-2 size-4" /> Abrir rota</a></Button>
               </div>
@@ -189,13 +194,13 @@ function TechnicianHome() {
       </section>
       <TicketPreviewDialog ticket={previewTicket} onClose={() => setPreviewTicket(null)} />
       <TicketCloseDialog ticket={closingTicket} technicianName={technician.name} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data) => {
-        const completedTicket: Ticket = { ...ticket, ...data, status: "resolvido", finishedAt: new Date().toISOString(), hoursAuto: true };
+        const completedTicket: Ticket = { ...ticket, ...data, status: "fechado", finishedAt: new Date().toISOString(), hoursAuto: true };
         // Só fecha o formulário e troca a fila depois que o Supabase confirmar
         // a gravação. Assim, uma falha de rede não deixa a tela aparentando sucesso.
         void (async () => {
           try {
             const savedTicket = await saveLinkTicket(completedTicket);
-            updateTicket(ticket.id, { ...completedTicket, ...savedTicket, status: "resolvido" });
+            updateTicket(ticket.id, { ...completedTicket, ...savedTicket, status: "fechado" });
             try {
               await deleteAgendaItems([completedTicket.id]);
             } catch (error) {
@@ -204,7 +209,7 @@ function TechnicianHome() {
             setClosingTicket(null);
             setPreviewTicket(null);
             setFilter("concluidos");
-            toast.success("Atendimento marcado como Resolvido. Confirme o encerramento na fila de concluídos para fechar a OS.");
+            toast.success("Chamado fechado com assinaturas e relatório salvos.");
           } catch (error) {
             toast.error("Não foi possível finalizar/sincronizar o chamado: " + (error instanceof Error ? error.message : "verifique a conexão."));
           }
