@@ -4,9 +4,8 @@ Instalador inicial para Windows 10/11 x64.
 
 ## Instalação
 
-1. Baixe o arquivo `Install-Deskinnova-Agent.ps1` na pasta `agent/windows` deste repositório.
-2. Abra o PowerShell como administrador.
-3. Execute o script. Se necessário, libere a execução apenas para esse processo:
+1. Baixe e execute `Instalar-Agente-TecOS.bat` (ele baixa o instalador oficial e solicita a permissão de administrador).
+2. Se preferir, baixe `Install-Deskinnova-Agent.ps1`, abra o PowerShell como administrador e execute o script. Se necessário, libere a execução apenas para esse processo:
    ```powershell
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install-Deskinnova-Agent.ps1
    ```
