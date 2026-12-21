@@ -83,17 +83,17 @@ function TechnicianHome() {
   const assigned = useMemo(() => (loadingTickets ? [] : tickets)
     .filter((ticket) => ticket.technicianId === technicianId)
     .filter((ticket) => filter === "todos"
-      ? (ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento")
+      ? (ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "resolvido")
       : (filter === "agendamentos" && ticket.status === "agendamento")
       || (filter === "pendentes" && ticket.status === "aberto")
-      || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento"))
-      || (filter === "concluidos" && (ticket.status === "finalizado" || ticket.status === "aprovacao")))
+      || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca"))
+      || (filter === "concluidos" && (ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao")))
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, technicianId, filter, loadingTickets]);
 
   const mine = loadingTickets ? [] : tickets.filter((ticket) => ticket.technicianId === technicianId);
   const pending = mine.filter((ticket) => ticket.status === "aberto" || ticket.status === "agendamento").length;
-  const active = mine.filter((ticket) => ticket.status === "deslocamento" || ticket.status === "atendimento").length;
-  const done = mine.filter((ticket) => ticket.status === "finalizado" || ticket.status === "aprovacao").length;
+  const active = mine.filter((ticket) => ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca").length;
+  const done = mine.filter((ticket) => ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao").length;
 
   const advance = (ticket: Ticket) => {
     const now = new Date().toISOString();
@@ -107,13 +107,42 @@ function TechnicianHome() {
       updateTicket(ticket.id, updated);
       void saveLinkTicket(updated).catch((error) => toast.error("Status atualizado neste aparelho, mas não sincronizou: " + (error instanceof Error ? error.message : "verifique a conexão.")));
       toast.success("Atendimento iniciado.");
+    } else if (ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca") {
+      const updated = { ...ticket, status: "atendimento" as const };
+      void saveLinkTicket(updated).then((saved) => {
+        updateTicket(ticket.id, { ...updated, ...saved });
+        toast.success("Atendimento retomado.");
+      }).catch((error) => toast.error("Não foi possível retomar o atendimento: " + (error instanceof Error ? error.message : "verifique a conexão.")));
     } else if (ticket.status === "atendimento") {
       setClosingTicket(ticket);
+    } else if (ticket.status === "resolvido") {
+      const updated = { ...ticket, status: "finalizado" as const };
+      void saveLinkTicket(updated).then((saved) => {
+        updateTicket(ticket.id, { ...updated, ...saved });
+        void deleteAgendaItems([ticket.id]);
+        setFilter("concluidos");
+        toast.success("Chamado encerrado definitivamente.");
+      }).catch((error) => toast.error("Não foi possível encerrar o chamado: " + (error instanceof Error ? error.message : "verifique a conexão.")));
     }
   };
 
-  const actionLabel = (status: Ticket["status"]) => status === "aberto" || status === "agendamento" ? "Iniciar deslocamento" : status === "deslocamento" ? "Cheguei ao local" : status === "atendimento" ? "Finalizar chamado" : "";
-  const actionIcon = (status: Ticket["status"]) => status === "aberto" || status === "agendamento" ? Navigation : status === "deslocamento" ? Play : CheckCircle2;
+  const setWaitingStatus = (ticket: Ticket, status: "aguardando_cliente" | "aguardando_peca") => {
+    const updated = { ...ticket, status };
+    void saveLinkTicket(updated).then((saved) => {
+      updateTicket(ticket.id, { ...updated, ...saved });
+      toast.success(status === "aguardando_cliente" ? "Chamado aguardando retorno do cliente." : "Chamado aguardando peça ou material.");
+    }).catch((error) => toast.error("Não foi possível atualizar o status: " + (error instanceof Error ? error.message : "verifique a conexão.")));
+  };
+
+  const actionLabel = (status: Ticket["status"]) =>
+    status === "aberto" || status === "agendamento" ? "Iniciar deslocamento"
+    : status === "deslocamento" ? "Cheguei ao local"
+    : status === "atendimento" ? "Registrar solução"
+    : status === "aguardando_cliente" || status === "aguardando_peca" ? "Retomar atendimento"
+    : status === "resolvido" ? "Confirmar encerramento" : "";
+  const actionIcon = (status: Ticket["status"]) =>
+    status === "aberto" || status === "agendamento" ? Navigation
+    : status === "deslocamento" ? Play : CheckCircle2;
 
   if (!technician) return <div className="mx-auto max-w-xl rounded-2xl border bg-card p-8 text-center"><h1 className="text-xl font-semibold">Técnico não encontrado</h1><p className="mt-2 text-sm text-muted-foreground">Peça ao administrador para verificar seu cadastro.</p><Button className="mt-5" variant="outline" onClick={() => { login(null); window.location.href = "/"; }}>Voltar ao login</Button></div>;
 
@@ -133,7 +162,7 @@ function TechnicianHome() {
         </div>
         {loadingTickets ? <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Carregando seus chamados...</CardContent></Card> : assigned.length === 0 ? <Card><CardContent className="grid place-items-center py-12 text-center"><CheckCircle2 className="size-10 text-muted-foreground" /><p className="mt-3 font-medium">Nenhum chamado nesta lista</p><p className="mt-1 text-sm text-muted-foreground">Quando um chamado for atribuído a você, ele aparecerá aqui.</p></CardContent></Card> : <div className="grid gap-4 xl:grid-cols-2">{assigned.map((ticket) => {
           const ActionIcon = actionIcon(ticket.status);
-          const canAdvance = ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento";
+          const canAdvance = ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "resolvido";
           return <Card key={ticket.id} className="overflow-hidden">
             <CardHeader className="space-y-3 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold text-primary">{ticket.id}</span><div className="flex flex-wrap gap-2"><Badge variant={ticket.priority === "critica" || ticket.priority === "alta" ? "destructive" : "secondary"}>{PRIORITY_LABEL[ticket.priority]}</Badge><Badge variant="outline">{STATUS_LABEL[ticket.status]}</Badge></div></div>
@@ -149,6 +178,8 @@ function TechnicianHome() {
               {ticket.status === "finalizado" && ticket.signedBy && <div className="rounded-lg border bg-emerald-500/5 p-3 text-sm"><p className="font-medium text-emerald-700 dark:text-emerald-400">Assinado por {ticket.signedBy}</p><p className="text-xs text-muted-foreground">{ticket.finishedAt ? new Date(ticket.finishedAt).toLocaleString("pt-BR") : ""}</p></div>}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button className="flex-1" disabled={!canAdvance} onClick={() => advance(ticket)}>{canAdvance && <ActionIcon className="mr-2 size-4" />}{canAdvance ? actionLabel(ticket.status) : "Etapa concluída"}</Button>
+                {ticket.status === "atendimento" && <Button type="button" size="sm" variant="outline" onClick={() => setWaitingStatus(ticket, "aguardando_cliente")}>Aguardar cliente</Button>}
+                {ticket.status === "atendimento" && <Button type="button" size="sm" variant="outline" onClick={() => setWaitingStatus(ticket, "aguardando_peca")}>Aguardar peça</Button>}
                 <Button variant="outline" onClick={() => setPreviewTicket(ticket)}><Eye className="mr-2 size-4" /> Prévia</Button>
                 <Button variant="outline" asChild><a href={mapsUrl(ticket)} target="_blank" rel="noreferrer"><MapPin className="mr-2 size-4" /> Abrir rota</a></Button>
               </div>
@@ -158,13 +189,13 @@ function TechnicianHome() {
       </section>
       <TicketPreviewDialog ticket={previewTicket} onClose={() => setPreviewTicket(null)} />
       <TicketCloseDialog ticket={closingTicket} technicianName={technician.name} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data) => {
-        const completedTicket: Ticket = { ...ticket, ...data, status: "finalizado", finishedAt: new Date().toISOString(), hoursAuto: true };
+        const completedTicket: Ticket = { ...ticket, ...data, status: "resolvido", finishedAt: new Date().toISOString(), hoursAuto: true };
         // Só fecha o formulário e troca a fila depois que o Supabase confirmar
         // a gravação. Assim, uma falha de rede não deixa a tela aparentando sucesso.
         void (async () => {
           try {
             const savedTicket = await saveLinkTicket(completedTicket);
-            updateTicket(ticket.id, { ...completedTicket, ...savedTicket, status: "finalizado" });
+            updateTicket(ticket.id, { ...completedTicket, ...savedTicket, status: "resolvido" });
             try {
               await deleteAgendaItems([completedTicket.id]);
             } catch (error) {
@@ -173,7 +204,7 @@ function TechnicianHome() {
             setClosingTicket(null);
             setPreviewTicket(null);
             setFilter("concluidos");
-            toast.success("Chamado finalizado e movido para a fila de concluídos.");
+            toast.success("Atendimento marcado como Resolvido. Confirme o encerramento na fila de concluídos para fechar a OS.");
           } catch (error) {
             toast.error("Não foi possível finalizar/sincronizar o chamado: " + (error instanceof Error ? error.message : "verifique a conexão."));
           }
