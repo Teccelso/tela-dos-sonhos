@@ -127,14 +127,6 @@ function TechnicianHome() {
     }
   };
 
-  const setQuickStatus = (ticket: Ticket, status: "ausente" | "aguardando_cliente" | "aguardando_peca") => {
-    const updated = { ...ticket, status };
-    void saveLinkTicket(updated).then((saved) => {
-      updateTicket(ticket.id, { ...updated, ...saved });
-      toast.success(status === "ausente" ? "Chamado marcado como Ausente." : status === "aguardando_cliente" ? "Chamado aguardando retorno do cliente." : "Chamado aguardando peça ou material.");
-    }).catch((error) => toast.error("Não foi possível atualizar o status: " + (error instanceof Error ? error.message : "verifique a conexão.")));
-  };
-
   const actionLabel = (status: Ticket["status"]) =>
     status === "aberto" || status === "agendamento" ? "Iniciar deslocamento"
     : status === "deslocamento" ? "Cheguei ao local"
@@ -166,7 +158,7 @@ function TechnicianHome() {
           const canAdvance = ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "resolvido";
           return <Card key={ticket.id} className="overflow-hidden">
             <CardHeader className="space-y-3 pb-3">
-              <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold text-primary">{ticket.id}</span><div className="flex flex-wrap gap-2"><Badge variant={ticket.priority === "critica" || ticket.priority === "alta" ? "destructive" : "secondary"}>{PRIORITY_LABEL[ticket.priority]}</Badge><StatusBadge s={ticket.status} /></div></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold text-primary">{ticket.id}</span><div className="flex flex-wrap items-center gap-2"><Badge variant={ticket.priority === "critica" || ticket.priority === "alta" ? "destructive" : "secondary"}>{PRIORITY_LABEL[ticket.priority]}</Badge><span className="text-xs font-medium text-muted-foreground">Status atribuído:</span><StatusBadge s={ticket.status} /></div></div>
               <CardTitle className="text-lg">{ticket.client}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -179,13 +171,7 @@ function TechnicianHome() {
               {ticket.status === "finalizado" && ticket.signedBy && <div className="rounded-lg border bg-emerald-500/5 p-3 text-sm"><p className="font-medium text-emerald-700 dark:text-emerald-400">Assinado por {ticket.signedBy}</p><p className="text-xs text-muted-foreground">{ticket.finishedAt ? new Date(ticket.finishedAt).toLocaleString("pt-BR") : ""}</p></div>}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button className="flex-1" disabled={!canAdvance} onClick={() => advance(ticket)}>{canAdvance && <ActionIcon className="mr-2 size-4" />}{canAdvance ? actionLabel(ticket.status) : "Etapa concluída"}</Button>
-                {!["fechado", "finalizado", "resolvido", "aprovacao"].includes(ticket.status) && <>
-                  <Button type="button" size="sm" variant="outline" className="border-slate-500 bg-slate-700 text-white hover:bg-slate-800 hover:text-white" onClick={() => setClosingTicket(ticket)}>Fechar</Button>
-                  <Button type="button" size="sm" variant="outline" className="border-rose-500 bg-rose-500/10 text-rose-700 hover:bg-rose-500 hover:text-white dark:text-rose-300" onClick={() => setQuickStatus(ticket, "ausente")}>Ausente</Button>
-                  <Button type="button" size="sm" variant="outline" className="border-orange-500 bg-orange-500/10 text-orange-700 hover:bg-orange-500 hover:text-white dark:text-orange-300" onClick={() => setQuickStatus(ticket, "aguardando_cliente")}>Pendente cliente</Button>
-                  <Button type="button" size="sm" variant="outline" className="border-fuchsia-500 bg-fuchsia-500/10 text-fuchsia-700 hover:bg-fuchsia-500 hover:text-white dark:text-fuchsia-300" onClick={() => setQuickStatus(ticket, "aguardando_peca")}>Aguardando peças</Button>
-                </>}
-                <Button variant="outline" onClick={() => setPreviewTicket(ticket)}><Eye className="mr-2 size-4" /> Prévia</Button>
+               <Button variant="outline" onClick={() => setPreviewTicket(ticket)}><Eye className="mr-2 size-4" /> Prévia</Button>
                 <Button variant="outline" asChild><a href={mapsUrl(ticket)} target="_blank" rel="noreferrer"><MapPin className="mr-2 size-4" /> Abrir rota</a></Button>
               </div>
             </CardContent>
