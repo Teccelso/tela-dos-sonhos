@@ -35,7 +35,9 @@ export function InventoryActions() {
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [devices, setDevices] = useState<ManagedDevice[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);\n  const [pairing, setPairing] = useState(false);\n  const [pairingCode, setPairingCode] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [pairing, setPairing] = useState(false);
+  const [pairingCode, setPairingCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     companyId: "",
@@ -178,7 +180,20 @@ export function InventoryActions() {
         </div>
       </div>
 
-      {pairingCode && (\n        <div className="mt-4 flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 sm:flex-row sm:items-center sm:justify-between">\n          <div className="min-w-0">\n            <p className="text-sm font-semibold">Código de pareamento (uso único)</p>\n            <p className="mt-1 break-all font-mono text-sm">{pairingCode.code}</p>\n            <p className="mt-1 text-xs text-muted-foreground">Expira em {new Date(pairingCode.expiresAt).toLocaleTimeString("pt-BR")}. Digite este código no instalador do Windows.</p>\n          </div>\n          <Button type="button" variant="outline" size="sm" onClick={() => { void navigator.clipboard.writeText(pairingCode.code).then(() => toast.success("Código copiado."), () => toast.error("Não foi possível copiar o código.")); }}>\n            <Copy className="mr-2 size-4" /> Copiar código\n          </Button>\n        </div>\n      )}\n\n      <div className="mt-4 flex items-start gap-2 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3 text-xs text-muted-foreground">
+      {pairingCode && (
+        <div className="mt-4 flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">Código de pareamento (uso único)</p>
+            <p className="mt-1 break-all font-mono text-sm">{pairingCode.code}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Expira em {new Date(pairingCode.expiresAt).toLocaleTimeString("pt-BR")}. Digite este código no instalador do Windows.</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={() => { void navigator.clipboard.writeText(pairingCode.code).then(() => toast.success("Código copiado."), () => toast.error("Não foi possível copiar o código.")); }}>
+            <Copy className="mr-2 size-4" /> Copiar código
+          </Button>
+        </div>
+      )}
+
+      <div className="mt-4 flex items-start gap-2 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sky-600" />
         <p>
           Gere um código de pareamento e informe-o durante a instalação do agente. O agente usa uma credencial individual protegida pelo Windows para enviar hardware e sistema via HTTPS. Nunca compartilhe a credencial do dispositivo.
@@ -204,7 +219,8 @@ export function InventoryActions() {
                   <th className="px-3 py-2.5 font-medium">Plataforma</th>
                   <th className="px-3 py-2.5 font-medium">Sistema</th>
                   <th className="px-3 py-2.5 font-medium">Cadastro</th>
-                  <th className="px-3 py-2.5 font-medium">Comunicação</th>\n                  <th className="px-3 py-2.5 font-medium">Acesso</th>
+                  <th className="px-3 py-2.5 font-medium">Comunicação</th>
+                  <th className="px-3 py-2.5 font-medium">Acesso</th>
                 </tr>
               </thead>
               <tbody>
