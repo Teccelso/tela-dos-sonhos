@@ -137,7 +137,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
         ${signature("Cliente / responsável", ticket.signedBy, ticket.signatureDataUrl, ticket.signerDocument)}
       </div></div>
 
-      <div class="footer"><span>Link Innova · Documento gerado pelo TecOS</span><span>OS ${escapeHtml(ticket.id)}${ticket.finishedAt ? " · Finalizado em " + escapeHtml(date(ticket.finishedAt)) : ""}</span></div>
+      <div class="footer"><span>Link Innova · Documento gerado pelo TecOS</span><span>OS ${escapeHtml(ticket.id)}${ticket.finishedAt ? " · " + (ticket.status === "resolvido" ? "Resolvido em " : "Finalizado em ") + escapeHtml(date(ticket.finishedAt)) : ""}</span></div>
       <script>window.addEventListener("load",function(){setTimeout(function(){window.print();},250);});</script></body></html>`;
     printWindow.document.open();
     printWindow.document.write(html);
