@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { db } from "@/lib/supabase";
-import type { Ticket } from "@/lib/types";
+import { STATUS_LABEL, type Ticket } from "@/lib/types";
 
 type TicketLog = {
   id: string;
@@ -108,7 +108,7 @@ export function TicketActivity({ ticket }: { ticket: Ticket }) {
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <Badge variant="outline">{log.event_type === "note" ? "Observação" : log.event_type === "created" ? "Abertura" : "Alteração de status"}</Badge>
-                    {log.old_status && log.new_status && <span className="text-xs text-muted-foreground">{log.old_status} → {log.new_status}</span>}
+                    {log.old_status && log.new_status && <span className="text-xs text-muted-foreground">{STATUS_LABEL[log.old_status as keyof typeof STATUS_LABEL] ?? log.old_status} → {STATUS_LABEL[log.new_status as keyof typeof STATUS_LABEL] ?? log.new_status}</span>}
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm">{log.message}</p>
                 </div>
