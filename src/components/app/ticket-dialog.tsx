@@ -288,12 +288,12 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
           </Field>
           <Field label="Vencimento do pagamento"><Input type="date" value={f.paymentDueDate} onChange={(e) => set("paymentDueDate", e.target.value)} /></Field>
           </>}
-          <Field label="Modalidade de cobrança">
+          {!f.noCharge && <Field label="Modalidade de cobrança">
             <Select value={f.billingMode} onValueChange={(v) => set("billingMode", v as Ticket["billingMode"])}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="hora">Por Hora</SelectItem><SelectItem value="diaria">Diária</SelectItem></SelectContent>
             </Select>
-          </Field>
+          </Field>}
           <div className="sm:col-span-2"><Field label="Descrição do problema"><Textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} /></Field></div>
           <section className="sm:col-span-2 space-y-3 rounded-xl border p-4">
             <div><h3 className="font-semibold">Tabela de preços</h3><p className="text-xs text-muted-foreground">Escolha uma das tabelas cadastradas e inclua os serviços e valores que serão cobrados neste chamado.</p></div>
