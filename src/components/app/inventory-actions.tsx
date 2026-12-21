@@ -21,6 +21,8 @@ type ManagedDevice = {
   last_seen_at: string | null;
   enrollment_method: "agent" | "manual";
   created_at: string;
+  manufacturer?: string | null;
+  model?: string | null;
 };
 
 const installerUrl = "https://raw.githubusercontent.com/Teccelso/tela-dos-sonhos/main/agent/windows/Instalar-Agente-TecOS.bat";
@@ -155,6 +157,13 @@ export function InventoryActions() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Select value={form.companyId} onValueChange={(value) => setForm((current) => ({ ...current, companyId: value }))}>
+            <SelectTrigger className="w-[190px]"><SelectValue placeholder="Empresa" /></SelectTrigger>
+            <SelectContent>{companies.map((company) => <SelectItem key={company.id} value={company.id}>{company.name}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button type="button" variant="secondary" onClick={() => void generatePairingCode()} disabled={pairing || !form.companyId}>
+            <KeyRound className="mr-2 size-4" /> {pairing ? "Gerando..." : "Gerar código"}
+          </Button>
           <Button asChild variant="outline">
             <a href={installerUrl} download="Instalar-Agente-TecOS.bat">
               <Download className="mr-2 size-4" /> Instalador Windows
@@ -213,6 +222,11 @@ export function InventoryActions() {
                       ) : (
                         <span className="inline-flex items-center gap-1.5 text-muted-foreground"><WifiOff className="size-3.5" /> Sem comunicação</span>
                       )}
+                    </td>
+                    <td className="px-3 py-3">
+                      {device.status === "active" ? (
+                        <Button type="button" size="sm" variant="outline" onClick={() => void revokeDevice(device.id)}><ShieldOff className="mr-1 size-3.5" /> Revogar</Button>
+                      ) : <Badge variant="destructive">Revogado</Badge>}
                     </td>
                   </tr>
                 ))}
