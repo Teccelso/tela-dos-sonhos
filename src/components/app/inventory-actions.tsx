@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Download, Laptop, Plus, RefreshCw, ShieldCheck, Wifi, WifiOff } from "lucide-react";
+import { Copy, Download, KeyRound, Laptop, Plus, RefreshCw, ShieldCheck, ShieldOff, Wifi, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { db } from "@/lib/supabase";
+import { db, invokeDeviceAgent } from "@/lib/supabase";
 
 type CompanyOption = { id: string; name: string };
 type ManagedDevice = {
@@ -21,6 +21,8 @@ type ManagedDevice = {
   last_seen_at: string | null;
   enrollment_method: "agent" | "manual";
   created_at: string;
+  manufacturer?: string | null;
+  model?: string | null;
 };
 
 const installerUrl = "https://raw.githubusercontent.com/Teccelso/tela-dos-sonhos/main/agent/windows/Instalar-Agente-TecOS.bat";
@@ -34,6 +36,8 @@ export function InventoryActions() {
   const [devices, setDevices] = useState<ManagedDevice[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [pairing, setPairing] = useState(false);
+  const [pairingCode, setPairingCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     companyId: "",
@@ -51,7 +55,7 @@ export function InventoryActions() {
         db<CompanyOption[]>("companies", "?select=id,name&active=eq.true&order=name"),
         db<ManagedDevice[]>(
           "managed_devices",
-          "?select=id,company_id,device_name,platform,os_version,agent_version,status,last_seen_at,enrollment_method,created_at&order=created_at.desc",
+          "?select=id,company_id,device_name,platform,os_version,agent_version,status,last_seen_at,enrollment_method,created_at,manufacturer,model&order=created_at.desc",
         ),
       ]);
       setCompanies(companyRows);
@@ -68,6 +72,37 @@ export function InventoryActions() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  async function generatePairingCode() {
+    if (!form.companyId) {
+      toast.error("Selecione a empresa para gerar o código.");
+      return;
+    }
+    setPairing(true);
+    try {
+      const result = await invokeDeviceAgent<{ code: string; expiresAt: string }>({
+        action: "create-code",
+        companyId: form.companyId,
+      });
+      setPairingCode(result);
+      toast.success("Código de pareamento gerado. Ele expira em 10 minutos.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível gerar o código.");
+    } finally {
+      setPairing(false);
+    }
+  }
+
+  async function revokeDevice(deviceId: string) {
+    if (!window.confirm("Revogar este equipamento? O agente deixará de enviar inventários.")) return;
+    try {
+      await invokeDeviceAgent({ action: "revoke", deviceId });
+      toast.success("Equipamento revogado. A credencial foi invalidada.");
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível revogar o equipamento.");
+    }
+  }
 
   async function saveManualDevice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,6 +159,13 @@ export function InventoryActions() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Select value={form.companyId} onValueChange={(value) => setForm((current) => ({ ...current, companyId: value }))}>
+            <SelectTrigger className="w-[190px]"><SelectValue placeholder="Empresa" /></SelectTrigger>
+            <SelectContent>{companies.map((company) => <SelectItem key={company.id} value={company.id}>{company.name}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button type="button" variant="secondary" onClick={() => void generatePairingCode()} disabled={pairing || !form.companyId}>
+            <KeyRound className="mr-2 size-4" /> {pairing ? "Gerando..." : "Gerar código"}
+          </Button>
           <Button asChild variant="outline">
             <a href={installerUrl} download="Instalar-Agente-TecOS.bat">
               <Download className="mr-2 size-4" /> Instalador Windows
@@ -138,10 +180,23 @@ export function InventoryActions() {
         </div>
       </div>
 
+      {pairingCode && (
+        <div className="mt-4 flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">Código de pareamento (uso único)</p>
+            <p className="mt-1 break-all font-mono text-sm">{pairingCode.code}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Expira em {new Date(pairingCode.expiresAt).toLocaleTimeString("pt-BR")}. Digite este código no instalador do Windows.</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={() => { void navigator.clipboard.writeText(pairingCode.code).then(() => toast.success("Código copiado."), () => toast.error("Não foi possível copiar o código.")); }}>
+            <Copy className="mr-2 size-4" /> Copiar código
+          </Button>
+        </div>
+      )}
+
       <div className="mt-4 flex items-start gap-2 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sky-600" />
         <p>
-          O instalador atual coleta hardware e Windows e salva o arquivo inventory.json neste computador. A sincronização automática com o painel depende da API segura de pareamento, que ainda não está implantada. O cadastro manual já grava o dispositivo no Supabase.
+          Gere um código de pareamento e informe-o durante a instalação do agente. O agente usa uma credencial individual protegida pelo Windows para enviar hardware e sistema via HTTPS. Nunca compartilhe a credencial do dispositivo.
         </p>
       </div>
 
@@ -165,12 +220,13 @@ export function InventoryActions() {
                   <th className="px-3 py-2.5 font-medium">Sistema</th>
                   <th className="px-3 py-2.5 font-medium">Cadastro</th>
                   <th className="px-3 py-2.5 font-medium">Comunicação</th>
+                  <th className="px-3 py-2.5 font-medium">Acesso</th>
                 </tr>
               </thead>
               <tbody>
                 {devices.map((device) => (
                   <tr key={device.id} className="border-t border-border">
-                    <td className="px-3 py-3 font-medium">{device.device_name}</td>
+                    <td className="px-3 py-3 font-medium">{device.device_name}<span className="block text-xs font-normal text-muted-foreground">{[device.manufacturer, device.model].filter(Boolean).join(" ")}</span></td>
                     <td className="px-3 py-3">{platformLabel(device.platform)}</td>
                     <td className="px-3 py-3 text-muted-foreground">{device.os_version}</td>
                     <td className="px-3 py-3">
@@ -182,6 +238,11 @@ export function InventoryActions() {
                       ) : (
                         <span className="inline-flex items-center gap-1.5 text-muted-foreground"><WifiOff className="size-3.5" /> Sem comunicação</span>
                       )}
+                    </td>
+                    <td className="px-3 py-3">
+                      {device.status === "active" ? (
+                        <Button type="button" size="sm" variant="outline" onClick={() => void revokeDevice(device.id)}><ShieldOff className="mr-1 size-3.5" /> Revogar</Button>
+                      ) : <Badge variant="destructive">Revogado</Badge>}
                     </td>
                   </tr>
                 ))}
