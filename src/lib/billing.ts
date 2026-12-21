@@ -29,6 +29,7 @@ export function priceItemTotal(item: { qty: number; unit: number; additionalHour
 }
 
 export function totals(t: Ticket, p: Pricing, now = new Date()) {
+  if (t.noCharge) return { qty: 0, labor: 0, materials: 0, services: 0, tolls: 0, parkings: 0, total: 0 };
   const qty = t.billingMode === "diaria" ? t.days : effectiveHours(t, now);
   const priceItems = t.priceItems ?? [];
   // Quando o chamado usa preços da tabela, o valor da tabela já é a cobrança do serviço:
