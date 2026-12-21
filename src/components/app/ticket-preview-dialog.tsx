@@ -114,9 +114,9 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
       </div></div>
 
       <div class="section"><h2>Atendimento</h2><div class="grid">
-        ${cell("Técnico responsável", technician)}${cell("Modalidade", ticket.billingMode === "diaria" ? "Diária" : "Por hora")}${cell("Agendado para", date(ticket.scheduledAt))}
+        ${cell("Técnico responsável", technician)}${cell("Modalidade", ticket.noCharge ? "Sem cobrança" : ticket.billingMode === "diaria" ? "Diária" : "Por hora")}${cell("Agendado para", date(ticket.scheduledAt))}
         ${cell("Saída / deslocamento", date(ticket.startTravelAt))}${cell("Início do atendimento", date(ticket.arrivedAt))}${cell("Fim do atendimento", date(ticket.finishedAt))}
-        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${!isTechnician ? `${cell("Situação do pagamento", ticket.noCharge ? "Sem cobrança" : ticket.paymentStatus === "cancelado" ? "Cancelado" : ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}${cell("Vencimento do pagamento", ticket.paymentDueDate ? new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Não definido")}` : ""}
+        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${!isTechnician ? `${cell("Situação do pagamento", ticket.noCharge ? "Sem cobrança" : ticket.paymentStatus === "cancelado" ? "Cancelado" : ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}${cell("Vencimento do pagamento", ticket.noCharge ? "Não se aplica" : ticket.paymentDueDate ? new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Não definido")}` : ""}
       </div></div>
 
       <div class="section"><h2>Solicitação do cliente</h2><div class="text">${escapeHtml(ticket.description || "—")}</div></div>
