@@ -98,7 +98,7 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
           <TableHeader>
             <TableRow>
               {onEdit && <TableHead className="w-10"><Checkbox checked={allVisibleSelected} onCheckedChange={(checked) => setSelected((current) => checked ? Array.from(new Set([...current, ...rows.map((ticket) => ticket.id)])) : current.filter((id) => !rows.some((ticket) => ticket.id === id)))} aria-label="Selecionar todos os chamados visíveis" /></TableHead>}
-              <TableHead>OS</TableHead><TableHead>Cliente</TableHead><TableHead className="hidden md:table-cell">Problema</TableHead>
+              <TableHead>OS</TableHead><TableHead>Cliente / vínculo</TableHead><TableHead className="hidden md:table-cell">Problema</TableHead>
               <TableHead>Prioridade</TableHead><TableHead>Status</TableHead>{!isTechnician && <TableHead>Pagamento</TableHead>}<TableHead className="hidden lg:table-cell">Técnico</TableHead>
               <TableHead className="hidden lg:table-cell">Cobrança</TableHead><TableHead className="text-right">Prévia{onEdit ? " / Ações" : ""}</TableHead>
             </TableRow>
@@ -108,7 +108,7 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
               <TableRow key={t.id}>
                 {onEdit && <TableCell><Checkbox checked={selected.includes(t.id)} onCheckedChange={(checked) => setSelected((current) => checked ? [...current, t.id] : current.filter((id) => id !== t.id))} aria-label={`Selecionar ${t.id} para exclusão`} /></TableCell>}
                 <TableCell className="font-medium text-primary">{t.id}</TableCell>
-                <TableCell>{t.client}</TableCell>
+                <TableCell><div>{t.client}</div>{t.parentTicketId ? <p className="mt-1 text-xs text-muted-foreground">Filho de {t.parentTicketId}</p> : tickets.some((child) => child.parentTicketId === t.id) ? <p className="mt-1 text-xs text-primary">Chamado principal · {tickets.filter((child) => child.parentTicketId === t.id).length} filho(s)</p> : null}{t.internalService && <p className="mt-1 text-xs font-medium text-sky-700">Atendimento interno · sem cobrança</p>}</TableCell>
                 <TableCell className="hidden max-w-xs truncate text-muted-foreground md:table-cell">{t.description}</TableCell>
                 <TableCell><PriorityBadge p={t.priority} /></TableCell>
                 <TableCell><StatusBadge s={t.status} /></TableCell>
@@ -116,7 +116,7 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
                   <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-xs font-semibold ${t.paymentStatus === "pago" ? "border-green-600 bg-green-600 text-white" : t.paymentStatus === "cancelado" ? "border-destructive/40 bg-destructive/10 text-destructive" : t.paymentDueDate && new Date(t.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "border-red-500 bg-red-500/10 text-red-600" : t.paymentDueDate && new Date(t.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "border-amber-500 bg-amber-500/10 text-amber-700" : "border-border bg-muted text-muted-foreground"}`}>
                     {t.paymentStatus === "cancelado" ? "Cancelado" : t.paymentStatus === "pago" ? "Pago" : t.paymentDueDate && new Date(t.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "Vencido" : t.paymentDueDate && new Date(t.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "Próximo" : PAYMENT_LABEL[t.paymentStatus ?? "pendente"]}
                   </span>
-                  {t.paymentDueDate && <p className="mt-1 text-xs text-muted-foreground">{new Date(t.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR")}</p>}
+                  {!t.internalService && t.paymentDueDate && <p className="mt-1 text-xs text-muted-foreground">{new Date(t.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR")}</p>}
                 </TableCell>)}
                 <TableCell className="hidden lg:table-cell">{techName(t.technicianId)}</TableCell>
                 <TableCell className="hidden lg:table-cell">{t.billingMode === "diaria" ? "Diária" : "Por Hora"}</TableCell>
