@@ -39,8 +39,8 @@ with check (
   actor_id = (select auth.uid())
   and exists (
     select 1 from public.linkinnova_tickets t
-    where t.id = ticket_id
-      and ticket_code = t.ticket_code
+    where t.id = linkinnova_ticket_logs.ticket_id
+      and linkinnova_ticket_logs.ticket_code = t.ticket_code
       and (
         private.is_master()
         or (
