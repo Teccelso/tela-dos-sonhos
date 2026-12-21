@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { nextTicketId, useStore } from "@/lib/store";
 import { PRIORITY_LABEL, STATUS_LABEL, type Material, type Priority, type Status, type Ticket } from "@/lib/types";
 import { brl, priceItemTotal } from "@/lib/billing";
@@ -22,12 +23,12 @@ const schema = z.object({
   scheduledAt: z.string().min(1, "Informe a data e o horário do agendamento"),
 });
 
-type Form = { client: string; companyId: string; subCompanyId: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"]; scheduledAt: string; paymentDueDate: string; paymentStatus: Ticket["paymentStatus"] };
+type Form = { client: string; companyId: string; subCompanyId: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"]; scheduledAt: string; paymentDueDate: string; paymentStatus: Ticket["paymentStatus"]; noCharge: boolean };
 
 const toLocalDateTime = (value?: string) => { const date = value ? new Date(value) : new Date(); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 // Lê a lista atual direto do store para o formulário não reiniciar quando os técnicos forem atualizados.
 const defaultTechnicianId = () => { const all = useStore.getState().technicians; return (all.find((t) => t.email) ?? all[0])?.id ?? ""; };
-const empty = (techId: string): Form => ({ client: "", companyId: "", subCompanyId: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora", scheduledAt: toLocalDateTime(), paymentDueDate: "", paymentStatus: "pendente" });
+const empty = (techId: string): Form => ({ client: "", companyId: "", subCompanyId: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora", scheduledAt: toLocalDateTime(), paymentDueDate: "", paymentStatus: "pendente", noCharge: false });
 
 export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { open: boolean; onOpenChange: (o: boolean) => void; ticket?: Ticket | undefined; defaultStatus?: Status }) {
   const techs = useStore((s) => s.technicians);
@@ -103,7 +104,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
 
   useEffect(() => {
     if (!open) return;
-    setF(ticket ? { ...ticket, companyId: ticket.companyId ?? "", subCompanyId: ticket.subCompanyId ?? "", scheduledAt: toLocalDateTime(ticket.scheduledAt), paymentDueDate: ticket.paymentDueDate ?? "", paymentStatus: ticket.paymentStatus ?? "pendente" } : { ...empty(defaultTechnicianId()), status: defaultStatus ?? "aberto" });
+    setF(ticket ? { ...ticket, companyId: ticket.companyId ?? "", subCompanyId: ticket.subCompanyId ?? "", scheduledAt: toLocalDateTime(ticket.scheduledAt), paymentDueDate: ticket.paymentDueDate ?? "", paymentStatus: ticket.paymentStatus ?? "pendente", noCharge: ticket.noCharge ?? false } : { ...empty(defaultTechnicianId()), status: defaultStatus ?? "aberto" });
     setTicketMaterials(ticket?.materials ?? []);
     setTicketPriceItems(ticket?.priceItems ?? []);
     setTicketTolls(ticket?.tolls ?? []);
@@ -149,8 +150,8 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
     const base: Ticket = ticket
       ? { ...ticket, ...(serverId ? { serverId } : {}) }
       : { id: nextTicketId(latestTickets), days: 1, hours: 0, hoursAuto: false, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
-    const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, paymentStatus: isTechnician ? (base.paymentStatus ?? "pendente") : f.paymentStatus, ...(!isTechnician && f.paymentDueDate ? { paymentDueDate: f.paymentDueDate } : {}) };
-    if (!isTechnician && !f.paymentDueDate) delete next.paymentDueDate;
+    const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, paymentStatus: isTechnician ? (base.paymentStatus ?? "pendente") : f.noCharge ? "cancelado" : f.paymentStatus, noCharge: f.noCharge, ...(!isTechnician && !f.noCharge && f.paymentDueDate ? { paymentDueDate: f.paymentDueDate } : {}) };
+    if (!isTechnician && (f.noCharge || !f.paymentDueDate)) delete next.paymentDueDate;
     next.scheduledAt = new Date(f.scheduledAt).toISOString();
     const selectedCompany = companies.find((company) => company.id === f.companyId && !company.parentId);
     const selectedSubCompany = companies.find((company) => company.id === f.subCompanyId && company.parentId === f.companyId);
@@ -266,7 +267,19 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
               <SelectContent>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k} disabled={k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado"}>{v}{k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado" ? " (marque Resolvido primeiro)" : ""}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          {!isTechnician && <>
+          {!isTechnician && <section className="sm:col-span-2 rounded-xl border p-4 space-y-2">
+            <div className="flex items-start gap-3">
+              <Checkbox id="ticket-no-charge" checked={f.noCharge} onCheckedChange={(checked) => {
+                const noCharge = checked === true;
+                setF((current) => ({ ...current, noCharge, paymentDueDate: noCharge ? "" : current.paymentDueDate, paymentStatus: noCharge ? "cancelado" : "pendente" }));
+              }} />
+              <div className="space-y-1">
+                <Label htmlFor="ticket-no-charge" className="cursor-pointer font-semibold">Chamado sem cobrança</Label>
+                <p className="text-xs text-muted-foreground">Marque para registrar somente o atendimento, sem gerar valores, vencimento ou pendência financeira.</p>
+              </div>
+            </div>
+          </section>}
+          {!isTechnician && !f.noCharge && <>
           <Field label="Situação do pagamento">
             <Select value={f.paymentStatus} onValueChange={(v) => set("paymentStatus", v as Ticket["paymentStatus"])}>
               <SelectTrigger><SelectValue /></SelectTrigger>
