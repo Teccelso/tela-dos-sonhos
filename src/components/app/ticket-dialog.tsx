@@ -277,7 +277,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
           <Field label="Status">
             <Select value={f.status} onValueChange={(v) => set("status", v as Status)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k} disabled={k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado"}><span className="flex items-center gap-2"><span className={"size-2.5 shrink-0 rounded-full " + STATUS_DOT[k as Status]} />{v}{k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado" ? " (marque Resolvido primeiro)" : ""}</span></SelectItem>)}</SelectContent>
+              <SelectContent>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k} disabled={k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado"}><span className="flex items-center gap-2"><span className={"size-2.5 shrink-0 rounded-full " + STATUS_DOT[k as Status]} />{k === "fechado" ? "Fechar" : v}{k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado" ? " (marque Resolvido primeiro)" : ""}</span></SelectItem>)}</SelectContent>
             </Select>
           </Field>
           {!isTechnician && <section className="sm:col-span-2 rounded-xl border p-4 space-y-2">
