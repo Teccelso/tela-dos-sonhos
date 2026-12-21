@@ -26,7 +26,7 @@ export interface PaymentSettings {
 export interface Ticket {
   id: string; serverId?: string; client: string; companyId?: string; companyName?: string; subCompanyId?: string; subCompanyName?: string; contact: string; phone: string; address: string;
   lat?: number; lng?: number; description: string; technicianId: string;
-  priority: Priority; status: Status; billingMode: BillingMode; days: number;
+  priority: Priority; status: Status; billingMode: BillingMode; noCharge?: boolean; days: number;
   hours: number; hoursAuto: boolean; scheduledAt: string; createdAt: string;
   startTravelAt?: string; arrivedAt?: string; finishedAt?: string;
   materials: Material[]; priceItems?: Material[]; priceTableName?: string; tolls: Expense[]; parkings: Expense[]; paymentStatus: PaymentStatus;
