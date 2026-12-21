@@ -25,6 +25,19 @@ const schema = z.object({
 
 type Form = { client: string; companyId: string; subCompanyId: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"]; scheduledAt: string; paymentDueDate: string; paymentStatus: Ticket["paymentStatus"]; noCharge: boolean };
 
+const STATUS_DOT: Record<Status, string> = {
+  aberto: "bg-sky-500",
+  agendamento: "bg-violet-500",
+  deslocamento: "bg-amber-500",
+  atendimento: "bg-blue-500",
+  ausente: "bg-rose-500",
+  aguardando_cliente: "bg-orange-500",
+  aguardando_peca: "bg-fuchsia-500",
+  aprovacao: "bg-cyan-500",
+  resolvido: "bg-emerald-500",
+  fechado: "bg-slate-600",
+  finalizado: "bg-green-600",
+};
 const toLocalDateTime = (value?: string) => { const date = value ? new Date(value) : new Date(); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 // Lê a lista atual direto do store para o formulário não reiniciar quando os técnicos forem atualizados.
 const defaultTechnicianId = () => { const all = useStore.getState().technicians; return (all.find((t) => t.email) ?? all[0])?.id ?? ""; };
@@ -264,7 +277,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
           <Field label="Status">
             <Select value={f.status} onValueChange={(v) => set("status", v as Status)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k} disabled={k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado"}>{v}{k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado" ? " (marque Resolvido primeiro)" : ""}</SelectItem>)}</SelectContent>
+              <SelectContent>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k} disabled={k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado"}><span className="flex items-center gap-2"><span className={"size-2.5 shrink-0 rounded-full " + STATUS_DOT[k as Status]} />{v}{k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado" ? " (marque Resolvido primeiro)" : ""}</span></SelectItem>)}</SelectContent>
             </Select>
           </Field>
           {!isTechnician && <section className="sm:col-span-2 rounded-xl border p-4 space-y-2">
