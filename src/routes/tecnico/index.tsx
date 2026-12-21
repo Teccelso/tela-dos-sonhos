@@ -88,13 +88,13 @@ function TechnicianHome() {
       : (filter === "agendamentos" && ticket.status === "agendamento")
       || (filter === "pendentes" && ticket.status === "aberto")
       || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca"))
-      || (filter === "concluidos" && (ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao" || ticket.status === "fechado")))
+      || (filter === "concluidos" && (ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao" || ticket.status === "fechado" || ticket.status === "cancelado")))
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, technicianId, filter, loadingTickets]);
 
   const mine = loadingTickets ? [] : tickets.filter((ticket) => ticket.technicianId === technicianId);
   const pending = mine.filter((ticket) => ticket.status === "aberto" || ticket.status === "agendamento").length;
   const active = mine.filter((ticket) => ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca").length;
-  const done = mine.filter((ticket) => ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao" || ticket.status === "fechado").length;
+  const done = mine.filter((ticket) => ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao" || ticket.status === "fechado" || ticket.status === "cancelado").length;
 
   const advance = (ticket: Ticket) => {
     const now = new Date().toISOString();
@@ -182,14 +182,15 @@ function TechnicianHome() {
       <TicketPreviewDialog ticket={previewTicket} onClose={() => setPreviewTicket(null)} />
       <TicketCloseDialog ticket={closingTicket} technicianName={technician.name} onClose={() => setClosingTicket(null)} onConfirm={(ticket, data, status) => {
         const isResolved = status === "resolvido";
+        const isCancelled = status === "cancelado";
         const completedTicket: Ticket = { ...ticket, ...data, status, ...(isResolved ? { finishedAt: new Date().toISOString(), hoursAuto: true } : { finishedAt: undefined }) };
         // Só fecha o formulário e troca a fila depois que o Supabase confirmar
         // a gravação. Assim, uma falha de rede não deixa a tela aparentando sucesso.
         void (async () => {
           try {
             const savedTicket = await saveLinkTicket(completedTicket);
-            updateTicket(ticket.id, { ...completedTicket, ...savedTicket, status: "fechado" });
-            if (isResolved) {
+            updateTicket(ticket.id, { ...completedTicket, ...savedTicket, status: isResolved ? "fechado" : status });
+            if (isResolved || isCancelled) {
               try {
                 await deleteAgendaItems([completedTicket.id]);
               } catch (error) {
@@ -217,14 +218,14 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
     signedBy: string; closureNotes: string; signatureDataUrl: string;
     technicianSignedBy: string; technicianSignatureDataUrl: string; arrivedAt?: string;
     tolls: Ticket["tolls"]; parkings: Ticket["parkings"];
-  }, status: "resolvido" | "aguardando_cliente" | "ausente" | "aguardando_peca") => void;
+  }, status: "resolvido" | "aguardando_cliente" | "ausente" | "aguardando_peca" | "cancelado") => void;
 }) {
   const clientCanvasRef = useRef<HTMLCanvasElement>(null);
   const technicianCanvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef<"client" | "technician" | null>(null);
   const [signedBy, setSignedBy] = useState("");
   const [notes, setNotes] = useState("");
-  const [resolutionStatus, setResolutionStatus] = useState<"resolvido" | "aguardando_cliente" | "ausente" | "aguardando_peca">("resolvido");
+  const [resolutionStatus, setResolutionStatus] = useState<"resolvido" | "aguardando_cliente" | "ausente" | "aguardando_peca" | "cancelado">("resolvido");
   const [arrivedAt, setArrivedAt] = useState("");
   const [technicianSignedBy, setTechnicianSignedBy] = useState(technicianName);
   const [hasClientSignature, setHasClientSignature] = useState(false);
@@ -369,7 +370,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
           </div>
         </section>
       </div>
-      <DialogFooter className="flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="w-full space-y-1.5 sm:max-w-xs"><Label htmlFor="closure-status">Status após salvar</Label><select id="closure-status" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={resolutionStatus} onChange={(event) => setResolutionStatus(event.target.value as typeof resolutionStatus)}><option value="resolvido">Resolvido</option><option value="aguardando_cliente">Pendente cliente</option><option value="ausente">Ausente</option><option value="aguardando_peca">Pendente peças</option></select></div><div className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit}><CheckCircle2 className="mr-2 size-4" /> Salvar e atualizar status</Button></div></DialogFooter>
+      <DialogFooter className="flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="w-full space-y-1.5 sm:max-w-xs"><Label htmlFor="closure-status">Status após salvar</Label><select id="closure-status" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={resolutionStatus} onChange={(event) => setResolutionStatus(event.target.value as typeof resolutionStatus)}><option value="resolvido">Resolvido</option><option value="aguardando_cliente">Pendente cliente</option><option value="ausente">Ausente</option><option value="aguardando_peca">Pendente peças</option><option value="cancelado">Cancelar chamado</option></select></div><div className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit}><CheckCircle2 className="mr-2 size-4" /> Salvar e atualizar status</Button></div></DialogFooter>
     </DialogContent>
   </Dialog>;
 }
