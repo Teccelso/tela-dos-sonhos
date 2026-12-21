@@ -87,13 +87,13 @@ function TechnicianHome() {
       ? (ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "resolvido" || ticket.status === "ausente")
       : (filter === "agendamentos" && ticket.status === "agendamento")
       || (filter === "pendentes" && ticket.status === "aberto")
-      || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca"))
+      || (filter === "andamento" && (ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "ausente"))
       || (filter === "concluidos" && (ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao" || ticket.status === "fechado" || ticket.status === "cancelado")))
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()), [tickets, technicianId, filter, loadingTickets]);
 
   const mine = loadingTickets ? [] : tickets.filter((ticket) => ticket.technicianId === technicianId);
   const pending = mine.filter((ticket) => ticket.status === "aberto" || ticket.status === "agendamento").length;
-  const active = mine.filter((ticket) => ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca").length;
+  const active = mine.filter((ticket) => ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "ausente").length;
   const done = mine.filter((ticket) => ticket.status === "resolvido" || ticket.status === "finalizado" || ticket.status === "aprovacao" || ticket.status === "fechado" || ticket.status === "cancelado").length;
 
   const advance = (ticket: Ticket) => {
@@ -108,7 +108,7 @@ function TechnicianHome() {
       updateTicket(ticket.id, updated);
       void saveLinkTicket(updated).catch((error) => toast.error("Status atualizado neste aparelho, mas não sincronizou: " + (error instanceof Error ? error.message : "verifique a conexão.")));
       toast.success("Atendimento iniciado.");
-    } else if (ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca") {
+    } else if (ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "ausente") {
       const updated = { ...ticket, status: "atendimento" as const };
       void saveLinkTicket(updated).then((saved) => {
         updateTicket(ticket.id, { ...updated, ...saved });
@@ -131,7 +131,7 @@ function TechnicianHome() {
     status === "aberto" || status === "agendamento" ? "Iniciar deslocamento"
     : status === "deslocamento" ? "Cheguei ao local"
     : status === "atendimento" ? "Registrar solução"
-    : status === "aguardando_cliente" || status === "aguardando_peca" ? "Retomar atendimento"
+    : status === "aguardando_cliente" || status === "aguardando_peca" || status === "ausente" ? "Retomar atendimento"
     : status === "resolvido" ? "Confirmar encerramento" : "";
   const actionIcon = (status: Ticket["status"]) =>
     status === "aberto" || status === "agendamento" ? Navigation
@@ -155,7 +155,7 @@ function TechnicianHome() {
         </div>
         {loadingTickets ? <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Carregando seus chamados...</CardContent></Card> : assigned.length === 0 ? <Card><CardContent className="grid place-items-center py-12 text-center"><CheckCircle2 className="size-10 text-muted-foreground" /><p className="mt-3 font-medium">Nenhum chamado nesta lista</p><p className="mt-1 text-sm text-muted-foreground">Quando um chamado for atribuído a você, ele aparecerá aqui.</p></CardContent></Card> : <div className="grid gap-4 xl:grid-cols-2">{assigned.map((ticket) => {
           const ActionIcon = actionIcon(ticket.status);
-          const canAdvance = ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "resolvido";
+          const canAdvance = ticket.status === "aberto" || ticket.status === "agendamento" || ticket.status === "deslocamento" || ticket.status === "atendimento" || ticket.status === "aguardando_cliente" || ticket.status === "aguardando_peca" || ticket.status === "ausente" || ticket.status === "resolvido";
           return <Card key={ticket.id} className="overflow-hidden">
             <CardHeader className="space-y-3 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold text-primary">{ticket.id}</span><div className="flex flex-wrap items-center gap-2"><Badge variant={ticket.priority === "critica" || ticket.priority === "alta" ? "destructive" : "secondary"}>{PRIORITY_LABEL[ticket.priority]}</Badge><span className="text-xs font-medium text-muted-foreground">Status atribuído:</span><StatusBadge s={ticket.status} /></div></div>

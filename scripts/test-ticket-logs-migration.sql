@@ -176,4 +176,49 @@ begin
 end $$;
 
 reset role;
+
+-- Ausente e Cancelado, gravando junto os dados do formulário.
+\i supabase/migrations/20261221230000_allow_technician_absent_and_cancel.sql
+
+insert into public.linkinnova_tickets
+  (id, ticket_code, payload, assigned_technician_id, created_by)
+values
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'OS-TESTE-002',
+   '{"status":"atendimento"}'::jsonb,
+   '11111111-1111-4111-8111-111111111111',
+   '11111111-1111-4111-8111-111111111111');
+
+set role authenticated;
+
+update public.linkinnova_tickets
+set payload = payload || '{"status":"ausente","closureNotes":"","signedBy":"Cliente","signatureDataUrl":"","tolls":[],"parkings":[]}'::jsonb
+where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+update public.linkinnova_tickets
+set payload = payload || '{"status":"atendimento"}'::jsonb
+where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+update public.linkinnova_tickets
+set payload = payload || '{"status":"aguardando_peca","closureNotes":"Falta a fonte"}'::jsonb
+where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+update public.linkinnova_tickets
+set payload = payload || '{"status":"atendimento"}'::jsonb
+where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+update public.linkinnova_tickets
+set payload = payload || '{"status":"cancelado","closureNotes":"Cliente desistiu"}'::jsonb
+where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+-- Um chamado cancelado não pode ser reaberto pelo técnico.
+do $$
+begin
+  update public.linkinnova_tickets
+  set payload = payload || '{"status":"atendimento"}'::jsonb
+  where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  raise exception 'Técnico conseguiu reabrir chamado cancelado';
+exception when insufficient_privilege then null;
+end $$;
+
+reset role;
 select 'OK: migration, RLS, auditoria, observação e fluxo de status validados.' as resultado;
