@@ -31,6 +31,10 @@ export interface Ticket {
   startTravelAt?: string; arrivedAt?: string; finishedAt?: string;
   materials: Material[]; priceItems?: Material[]; priceTableName?: string; tolls: Expense[]; parkings: Expense[]; paymentStatus: PaymentStatus;
   paymentDueDate?: string | undefined;
+  /** Chamado interno sem cobrança ou vencimento de pagamento. */
+  internalService?: boolean;
+  /** ID local do chamado principal quando este registro é um chamado filho. */
+  parentTicketId?: string;
   signedBy?: string; signerDocument?: string; closureNotes?: string; signatureDataUrl?: string;
   technicianSignedBy?: string; technicianSignatureDataUrl?: string;
 }
