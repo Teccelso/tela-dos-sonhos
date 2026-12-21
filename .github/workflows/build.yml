@@ -54,7 +54,7 @@ jobs:
         run: npm install --no-audit --no-fund
       # Existing screens contain legacy formatting issues; lint only the new agent contract files here.
       - name: Lint changed agent files
-        run: npx eslint src/lib/device-agent.ts src/test/device-agent.test.ts src/routes/admin/inventario.tsx --rule=prettier/prettier:off
+        run: npx eslint src/lib/device-agent.ts src/test/device-agent.test.ts src/routes/admin/inventario.tsx src/lib/supabase.ts src/routes/admin/notas-fiscais.tsx --rule=prettier/prettier:off
       # TanStack Router gera routeTree.gen.ts durante o build; execute os testes depois
       # para que eles validem a árvore de rotas atualizada, inclusive novas páginas.
       - name: Build
