@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,12 +23,12 @@ const schema = z.object({
   scheduledAt: z.string().min(1, "Informe a data e o horário do agendamento"),
 });
 
-type Form = { client: string; companyId: string; subCompanyId: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"]; scheduledAt: string; paymentDueDate: string; paymentStatus: Ticket["paymentStatus"] };
+type Form = { client: string; companyId: string; subCompanyId: string; contact: string; phone: string; address: string; description: string; technicianId: string; priority: Priority; status: Status; billingMode: Ticket["billingMode"]; scheduledAt: string; paymentDueDate: string; paymentStatus: Ticket["paymentStatus"]; internalService: boolean; parentTicketId: string };
 
 const toLocalDateTime = (value?: string) => { const date = value ? new Date(value) : new Date(); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 // Lê a lista atual direto do store para o formulário não reiniciar quando os técnicos forem atualizados.
 const defaultTechnicianId = () => { const all = useStore.getState().technicians; return (all.find((t) => t.email) ?? all[0])?.id ?? ""; };
-const empty = (techId: string): Form => ({ client: "", companyId: "", subCompanyId: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora", scheduledAt: toLocalDateTime(), paymentDueDate: "", paymentStatus: "pendente" });
+const empty = (techId: string): Form => ({ client: "", companyId: "", subCompanyId: "", contact: "", phone: "", address: "", description: "", technicianId: techId, priority: "media", status: "aberto", billingMode: "hora", scheduledAt: toLocalDateTime(), paymentDueDate: "", paymentStatus: "pendente", internalService: false, parentTicketId: "" });
 
 export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { open: boolean; onOpenChange: (o: boolean) => void; ticket?: Ticket | undefined; defaultStatus?: Status }) {
   const techs = useStore((s) => s.technicians);
@@ -103,7 +104,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
 
   useEffect(() => {
     if (!open) return;
-    setF(ticket ? { ...ticket, companyId: ticket.companyId ?? "", subCompanyId: ticket.subCompanyId ?? "", scheduledAt: toLocalDateTime(ticket.scheduledAt), paymentDueDate: ticket.paymentDueDate ?? "", paymentStatus: ticket.paymentStatus ?? "pendente" } : { ...empty(defaultTechnicianId()), status: defaultStatus ?? "aberto" });
+    setF(ticket ? { ...ticket, companyId: ticket.companyId ?? "", subCompanyId: ticket.subCompanyId ?? "", scheduledAt: toLocalDateTime(ticket.scheduledAt), paymentDueDate: ticket.paymentDueDate ?? "", paymentStatus: ticket.paymentStatus ?? "pendente", internalService: ticket.internalService ?? false, parentTicketId: ticket.parentTicketId ?? "" } : { ...empty(defaultTechnicianId()), status: defaultStatus ?? "aberto" });
     setTicketMaterials(ticket?.materials ?? []);
     setTicketPriceItems(ticket?.priceItems ?? []);
     setTicketTolls(ticket?.tolls ?? []);
@@ -149,8 +150,9 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
     const base: Ticket = ticket
       ? { ...ticket, ...(serverId ? { serverId } : {}) }
       : { id: nextTicketId(latestTickets), days: 1, hours: 0, hoursAuto: false, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
-    const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, paymentStatus: isTechnician ? (base.paymentStatus ?? "pendente") : f.paymentStatus, ...(!isTechnician && f.paymentDueDate ? { paymentDueDate: f.paymentDueDate } : {}) };
-    if (!isTechnician && !f.paymentDueDate) delete next.paymentDueDate;
+    const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, paymentStatus: isTechnician ? (base.paymentStatus ?? "pendente") : f.internalService ? "cancelado" : f.paymentStatus, internalService: !isTechnician && f.internalService, ...(f.parentTicketId ? { parentTicketId: f.parentTicketId } : {}) };
+    if (!isTechnician && (!f.paymentDueDate || f.internalService)) delete next.paymentDueDate;
+    if (!f.parentTicketId) delete next.parentTicketId;
     next.scheduledAt = new Date(f.scheduledAt).toISOString();
     const selectedCompany = companies.find((company) => company.id === f.companyId && !company.parentId);
     const selectedSubCompany = companies.find((company) => company.id === f.subCompanyId && company.parentId === f.companyId);
@@ -266,7 +268,28 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
               <SelectContent>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          {!isTechnician && <>
+          {!isTechnician && <section className="sm:col-span-2 space-y-3 rounded-xl border border-primary/20 bg-primary/[0.025] p-4">
+            <div className="flex items-start gap-3">
+              <Checkbox id="ticket-internal-service" checked={f.internalService} onCheckedChange={(checked) => { const enabled = checked === true; set("internalService", enabled); if (enabled) { set("paymentDueDate", ""); set("paymentStatus", "cancelado"); } else { set("paymentStatus", "pendente"); } }} />
+              <div className="space-y-1">
+                <Label htmlFor="ticket-internal-service" className="cursor-pointer font-semibold">Atendimento interno — sem cobrança</Label>
+                <p className="text-xs text-muted-foreground">Use para serviços internos da empresa. O chamado não terá vencimento nem será tratado como cobrança.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 border-t pt-3">
+              <Checkbox id="ticket-child" checked={!!f.parentTicketId} onCheckedChange={(checked) => set("parentTicketId", checked === true ? (tickets.find((item) => item.companyId === f.companyId && item.id !== ticket?.id)?.id ?? tickets.find((item) => item.id !== ticket?.id)?.id ?? "") : "")} />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Label htmlFor="ticket-child" className="cursor-pointer font-semibold">Este chamado é filho de outro chamado</Label>
+                <p className="text-xs text-muted-foreground">Vincule esta solicitação a um chamado principal para manter o histórico organizado.</p>
+                {!!f.parentTicketId && <Select value={f.parentTicketId} onValueChange={(value) => set("parentTicketId", value)}>
+                  <SelectTrigger><SelectValue placeholder="Selecione o chamado principal" /></SelectTrigger>
+                  <SelectContent>{tickets.filter((item) => item.id !== ticket?.id && !item.parentTicketId && (!f.companyId || item.companyId === f.companyId)).map((item) => <SelectItem key={item.id} value={item.id}>{item.id} · {item.client} — {item.description.slice(0, 65)}</SelectItem>)}</SelectContent>
+                </Select>}
+                {!!f.parentTicketId && !tickets.some((item) => item.id === f.parentTicketId) && <p className="text-xs text-amber-600">O chamado principal selecionado não está na lista atual. Selecione outro.</p>}
+              </div>
+            </div>
+          </section>}
+          {!isTechnician && !f.internalService && <>
           <Field label="Situação do pagamento">
             <Select value={f.paymentStatus} onValueChange={(v) => set("paymentStatus", v as Ticket["paymentStatus"])}>
               <SelectTrigger><SelectValue /></SelectTrigger>
