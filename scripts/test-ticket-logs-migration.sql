@@ -58,6 +58,7 @@ grant execute on function auth.uid() to authenticated;
 grant execute on function private.is_master() to authenticated;
 grant execute on function private.technician_can_view_ticket_payload(jsonb) to authenticated;
 grant select, update on public.linkinnova_tickets to authenticated;
+grant select on public.user_account_types, public.user_access_settings to authenticated;
 
 insert into auth.users(id) values ('11111111-1111-4111-8111-111111111111');
 insert into public.profiles(id, full_name, email)
@@ -157,8 +158,8 @@ begin
   select count(*) into v_count
   from public.linkinnova_ticket_logs
   where ticket_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-  if v_count <> 7 then
-    raise exception 'Esperados 7 eventos (abertura, cinco transições e uma nota); encontrados %', v_count;
+  if v_count <> 8 then
+    raise exception 'Esperados 8 eventos (abertura, seis transições e uma nota); encontrados %', v_count;
   end if;
   if not exists (
     select 1 from public.linkinnova_ticket_logs
