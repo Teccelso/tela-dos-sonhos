@@ -14,6 +14,7 @@ const statusCls: Record<Status, string> = {
   aprovacao: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
   resolvido: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
   fechado: "bg-slate-700 text-white dark:bg-slate-500 dark:text-white",
+  cancelado: "bg-red-600/15 text-red-700 dark:text-red-300",
   finalizado: "bg-green-600/15 text-green-700 dark:text-green-300",
 };
 const prioCls: Record<Priority, string> = {
