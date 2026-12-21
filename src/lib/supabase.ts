@@ -363,6 +363,27 @@ export async function db<T>(table: string, query: string, init: RequestInit = {}
     return request<T>(`/rest/v1/${table}${query}`, init, refreshed.access_token);
   }
 }
+
+export async function invokeDeviceAgent<T>(body: Record<string, unknown>): Promise<T> {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão não está disponível. Entre novamente.");
+  try {
+    return await request<T>("/functions/v1/tecos-device-agent", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }, session.access_token);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/jwt|token.*(expired|invalid)|expired.*token|401/i.test(message)) throw error;
+    const refreshed = await refreshSession(session);
+    if (!refreshed) throw error;
+    return request<T>("/functions/v1/tecos-device-agent", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }, refreshed.access_token);
+  }
+}
+
 export function hasSupabaseConfig() { return Boolean(SUPABASE_URL && SUPABASE_KEY); }
 
 export async function sendPasswordReset(email: string, redirectTo: string) {
