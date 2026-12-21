@@ -114,12 +114,12 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
                 <TableCell><StatusBadge s={t.status} /></TableCell>
                 {!isTechnician && (                <TableCell>
                   <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-xs font-semibold ${t.paymentStatus === "pago" ? "border-green-600 bg-green-600 text-white" : t.paymentStatus === "cancelado" ? "border-destructive/40 bg-destructive/10 text-destructive" : t.paymentDueDate && new Date(t.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "border-red-500 bg-red-500/10 text-red-600" : t.paymentDueDate && new Date(t.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "border-amber-500 bg-amber-500/10 text-amber-700" : "border-border bg-muted text-muted-foreground"}`}>
-                    {t.paymentStatus === "cancelado" ? "Cancelado" : t.paymentStatus === "pago" ? "Pago" : t.paymentDueDate && new Date(t.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "Vencido" : t.paymentDueDate && new Date(t.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "Próximo" : PAYMENT_LABEL[t.paymentStatus ?? "pendente"]}
+                    {t.noCharge ? "Sem cobrança" : t.paymentStatus === "cancelado" ? "Cancelado" : t.paymentStatus === "pago" ? "Pago" : t.paymentDueDate && new Date(t.paymentDueDate + "T23:59:59").getTime() < Date.now() ? "Vencido" : t.paymentDueDate && new Date(t.paymentDueDate + "T00:00:00").getTime() - Date.now() <= 7 * 86400000 ? "Próximo" : PAYMENT_LABEL[t.paymentStatus ?? "pendente"]}
                   </span>
-                  {t.paymentDueDate && <p className="mt-1 text-xs text-muted-foreground">{new Date(t.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR")}</p>}
+                  {!t.noCharge && t.paymentDueDate && <p className="mt-1 text-xs text-muted-foreground">{new Date(t.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR")}</p>}
                 </TableCell>)}
                 <TableCell className="hidden lg:table-cell">{techName(t.technicianId)}</TableCell>
-                <TableCell className="hidden lg:table-cell">{t.billingMode === "diaria" ? "Diária" : "Por Hora"}</TableCell>
+                <TableCell className="hidden lg:table-cell">{t.noCharge ? "Sem cobrança" : t.billingMode === "diaria" ? "Diária" : "Por Hora"}</TableCell>
                 <TableCell className="whitespace-nowrap text-right">
                   <Button variant="ghost" size="icon" aria-label={`Visualizar ${t.id}`} onClick={() => setPreview(t)}><Eye className="size-4" /></Button>
                   {onEdit && <><Button variant="ghost" size="icon" aria-label={`Editar ${t.id}`} onClick={() => onEdit(t)}><Pencil className="size-4" /></Button><Button variant="ghost" size="icon" aria-label={`Excluir ${t.id}`} disabled={deleting} onClick={() => void removeTickets([t])}><Trash2 className="size-4" /></Button></>}
