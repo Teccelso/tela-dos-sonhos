@@ -22,6 +22,7 @@ const payCls: Record<PaymentStatus, string> = {
   faturado: "bg-info/15 text-info",
   pago: "bg-success/15 text-success",
   cancelado: "bg-destructive/15 text-destructive",
+  sem_cobranca: "bg-muted text-muted-foreground",
 };
 
 export const StatusBadge = ({ s }: { s: Status }) => <span className={cn(pill, statusCls[s])}>{STATUS_LABEL[s]}</span>;
