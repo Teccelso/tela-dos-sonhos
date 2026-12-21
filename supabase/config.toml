@@ -1,0 +1,2 @@
+[functions.nfse-national]
+verify_jwt = true

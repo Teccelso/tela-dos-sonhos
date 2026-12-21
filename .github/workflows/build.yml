@@ -34,6 +34,18 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d inventory_test -v ON_ERROR_STOP=1 -f scripts/test-inventory-migration.sql
 
+  nfse-edge-function:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check NFS-e Edge Function
+        run: deno check supabase/functions/nfse-national/index.ts
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -52,9 +64,9 @@ jobs:
           npm --version
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      # Existing screens contain legacy formatting issues; lint only the new agent contract files here.
+      # Existing screens contain legacy formatting issues; lint the changed agent and NFS-e integration files here.
       - name: Lint changed agent files
-        run: npx eslint src/lib/device-agent.ts src/test/device-agent.test.ts src/routes/admin/inventario.tsx --rule=prettier/prettier:off
+        run: npx eslint src/lib/device-agent.ts src/test/device-agent.test.ts src/routes/admin/inventario.tsx src/lib/supabase.ts src/routes/admin/notas-fiscais.tsx --rule=prettier/prettier:off
       # TanStack Router gera routeTree.gen.ts durante o build; execute os testes depois
       # para que eles validem a árvore de rotas atualizada, inclusive novas páginas.
       - name: Build
