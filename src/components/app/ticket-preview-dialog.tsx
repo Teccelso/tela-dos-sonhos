@@ -115,7 +115,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
       <div class="section"><h2>Atendimento</h2><div class="grid">
         ${cell("Técnico responsável", technician)}${cell("Modalidade", ticket.billingMode === "diaria" ? "Diária" : "Por hora")}${cell("Agendado para", date(ticket.scheduledAt))}
         ${cell("Saída / deslocamento", date(ticket.startTravelAt))}${cell("Início do atendimento", date(ticket.arrivedAt))}${cell("Fim do atendimento", date(ticket.finishedAt))}
-        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${!isTechnician ? `${cell("Situação do pagamento", ticket.paymentStatus === "cancelado" ? "Cancelado" : ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}${cell("Vencimento do pagamento", ticket.paymentDueDate ? new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Não definido")}` : ""}
+        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${!isTechnician ? `${cell("Situação do pagamento", ticket.paymentStatus === "cancelado" ? "Cancelado" : ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}${cell("Vencimento do pagamento", ticket.internalService ? "Não se aplica · atendimento interno" : ticket.paymentDueDate ? new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Não definido")}` : ""}
       </div></div>
 
       <div class="section"><h2>Solicitação do cliente</h2><div class="text">${escapeHtml(ticket.description || "—")}</div></div>
@@ -148,6 +148,9 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2"><Badge variant="outline">{ticket.id}</Badge><Badge variant={ticket.priority === "critica" || ticket.priority === "alta" ? "destructive" : "secondary"}>{PRIORITY_LABEL[ticket.priority]}</Badge><Badge>{STATUS_LABEL[ticket.status]}</Badge></div>
           <DialogTitle className="pt-2 text-xl">Prévia do chamado</DialogTitle>
+          {ticket.internalService && <Badge variant="secondary">Atendimento interno · sem cobrança</Badge>}
+          {ticket.parentTicketId && <Badge variant="outline">Chamado filho de {ticket.parentTicketId}</Badge>}
+          {!ticket.parentTicketId && useStore.getState().tickets.some((item) => item.parentTicketId === ticket.id) && <Badge variant="outline">Chamado principal · {useStore.getState().tickets.filter((item) => item.parentTicketId === ticket.id).length} filho(s)</Badge>}
         </DialogHeader>
         <div className="space-y-4 text-sm">
           <section className="space-y-2 rounded-xl border p-4">
