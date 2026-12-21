@@ -309,6 +309,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
     if (!ticket) return;
     if (!technicianSignedBy.trim()) { toast.error("Informe o nome do técnico."); return; }
     if (!signedBy.trim()) { toast.error("Informe o nome do cliente ou responsável."); return; }
+    if (!notes.trim()) { toast.error("Descreva a solução aplicada antes de marcar o chamado como Resolvido."); return; }
     if (!hasTechnicianSignature) { toast.error("A assinatura do técnico é obrigatória."); return; }
     if (!hasClientSignature) { toast.error("A assinatura do cliente é obrigatória."); return; }
     const clientCanvas = clientCanvasRef.current;
@@ -372,7 +373,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
           </div>
         </section>
       </div>
-      <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit}><CheckCircle2 className="mr-2 size-4" /> Salvar formulário e finalizar</Button></DialogFooter>
+      <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit}><CheckCircle2 className="mr-2 size-4" /> Salvar solução e marcar como Resolvido</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }
