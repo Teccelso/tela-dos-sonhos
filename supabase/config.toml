@@ -1,0 +1,2 @@
+[functions.tecos-device-agent]
+verify_jwt = false
