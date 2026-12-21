@@ -41,7 +41,7 @@ Deno.serve(async (request: Request) => {
     const masterUrl = supabaseUrl + "/rest/v1/master_admins?select=user_id&user_id=eq."
       + encodeURIComponent(user.id) + "&limit=1";
     const masterResponse = await fetch(masterUrl, {
-      headers: { apikey: serviceRoleKey, Authorization: "Bearer " + serviceRoleKey },
+      headers: { apikey: publishableKey, Authorization: authorization },
     });
     if (!masterResponse.ok) return jsonResponse(500, { ok: false, error: "Não foi possível validar a permissão de Administrador Master." });
     const masterRows = await masterResponse.json() as Array<{ user_id: string }>;
