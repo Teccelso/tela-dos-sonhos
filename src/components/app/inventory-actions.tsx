@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Download, Laptop, Plus, RefreshCw, ShieldCheck, Wifi, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -69,7 +69,7 @@ export function InventoryActions() {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function saveManualDevice(event: React.FormEvent<HTMLFormElement>) {
+  async function saveManualDevice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form.companyId) {
       toast.error("Selecione a empresa responsável pelo equipamento.");
@@ -220,7 +220,7 @@ export function InventoryActions() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Plataforma</Label>
-                <Select value={form.platform} onValueChange={(value: ManagedDevice["platform"]) => setForm((current) => ({ ...current, platform: value }))}>
+                <Select value={form.platform} onValueChange={(value) => setForm((current) => ({ ...current, platform: value as ManagedDevice["platform"] }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="windows">Windows</SelectItem>
