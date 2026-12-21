@@ -99,7 +99,7 @@ export function TicketTable({ onEdit, limit }: { onEdit?: (t: Ticket) => void; l
             <TableRow>
               {onEdit && <TableHead className="w-10"><Checkbox checked={allVisibleSelected} onCheckedChange={(checked) => setSelected((current) => checked ? Array.from(new Set([...current, ...rows.map((ticket) => ticket.id)])) : current.filter((id) => !rows.some((ticket) => ticket.id === id)))} aria-label="Selecionar todos os chamados visíveis" /></TableHead>}
               <TableHead>OS</TableHead><TableHead>Cliente</TableHead><TableHead className="hidden md:table-cell">Problema</TableHead>
-              <TableHead>Prioridade</TableHead><TableHead>Status</TableHead>{!isTechnician && <TableHead>Pagamento</TableHead>}<TableHead className="hidden lg:table-cell">Técnico</TableHead>
+              <TableHead>Prioridade</TableHead><TableHead>Status atribuído</TableHead>{!isTechnician && <TableHead>Pagamento</TableHead>}<TableHead className="hidden lg:table-cell">Técnico</TableHead>
               <TableHead className="hidden lg:table-cell">Cobrança</TableHead><TableHead className="text-right">Prévia{onEdit ? " / Ações" : ""}</TableHead>
             </TableRow>
           </TableHeader>
