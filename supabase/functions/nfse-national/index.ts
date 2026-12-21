@@ -19,15 +19,19 @@ Deno.serve(async (request: Request) => {
   if (!authorization?.startsWith("Bearer ")) return jsonResponse(401, { ok: false, error: "Autenticação obrigatória." });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+  const publishableKeysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  let publishableKey: string | undefined;
+  if (publishableKeysRaw) {
+    try { publishableKey = (JSON.parse(publishableKeysRaw) as Record<string, string>).default; } catch { /* usa a chave legada abaixo */ }
+  }
+  publishableKey = publishableKey ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !publishableKey) {
     return jsonResponse(500, { ok: false, error: "Configuração segura do Supabase incompleta." });
   }
 
   try {
     const authResponse = await fetch(supabaseUrl + "/auth/v1/user", {
-      headers: { apikey: anonKey, Authorization: authorization },
+      headers: { apikey: publishableKey, Authorization: authorization },
     });
     if (!authResponse.ok) return jsonResponse(401, { ok: false, error: "Sessão inválida ou expirada." });
 
