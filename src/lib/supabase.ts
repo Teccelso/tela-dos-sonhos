@@ -588,3 +588,25 @@ export async function createNfseDraft(input: {
     body: JSON.stringify({ ...input, user_id: session.user.id, status: "aguardando_configuracao" }),
   });
 }
+
+
+export type NfseMunicipalParametersResult = {
+  ok: true;
+  environment: "homologacao";
+  municipalityCode: string;
+  source: string;
+  checkedAt: string;
+  parameters: unknown;
+};
+
+/** Consulta os parâmetros oficiais do convênio de São Paulo em Produção Restrita. */
+export async function fetchNfseMunicipalParameters(): Promise<NfseMunicipalParametersResult> {
+  const session = await getSession();
+  if (!session) throw new Error("Sua sessão não está disponível. Entre novamente.");
+  if (!(await isMaster(session))) throw new Error("Somente o Administrador Master pode consultar os parâmetros fiscais.");
+  return request<NfseMunicipalParametersResult>(
+    "/functions/v1/nfse-national",
+    { method: "POST", body: JSON.stringify({ action: "municipal-parameters" }) },
+    session.access_token,
+  );
+}
