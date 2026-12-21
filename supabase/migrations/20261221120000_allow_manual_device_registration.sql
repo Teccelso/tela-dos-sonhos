@@ -30,8 +30,8 @@ begin
         or (enrollment_method = 'manual' and credential_hash is null)
       );
   end if;
-end
-$$;
+end;
+$;
 
 drop policy if exists "Company admins manually register devices" on public.managed_devices;
 create policy "Company admins manually register devices"
