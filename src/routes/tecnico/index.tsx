@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
-import { mapsUrl } from "@/lib/billing";
+import { mapsUrl, wazeUrl } from "@/lib/billing";
 import { deleteAgendaItems, fetchAssignedTechnicianTickets, saveLinkTicket } from "@/lib/supabase";
 import { PRIORITY_LABEL, type Ticket } from "@/lib/types";
 import { TicketPreviewDialog } from "@/components/app/ticket-preview-dialog";
@@ -172,7 +172,8 @@ function TechnicianHome() {
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button className="flex-1" disabled={!canAdvance} onClick={() => advance(ticket)}>{canAdvance && <ActionIcon className="mr-2 size-4" />}{canAdvance ? actionLabel(ticket.status) : "Etapa concluída"}</Button>
                <Button variant="outline" onClick={() => setPreviewTicket(ticket)}><Eye className="mr-2 size-4" /> Prévia</Button>
-                <Button variant="outline" asChild><a href={mapsUrl(ticket)} target="_blank" rel="noreferrer"><MapPin className="mr-2 size-4" /> Abrir rota</a></Button>
+                <Button variant="outline" asChild><a href={mapsUrl(ticket)} target="_blank" rel="noreferrer"><MapPin className="mr-2 size-4" /> Google Maps</a></Button>
+                <Button variant="outline" asChild><a href={wazeUrl(ticket)} target="_blank" rel="noreferrer"><Navigation className="mr-2 size-4" /> Waze</a></Button>
               </div>
             </CardContent>
           </Card>;
