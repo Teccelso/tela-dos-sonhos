@@ -23,7 +23,7 @@ type ManagedDevice = {
   created_at: string;
 };
 
-const installerUrl = "https://raw.githubusercontent.com/Teccelso/tela-dos-sonhos/main/agent/windows/Install-Deskinnova-Agent.ps1";
+const installerUrl = "https://raw.githubusercontent.com/Teccelso/tela-dos-sonhos/main/agent/windows/Instalar-Agente-TecOS.bat";
 
 function platformLabel(platform: ManagedDevice["platform"]) {
   return platform === "windows" ? "Windows" : platform === "android" ? "Android" : "iOS";
@@ -125,7 +125,7 @@ export function InventoryActions() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
-            <a href={installerUrl} download="Install-Deskinnova-Agent.ps1">
+            <a href={installerUrl} download="Instalar-Agente-TecOS.bat">
               <Download className="mr-2 size-4" /> Instalador Windows
             </a>
           </Button>
