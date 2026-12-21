@@ -210,7 +210,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
   technicianName: string;
   onClose: () => void;
   onConfirm: (ticket: Ticket, data: {
-    signedBy: string; signerDocument?: string; closureNotes: string; signatureDataUrl: string;
+    signedBy: string; closureNotes: string; signatureDataUrl: string;
     technicianSignedBy: string; technicianSignatureDataUrl: string; arrivedAt?: string;
     tolls: Ticket["tolls"]; parkings: Ticket["parkings"];
   }) => void;
@@ -219,7 +219,6 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
   const technicianCanvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef<"client" | "technician" | null>(null);
   const [signedBy, setSignedBy] = useState("");
-  const [documentNumber, setDocumentNumber] = useState("");
   const [notes, setNotes] = useState("");
   const [arrivedAt, setArrivedAt] = useState("");
   const [technicianSignedBy, setTechnicianSignedBy] = useState(technicianName);
@@ -235,7 +234,6 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
   useEffect(() => {
     if (!ticket) return;
     setSignedBy(ticket.signedBy ?? ticket.contact ?? "");
-    setDocumentNumber(ticket.signerDocument ?? "");
     setNotes(ticket.closureNotes ?? "");
     setArrivedAt(toLocalDateTime(ticket.arrivedAt));
     setTechnicianSignedBy(ticket.technicianSignedBy ?? technicianName);
@@ -314,7 +312,6 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
       technicianSignatureDataUrl: technicianCanvas.toDataURL("image/png"),
       tolls,
       parkings,
-      ...(documentNumber.trim() ? { signerDocument: documentNumber.trim() } : {}),
       ...(arrivedAt ? { arrivedAt: new Date(arrivedAt).toISOString() } : {}),
     };
     onConfirm(ticket, closure);
@@ -350,7 +347,7 @@ function TicketCloseDialog({ ticket, technicianName, onClose, onConfirm }: {
         <section className="space-y-3 rounded-xl border p-4 sm:col-span-2">
           <h3 className="font-semibold">Assinaturas de conclusão</h3>
           <div className="space-y-2">
-            <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="technician-signer">Nome do técnico *</Label><Input id="technician-signer" value={technicianSignedBy} onChange={(e) => setTechnicianSignedBy(e.target.value)} /></div><div className="space-y-1.5"><Label htmlFor="client-signer">Nome do cliente / responsável *</Label><Input id="client-signer" value={signedBy} onChange={(e) => setSignedBy(e.target.value)} placeholder="Nome completo" /></div><div className="space-y-1.5 sm:col-span-2"><Label htmlFor="signer-document">CPF ou documento do cliente (opcional)</Label><Input id="signer-document" value={documentNumber} onChange={(e) => setDocumentNumber(e.target.value)} placeholder="Documento do responsável" /></div></div>
+            <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="technician-signer">Nome do técnico *</Label><Input id="technician-signer" value={technicianSignedBy} onChange={(e) => setTechnicianSignedBy(e.target.value)} /></div><div className="space-y-1.5"><Label htmlFor="client-signer">Nome do cliente / responsável *</Label><Input id="client-signer" value={signedBy} onChange={(e) => setSignedBy(e.target.value)} placeholder="Nome completo" /></div></div>
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2"><div><Label>Assinatura do técnico *</Label><p className="text-xs text-muted-foreground">O técnico assina com o dedo ou mouse.</p></div><Button type="button" size="sm" variant="outline" onClick={() => clearSignature("technician")}><Eraser className="mr-2 size-4" /> Limpar</Button></div>
