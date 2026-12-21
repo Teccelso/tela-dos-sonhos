@@ -24,7 +24,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
   }, [ticket?.id, isTechnician]);
   if (!ticket) return null;
   const total = totals(ticket, pricing);
-  const pixPayload = paymentSettings ? buildPixPayload(paymentSettings, total.total, ticket.id) : "";
+  const pixPayload = paymentSettings && !ticket.noCharge ? buildPixPayload(paymentSettings, total.total, ticket.id) : "";
   const pixQrUrl = pixQrImageUrl(pixPayload, 220);
   const technician = technicians.find((item) => item.id === ticket.technicianId)?.name ?? "Não atribuído";
   const date = (value?: string) => value ? new Date(value).toLocaleString("pt-BR") : "—";
@@ -116,7 +116,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
       <div class="section"><h2>Atendimento</h2><div class="grid">
         ${cell("Técnico responsável", technician)}${cell("Modalidade", ticket.billingMode === "diaria" ? "Diária" : "Por hora")}${cell("Agendado para", date(ticket.scheduledAt))}
         ${cell("Saída / deslocamento", date(ticket.startTravelAt))}${cell("Início do atendimento", date(ticket.arrivedAt))}${cell("Fim do atendimento", date(ticket.finishedAt))}
-        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${!isTechnician ? `${cell("Situação do pagamento", ticket.paymentStatus === "cancelado" ? "Cancelado" : ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}${cell("Vencimento do pagamento", ticket.paymentDueDate ? new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Não definido")}` : ""}
+        ${cell("Tempo de atendimento", worked)}${cell("Chamado aberto em", date(ticket.createdAt))}${!isTechnician ? `${cell("Situação do pagamento", ticket.noCharge ? "Sem cobrança" : ticket.paymentStatus === "cancelado" ? "Cancelado" : ticket.paymentStatus === "pago" ? "Pago" : ticket.paymentStatus === "faturado" ? "Faturado" : "Pendente")}${cell("Vencimento do pagamento", ticket.paymentDueDate ? new Date(ticket.paymentDueDate + "T00:00:00").toLocaleDateString("pt-BR") : "Não definido")}` : ""}
       </div></div>
 
       <div class="section"><h2>Solicitação do cliente</h2><div class="text">${escapeHtml(ticket.description || "—")}</div></div>
@@ -128,9 +128,9 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
       <div class="summary"><table><tbody>
         ${total.labor > 0 ? sumRow("Mão de obra", total.labor) : ""}${total.services > 0 ? sumRow("Serviços da tabela", total.services) : ""}${total.materials > 0 ? sumRow("Materiais", total.materials) : ""}
         ${total.tolls > 0 ? sumRow("Pedágios", total.tolls) : ""}${total.parkings > 0 ? sumRow("Estacionamentos", total.parkings) : ""}
-        <tr class="total"><td>Total do atendimento</td><td class="num">${brl(total.total)}</td></tr>
+        <tr class="total"><td>${ticket.noCharge ? "Atendimento sem cobrança" : "Total do atendimento"}</td><td class="num">${brl(total.total)}</td></tr>
       </tbody></table></div>
-      ${!isTechnician ? paymentSection : ""}
+      ${!isTechnician && !ticket.noCharge ? paymentSection : ""}
 
       <div class="section"><h2>Confirmação do atendimento</h2><div class="sigs">
         ${signature("Técnico responsável", ticket.technicianSignedBy ?? technician, ticket.technicianSignatureDataUrl)}
@@ -163,7 +163,7 @@ export function TicketPreviewDialog({ ticket, onClose }: { ticket: Ticket | null
           <section className="space-y-2 rounded-xl border p-4">
             <h3 className="font-semibold">Serviços e tabela de preços</h3>{ticket.priceTableName && <p className="text-xs text-muted-foreground">Tabela: {ticket.priceTableName}</p>}
             {(ticket.priceItems ?? []).length ? (ticket.priceItems ?? []).map((item) => <div key={item.id} className="flex justify-between gap-3"><span>{item.name} · {item.qty} × {brl(item.unit)}</span><b>{brl(priceItemTotal(item))}</b></div>) : <p className="text-muted-foreground">Nenhum preço adicional selecionado.</p>}
-            <div className="border-t pt-2">{(ticket.priceItems ?? []).length === 0 && <div className="flex justify-between"><span>Mão de obra</span><b>{brl(total.labor)}</b></div>}{(ticket.priceItems ?? []).length > 0 && <div className="flex justify-between"><span>Serviços da tabela</span><b>{brl(total.services)}</b></div>}<div className="flex justify-between"><span>Materiais</span><b>{brl(total.materials)}</b></div><div className="flex justify-between"><span>Pedágios</span><b>{brl(total.tolls)}</b></div><div className="flex justify-between"><span>Estacionamentos</span><b>{brl(total.parkings)}</b></div><div className="mt-2 flex justify-between border-t pt-2 text-base font-bold"><span>Total</span><span className="text-primary">{brl(total.total)}</span></div></div>
+            <div className="border-t pt-2">{(ticket.priceItems ?? []).length === 0 && <div className="flex justify-between"><span>Mão de obra</span><b>{brl(total.labor)}</b></div>}{(ticket.priceItems ?? []).length > 0 && <div className="flex justify-between"><span>Serviços da tabela</span><b>{brl(total.services)}</b></div>}<div className="flex justify-between"><span>Materiais</span><b>{brl(total.materials)}</b></div><div className="flex justify-between"><span>Pedágios</span><b>{brl(total.tolls)}</b></div><div className="flex justify-between"><span>Estacionamentos</span><b>{brl(total.parkings)}</b></div><div className="mt-2 flex justify-between border-t pt-2 text-base font-bold"><span>{ticket.noCharge ? "Sem cobrança" : "Total"}</span><span className="text-primary">{brl(total.total)}</span></div></div>
           </section>
           {(ticket.materials.length > 0 || ticket.tolls.length > 0 || ticket.parkings.length > 0) && <section className="space-y-2 rounded-xl border p-4"><h3 className="font-semibold">Itens e despesas</h3>{ticket.materials.map((item) => <p key={item.id} className="flex justify-between"><span>{item.name} · {item.qty} × {brl(item.unit)}</span><b>{brl(item.qty * item.unit)}</b></p>)}{ticket.tolls.map((item) => <p key={item.id} className="flex justify-between"><span>Pedágio: {item.desc}</span><b>{brl(item.value)}</b></p>)}{ticket.parkings.map((item) => <p key={item.id} className="flex justify-between"><span>Estacionamento: {item.desc}</span><b>{brl(item.value)}</b></p>)}</section>}
           {(ticket.closureNotes || ticket.signedBy || ticket.signatureDataUrl || ticket.technicianSignatureDataUrl) && <section className="space-y-3 rounded-xl border p-4"><h3 className="font-semibold">Conclusão do atendimento</h3>{ticket.closureNotes && <p className="whitespace-pre-wrap">{ticket.closureNotes}</p>}{ticket.technicianSignedBy && <p>Técnico: <b>{ticket.technicianSignedBy}</b></p>}{ticket.signedBy && <p>Cliente / responsável: <b>{ticket.signedBy}</b>{ticket.signerDocument ? " · " + ticket.signerDocument : ""}</p>}<div className="grid gap-3 sm:grid-cols-2">{ticket.technicianSignatureDataUrl && <div><p className="mb-1 text-xs font-medium">Assinatura do técnico</p><div className="rounded-lg border bg-white p-2"><img src={ticket.technicianSignatureDataUrl} alt="Assinatura do técnico" className="max-h-28 max-w-full object-contain" /></div></div>}{ticket.signatureDataUrl && <div><p className="mb-1 text-xs font-medium">Assinatura do cliente</p><div className="rounded-lg border bg-white p-2"><img src={ticket.signatureDataUrl} alt="Assinatura do cliente" className="max-h-28 max-w-full object-contain" /></div></div>}</div><p className="text-xs text-muted-foreground">Finalizado em: {date(ticket.finishedAt)}</p></section>}
