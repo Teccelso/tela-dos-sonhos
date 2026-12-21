@@ -32,6 +32,7 @@ import type { ReactNode } from "react";
 import { AdminShell } from "@/components/app/admin-shell";
 import { pageHead } from "@/components/app/meta";
 import { Badge } from "@/components/ui/badge";
+import { InventoryActions } from "@/components/app/inventory-actions";
 
 export const Route = createFileRoute("/admin/inventario")({
   head: pageHead("Inventário", "Monitoramento de dispositivos e inventário de equipamentos."),
@@ -118,7 +119,7 @@ function Inventario() {
 
   return (
     <AdminShell title="Inventário de dispositivos">
-      <div className="mx-auto max-w-[1600px] space-y-5">
+      <div className="mx-auto max-w-[1600px] space-y-5">\n        <InventoryActions />
         <section className="overflow-hidden rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl sm:p-7">
           <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
             <div>
