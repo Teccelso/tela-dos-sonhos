@@ -36,6 +36,7 @@ const STATUS_DOT: Record<Status, string> = {
   aprovacao: "bg-cyan-500",
   resolvido: "bg-emerald-500",
   fechado: "bg-slate-600",
+  cancelado: "bg-red-600",
   finalizado: "bg-green-600",
 };
 const toLocalDateTime = (value?: string) => { const date = value ? new Date(value) : new Date(); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
