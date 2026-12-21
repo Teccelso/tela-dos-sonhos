@@ -92,7 +92,7 @@ function Relatorios() {
   }), [tickets, startDate, endDate, companyFilter, ticketFilter, companyById]);
 
   const summary = useMemo(() => filteredTickets.reduce((acc, ticket) => {
-    if (ticket.paymentStatus === "cancelado") return acc;
+    if (ticket.paymentStatus === "cancelado" || ticket.paymentStatus === "sem_cobranca") return acc;
     const value = totals(ticket, pricing);
     acc.total += value.total;
     acc.paid += ticket.paymentStatus === "pago" ? value.total : 0;
@@ -103,7 +103,7 @@ function Relatorios() {
   const companyFinancials = useMemo(() => {
     const grouped = new Map<string, { name: string; tickets: number; total: number; paid: number; pending: number }>();
     filteredTickets.forEach((ticket) => {
-      if (ticket.paymentStatus === "cancelado") return;
+      if (ticket.paymentStatus === "cancelado" || ticket.paymentStatus === "sem_cobranca") return;
       const key = String(getParentCompanyId(ticket));
       const current = grouped.get(key) || { name: getParentCompanyName(ticket), tickets: 0, total: 0, paid: 0, pending: 0 };
       const amount = totals(ticket, pricing).total;
@@ -116,8 +116,8 @@ function Relatorios() {
     return [...grouped.entries()].map(([id, value]) => ({ id, ...value })).sort((a, b) => b.total - a.total);
   }, [filteredTickets, pricing, companyById]);
 
-  const paymentTickets = useMemo(() => tickets.filter((ticket) => Boolean(ticket.paymentDueDate)), [tickets]);
-  const unscheduledPayments = useMemo(() => tickets.filter((ticket) => !ticket.paymentDueDate && ticket.paymentStatus !== "pago" && ticket.paymentStatus !== "cancelado"), [tickets]);
+  const paymentTickets = useMemo(() => tickets.filter((ticket) => Boolean(ticket.paymentDueDate) && ticket.paymentStatus !== "sem_cobranca"), [tickets]);
+  const unscheduledPayments = useMemo(() => tickets.filter((ticket) => !ticket.paymentDueDate && ticket.paymentStatus !== "pago" && ticket.paymentStatus !== "cancelado" && ticket.paymentStatus !== "sem_cobranca"), [tickets]);
   const paymentEvents = useMemo(() => {
     const grouped = new Map<string, typeof paymentTickets>();
     paymentTickets.forEach((ticket) => {
@@ -207,7 +207,7 @@ function Relatorios() {
   };
 
   const cancelInvoices = async (items: typeof tickets) => {
-    const targets = items.filter((ticket) => ticket.paymentStatus !== "cancelado");
+    const targets = items.filter((ticket) => ticket.paymentStatus !== "cancelado" && ticket.paymentStatus !== "sem_cobranca");
     const firstTarget = targets[0];
     if (!firstTarget) { toast.info("Nenhuma fatura para cancelar na seleção."); return; }
     const paid = targets.filter((ticket) => ticket.paymentStatus === "pago").length;
@@ -359,25 +359,25 @@ function Relatorios() {
                   <span className="font-semibold text-primary">{t.id}</span>
                   <span className="flex-1 font-medium">{t.companyName || t.client}</span>
                   <PaymentBadge p={t.paymentStatus} />
-                  <Button size="sm" variant="outline" className="no-print h-8" disabled={t.paymentStatus === "cancelado"} onClick={() => void cancelInvoices([t])}><Ban className="mr-1 size-3.5" />Cancelar fatura</Button>
+                  <Button size="sm" variant="outline" className="no-print h-8" disabled={t.paymentStatus === "cancelado" || t.paymentStatus === "sem_cobranca"} onClick={() => void cancelInvoices([t])}><Ban className="mr-1 size-3.5" />Cancelar fatura</Button>
                   <Button size="icon" variant="ghost" className="no-print size-8" disabled={deleting} aria-label={`Excluir ${t.id}`} onClick={() => void removeTickets([t])}><Trash2 className="size-4" /></Button>
-                  <select aria-label={`Situação do pagamento ${t.id}`} className="no-print rounded-md border bg-background px-2 py-1" value={t.paymentStatus ?? "pendente"} onChange={(event) => void changePaymentStatus(t, event.target.value as PaymentStatus)}>
+                  {t.paymentStatus !== "sem_cobranca" && <select aria-label={`Situação do pagamento ${t.id}`} className="no-print rounded-md border bg-background px-2 py-1" value={t.paymentStatus ?? "pendente"} onChange={(event) => void changePaymentStatus(t, event.target.value as PaymentStatus)}>
                     <option value="pendente">Pendente</option><option value="faturado">Faturado</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option>
-                  </select>
+                  </select>}
                 </div>
                 <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span>Data: {t.createdAt ? new Date(t.createdAt).toLocaleDateString("pt-BR") : "—"}</span>
                   {t.companyName && <span>Empresa: {t.companyName}</span>}
                   {t.priceTableName && <span>Tabela: {t.priceTableName}</span>}
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+                {t.paymentStatus === "sem_cobranca" ? <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">Registro de abertura sem cobrança. Este chamado não compõe os valores financeiros.</p> : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
                   <span>Mão de obra ({t.billingMode === "diaria" ? `${x.qty} diária(s)` : `${x.qty} h`}): <b>{displayMoney(x.labor)}</b></span>
                   <span>Preços da tabela: <b>{displayMoney(x.services)}</b></span>
                   <span>Materiais: <b>{displayMoney(x.materials)}</b></span>
                   <span>Pedágios: <b>{displayMoney(x.tolls)}</b></span>
                   <span>Estacionamentos: <b>{displayMoney(x.parkings)}</b></span>
                   <span>Total: <b className="text-primary">{displayMoney(x.total)}</b></span>
-                </div>
+                </div>}
               </div>
             );
           })}
@@ -409,7 +409,7 @@ function Relatorios() {
             <div className="border-t pt-4">
               <h3 className="mb-3 font-semibold">Detalhamento financeiro por chamado</h3>
               <div className="space-y-4">
-                {filteredTickets.map((ticket) => {
+                {filteredTickets.filter((ticket) => ticket.paymentStatus !== "sem_cobranca").map((ticket) => {
                   const value = totals(ticket, pricing);
                   const hasDetails = ticket.materials.length > 0 || (ticket.priceItems?.length ?? 0) > 0 || ticket.tolls.length > 0 || ticket.parkings.length > 0;
                   return <section key={ticket.id} className="break-inside-avoid rounded-lg border p-3">

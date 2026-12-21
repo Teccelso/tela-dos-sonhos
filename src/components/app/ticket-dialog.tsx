@@ -137,6 +137,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
       toast.error("O técnico selecionado não tem e-mail cadastrado e não receberia este chamado. Escolha um técnico com e-mail ou complete o cadastro dele.");
       return;
     }
+    if (!ticket && f.paymentStatus === "sem_cobranca" && f.status !== "aberto") { toast.error("A opção Sem cobrança só pode ser usada na abertura de um chamado com status Aberto."); return; }
     if (saving) return;
     setSaving(true);
     try {
@@ -150,7 +151,7 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
       ? { ...ticket, ...(serverId ? { serverId } : {}) }
       : { id: nextTicketId(latestTickets), days: 1, hours: 0, hoursAuto: false, createdAt: now, materials: [], tolls: [], parkings: [], paymentStatus: "pendente", ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, client: "", contact: "", phone: "", address: "", description: "" };
     const next: Ticket = { ...base, ...r.data, technicianId: f.technicianId, priority: f.priority, status: f.status, billingMode: f.billingMode, paymentStatus: isTechnician ? (base.paymentStatus ?? "pendente") : f.paymentStatus, ...(!isTechnician && f.paymentDueDate ? { paymentDueDate: f.paymentDueDate } : {}) };
-    if (!isTechnician && !f.paymentDueDate) delete next.paymentDueDate;
+    if (!isTechnician && (!f.paymentDueDate || f.paymentStatus === "sem_cobranca")) delete next.paymentDueDate;
     next.scheduledAt = new Date(f.scheduledAt).toISOString();
     const selectedCompany = companies.find((company) => company.id === f.companyId && !company.parentId);
     const selectedSubCompany = companies.find((company) => company.id === f.subCompanyId && company.parentId === f.companyId);
@@ -261,19 +262,23 @@ export function TicketDialog({ open, onOpenChange, ticket, defaultStatus }: { op
             </Select>
           </Field>
           <Field label="Status">
-            <Select value={f.status} onValueChange={(v) => set("status", v as Status)}>
+            <Select value={f.status} onValueChange={(v) => { if (!ticket && v !== "aberto" && f.paymentStatus === "sem_cobranca") set("paymentStatus", "pendente"); set("status", v as Status); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k} disabled={k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado"}>{v}{k === "finalizado" && f.status !== "resolvido" && ticket?.status !== "finalizado" ? " (marque Resolvido primeiro)" : ""}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
           {!isTechnician && <>
-          <Field label="Situação do pagamento">
-            <Select value={f.paymentStatus} onValueChange={(v) => set("paymentStatus", v as Ticket["paymentStatus"])}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="pendente">Pendente</SelectItem><SelectItem value="faturado">Faturado</SelectItem><SelectItem value="pago">Pago</SelectItem><SelectItem value="cancelado">Cancelado</SelectItem></SelectContent>
-            </Select>
-          </Field>
-          <Field label="Vencimento do pagamento"><Input type="date" value={f.paymentDueDate} onChange={(e) => set("paymentDueDate", e.target.value)} /></Field>
+          {ticket?.paymentStatus === "sem_cobranca" ? (
+            <Field label="Situação do pagamento"><p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">Sem cobrança · definido no registro de abertura do chamado.</p></Field>
+          ) : (
+            <Field label="Situação do pagamento">
+              <Select value={f.paymentStatus} onValueChange={(v) => { set("paymentStatus", v as Ticket["paymentStatus"]); if (v === "sem_cobranca") set("paymentDueDate", ""); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="pendente">Pendente</SelectItem><SelectItem value="faturado">Faturado</SelectItem><SelectItem value="pago">Pago</SelectItem><SelectItem value="cancelado">Cancelado</SelectItem>{!ticket && f.status === "aberto" && <SelectItem value="sem_cobranca">Sem cobrança</SelectItem>}</SelectContent>
+              </Select>
+            </Field>
+          )}
+          {f.paymentStatus !== "sem_cobranca" && <Field label="Vencimento do pagamento"><Input type="date" value={f.paymentDueDate} onChange={(e) => set("paymentDueDate", e.target.value)} /></Field>}
           </>}
           <Field label="Modalidade de cobrança">
             <Select value={f.billingMode} onValueChange={(v) => set("billingMode", v as Ticket["billingMode"])}>

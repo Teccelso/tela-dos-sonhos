@@ -59,6 +59,7 @@ function Faturamento() {
   }, [rowsAll]);
 
   const rows = useMemo(() => rowsAll.filter((row) => {
+    if (row.status === "sem_cobranca") return false;
     if (startDate && (!row.day || row.day < startDate)) return false;
     if (endDate && (!row.day || row.day > endDate)) return false;
     if (companyFilter && row.companyId !== companyFilter) return false;
@@ -133,7 +134,7 @@ function Faturamento() {
             <label className="space-y-1.5 text-sm"><span className="font-medium">Empresa</span><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={companyFilter} onChange={(event) => setCompanyFilter(event.target.value)}><option value="">Todas as empresas</option>{companyOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground">{rows.length} de {tickets.length} chamado(s) no período</span>
+            <span className="text-xs text-muted-foreground">{rows.length} chamado(s) faturável(is) de {tickets.length} no período</span>
             <Button size="sm" variant="ghost" onClick={() => { setStartDate(""); setEndDate(""); setCompanyFilter(""); }}>Limpar filtros</Button>
           </div>
         </section>
