@@ -26,7 +26,7 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
-    const authResponse = await fetch(\`${supabaseUrl}/auth/v1/user\`, {
+    const authResponse = await fetch(supabaseUrl + "/auth/v1/user", {
       headers: { apikey: anonKey, Authorization: authorization },
     });
     if (!authResponse.ok) return jsonResponse(401, { ok: false, error: "Sessão inválida ou expirada." });
@@ -34,10 +34,11 @@ Deno.serve(async (request: Request) => {
     const user = await authResponse.json() as { id?: string };
     if (!user.id) return jsonResponse(401, { ok: false, error: "Não foi possível identificar o usuário." });
 
-    const masterResponse = await fetch(
-      \`${supabaseUrl}/rest/v1/master_admins?select=user_id&user_id=eq.${encodeURIComponent(user.id)}&limit=1\`,
-      { headers: { apikey: serviceRoleKey, Authorization: \`Bearer ${serviceRoleKey}\` } },
-    );
+    const masterUrl = supabaseUrl + "/rest/v1/master_admins?select=user_id&user_id=eq."
+      + encodeURIComponent(user.id) + "&limit=1";
+    const masterResponse = await fetch(masterUrl, {
+      headers: { apikey: serviceRoleKey, Authorization: "Bearer " + serviceRoleKey },
+    });
     if (!masterResponse.ok) return jsonResponse(500, { ok: false, error: "Não foi possível validar a permissão de Administrador Master." });
     const masterRows = await masterResponse.json() as Array<{ user_id: string }>;
     if (!masterRows.some((row) => row.user_id === user.id)) {
@@ -48,7 +49,8 @@ Deno.serve(async (request: Request) => {
     if (input.action !== "municipal-parameters") return jsonResponse(400, { ok: false, error: "Operação não reconhecida." });
 
     const municipalityCode = "3550308";
-    const upstreamUrl = \`https://adn.producaorestrita.nfse.gov.br/parametrizacao/${municipalityCode}/convenio\`;
+    const upstreamUrl = "https://adn.producaorestrita.nfse.gov.br/parametrizacao/"
+      + municipalityCode + "/convenio";
     const upstream = await fetch(upstreamUrl, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(12000),
