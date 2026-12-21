@@ -16,7 +16,7 @@ create index if not exists linkinnova_ticket_logs_ticket_created_idx
   on public.linkinnova_ticket_logs(ticket_id, created_at asc);
 
 alter table public.linkinnova_ticket_logs enable row level security;
-revoke all on public.linkinnova_ticket_logs from anon, public;
+revoke all on public.linkinnova_ticket_logs from anon, public, authenticated;
 grant select, insert on public.linkinnova_ticket_logs to authenticated;
 
 drop policy if exists "LinkInnova users read authorized ticket logs" on public.linkinnova_ticket_logs;
@@ -37,6 +37,9 @@ create policy "LinkInnova users add authorized ticket logs"
 on public.linkinnova_ticket_logs for insert to authenticated
 with check (
   actor_id = (select auth.uid())
+  and event_type = 'note'
+  and old_status is null
+  and new_status is null
   and exists (
     select 1 from public.linkinnova_tickets t
     where t.id = linkinnova_ticket_logs.ticket_id
