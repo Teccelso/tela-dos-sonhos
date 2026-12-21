@@ -4,12 +4,12 @@
 
 - Consulta autenticada dos parâmetros do convênio do município de São Paulo (IBGE 3550308).
 - A consulta é executada no backend, em Produção Restrita, pela API de Parametrização do ADN.
-- A Edge Function valida a sessão e confere a associação do usuário à tabela \`master_admins\` antes de consultar o serviço externo.
+- A Edge Function valida a sessão e confere a associação do usuário à tabela `master_admins` antes de consultar o serviço externo.
 - Nenhum certificado, senha, token ou chave de serviço é enviado ao navegador ou versionado no Git.
 
 ## Endpoint consultado
 
-\`GET https://adn.producaorestrita.nfse.gov.br/parametrizacao/3550308/convenio\`
+`GET https://adn.producaorestrita.nfse.gov.br/parametrizacao/3550308/convenio`
 
 Documentação oficial:
 https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/apis-prod-restrita-e-producao
