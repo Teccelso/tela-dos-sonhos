@@ -35,7 +35,7 @@
 A migration de cadastro manual deve ser aplicada e validada no Supabase antes de usar o botão em produção. Não apagar ou recriar tabelas existentes.
 
 ## Agente Windows
-- Instalador: `agent/windows/Install-Deskinnova-Agent.ps1`.
+- Instalador de um clique: `agent/windows/Instalar-Agente-TecOS.bat` (baixa e inicia o PowerShell com elevação UAC).\n- Script principal: `agent/windows/Install-Deskinnova-Agent.ps1`.
 - Coletor: `agent/windows/Collect-Inventory.ps1`.
 - Instala tarefa agendada no início do Windows e salva `%ProgramData%\Deskinnova\inventory.json`.
 - A remoção do agente preserva o último inventário local.
